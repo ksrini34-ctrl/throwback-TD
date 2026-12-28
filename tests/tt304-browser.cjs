@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
 (async()=>{
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
 const errs=[],out='/tmp/tt304/audit';fs.mkdirSync(out,{recursive:true});
 const page=await browser.newPage({viewport:{width:1200,height:850}});page.on('pageerror',e=>errs.push(String(e)));
 const act=(a)=>page.locator('[data-a="'+a+'"]').first().click({timeout:6000});

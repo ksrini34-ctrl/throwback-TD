@@ -2,11 +2,13 @@
 // personnel and on-field refinements. No changes to input controls or contract offers.
 function ttSaveEncode(raw){
  if(typeof raw!=='string'||raw.length>30000000)throw Error('Save too large');
- const a=new TextEncoder().encode(raw), dict=new Map(), codes=[];let next=257,p=-1,hash=2166136261;
- const put=n=>codes.push(String.fromCharCode(n+32));
- for(const b of a){hash=Math.imul(hash^b,16777619)>>>0;if(p<0){p=b;continue}const k=p*256+b,q=dict.get(k);if(q!==undefined){p=q;continue}
-  put(p);if(next<55000)dict.set(k,next++);else{put(256);dict.clear();next=257}p=b}
- if(p>=0)put(p);const packed='TTZ2:'+hash.toString(16).padStart(8,'0')+':'+codes.join('');return packed.length<raw.length?packed:raw;
+ // The dictionary is an open-addressed table (prefix * 256 + byte -> code): the same output as a Map, several times quicker.
+ const a=new TextEncoder().encode(raw),mask=262143,keys=new Int32Array(mask+1).fill(-1),vals=new Uint16Array(mask+1),chunk=new Uint16Array(8192),parts=[];let next=257,p=-1,hash=2166136261,m=0;
+ const put=n=>{chunk[m++]=n+32;if(m===8192){parts.push(String.fromCharCode.apply(null,chunk));m=0}};
+ for(let i=0;i<a.length;i++){const b=a[i];hash=Math.imul(hash^b,16777619)>>>0;if(p<0){p=b;continue}
+  const k=p*256+b;let h=(Math.imul(k,0x9E3779B1)>>>14)&mask;while(keys[h]!==k&&keys[h]!==-1)h=(h+1)&mask;if(keys[h]===k){p=vals[h];continue}
+  put(p);if(next<55000){keys[h]=k;vals[h]=next++}else{put(256);keys.fill(-1);next=257}p=b}
+ if(p>=0)put(p);if(m)parts.push(String.fromCharCode.apply(null,chunk.subarray(0,m)));const packed='TTZ2:'+hash.toString(16).padStart(8,'0')+':'+parts.join('');return packed.length<raw.length?packed:raw;
 }
 function ttSaveDecode(s){
  if(typeof s!=='string'||!/^TTZ[12]:/.test(s))return s;const checked=s.startsWith('TTZ2:'),start=checked?14:5,hashText=checked?s.slice(5,13):null;if(checked&&(!/^[0-9a-f]{8}$/.test(hashText)||s[13]!==':'))throw Error('Invalid save checksum header');
@@ -19,6 +21,8 @@ function ttSaveDecode(s){
  }
  if(checked&&hash.toString(16).padStart(8,'0')!==hashText)throw Error('Save checksum mismatch');return new TextDecoder('utf-8',{fatal:true}).decode(out.subarray(0,n));
 }
+// The stored copy this save replaces, still packed. A copy that no longer reads is not kept as a checkpoint and never stops a new save.
+function ttSavePrior(k){const s=localStorage.getItem(k);if(!s)return null;try{ttSaveRead(k);return s}catch{return null}}
 var ttSaveCache;
 function ttSaveRead(k){const s=localStorage.getItem(k);if(!s)return s;ttSaveCache||=new Map();const hit=ttSaveCache.get(k);if(hit?.packed===s)return hit.raw;const raw=ttSaveDecode(s);ttSaveCache.set(k,{packed:s,raw});return raw}
 function ttSaveWrite(k,raw){const packed=ttSaveEncode(raw);localStorage.setItem(k,packed);ttSaveCache||=new Map();ttSaveCache.set(k,{packed,raw});}

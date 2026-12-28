@@ -60,11 +60,12 @@ function sellerTrade() {
   return false;
 }
 // A seller calls you: one of his veterans who would start for you, for picks.
-function sellerCall() {
+function sellerCall() { return withPicksPriced(findSeller); }
+function findSeller() {
   const ts = shuffle(L.teams.filter(t => t.id !== me() && leanOf(t.id) < 0 && L.rel[t.id] >= -6)), mine = L.picks.filter(k => k.own === me() && !usedPick(k)).sort((a, b) => pickValue(a) - pickValue(b));
   for (const t of ts.slice(0, 8)) for (const p of shuffle(roster(t.id).filter(x => x.pos !== 'K' && !v21CoreQB(x) && healthy(x) && nowOf(x) > 0 && playerValue(x) > 8 && upgrade(x)))) {
     const ok = m => tradeEval(t.id, m, [p.id]).ratio >= 1 && !tradeProblem(t.id, m, [p.id]), fair = m => m && sum(m, pickValue) < playerValue(p) * 1.35 && { tid: t.id, mine: m.map(k => k.id), theirs: [p.id] };
-    const one = mine.find(k => ok([k.id])), two = one ? null : mine.flatMap((k, i) => mine.slice(0, i).map(j => [j, k])).sort((a, b) => sum(a, pickValue) - sum(b, pickValue)).find(m => ok(m.map(k => k.id))), c = fair(one ? [one] : two); if (c) return c;
+    const one = mine.find(k => ok([k.id])), two = one ? null : mine.flatMap((k, i) => mine.slice(0, i).map(j => [j, k])).map(m => [m, sum(m, pickValue)]).filter(x => x[1] < playerValue(p) * 1.35).sort((a, b) => a[1] - b[1]).find(([m]) => ok(m.map(k => k.id)))?.[0], c = fair(one ? [one] : two); if (c) return c;
   } return null;
 }
 // ---- showing it ----

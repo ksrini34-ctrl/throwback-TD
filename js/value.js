@@ -26,7 +26,13 @@ function playerValue(p) {
 // Priced by where the pick should land: the real order once it is set, else the record so far on top of how good the team
 // looks. Nobody knows a team two years out, so later picks sit nearer the middle and cost a little less.
 const PICKV = [0, s => 20 + 14 * s + 22 * s ** 5, s => 10 + 6 * s, s => 4.5 + 3 * s];
+// While one search looks at hundreds of packages nothing about the teams changes, so each pick is only judged once.
+let slotMemo = null;
+const withPicksPriced = f => { if (slotMemo) return f(); slotMemo = new Map(); try { return f(); } finally { slotMemo = null; } };
 function pickSlot(k) { // 1 is the first pick of a round, 0 the last
+  if (!slotMemo) return judgeSlot(k); const id = k.y * 1000 + k.o; let v = slotMemo.get(id); if (v === undefined) slotMemo.set(id, v = judgeSlot(k)); return v;
+}
+function judgeSlot(k) {
   const now = k.y === L.year + 1, i = now && L.phase === 'off' && L.draftOrder ? L.draftOrder.indexOf(k.o) : -1; if (i >= 0) return 1 - i / 31;
   const t = T(k.o), g = t.w + t.l + (t.t || 0), look = clamp((teamRate(k.o) - 2.4) / 1.3, .1, .9), good = (look * 6 + winPct(t) * g) / (6 + g), far = clamp(k.y - L.year - 1, 0, 3);
   return clamp(.5 + (.5 - good) * (far ? .5 / far : 1.15), 0, 1);
