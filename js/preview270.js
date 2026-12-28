@@ -46,20 +46,23 @@ function c270Rival(a,b){if(!L?.college)return '';const h=T(a),v=T(b);return C270
 function c270DraftScore(p){return raw(p)*18+((p.pot||raw(p))-raw(p))*5+clamp(impact(p,p.st||{})/Math.max(1,p.st?.gp||1),0,35)*.4}
 function c270Draft(){
  const all=Object.values(L.pl),c=L.college,career=L.collegeCareer;
- for(const p of all)if(p.cy===3&&p.id!==career?.pid&&raw(p)>3.8&&chance(.55))p.c270Declare=true;
+ // Juniors leave early when they would go high, as in real life; most of the rest come back.
+ const board=all.filter(p=>p.cy>=3).sort((a,b)=>c270DraftScore(b)-c270DraftScore(a));board.slice(0,224).forEach((p,i)=>{if(p.cy===3&&p.id!==career?.pid&&chance(i<40?.9:i<100?.5:.12))p.c270Declare=true});
  const eligible=all.filter(p=>p.cy>=4||p.c270Declare||(p.id===career?.pid&&p.cy>=3)).sort((a,b)=>c270DraftScore(b)-c270DraftScore(a));
  c.draft270=eligible.slice(0,224).map((p,i)=>({id:p.id,name:full(p),pos:p.pos,team:p.tid,ovr:c270OVR(p),nflOvr:Math.round(35+raw({pos:p.pos,att:c272NFLAttributes(p).att})*13),pick:i+1,round:Math.floor(i/32)+1,nfl:(i%32)}));
  const cqb=career&&P(career.pid);if(cqb&&cqb.cy>=3&&!c.draft270.some(x=>x.id===cqb.id)){const idx=eligible.indexOf(cqb);c.projection270={id:cqb.id,boardRank:idx+1,pick:null,round:null,undrafted:true}}
 }
 function c270Awards(){
- const all=Object.values(L.pl),pickAward=(name,ps,score)=>{const p=all.filter(x=>ps.includes(x.pos)&&(x.st?.gp||0)>0).sort((a,b)=>score(b)-score(a))[0];return p?{name,id:p.id,player:full(p),team:p.tid,pos:p.pos,stat:dayLine(p.pos,p.st)}:null},s=p=>impact(p,p.st);
- const awards=[pickAward('Heisman Trophy',['QB','RB','WR','TE','DL','LB','DB'],s),pickAward('Quarterback of the Year',['QB'],s),pickAward('Running Back of the Year',['RB'],s),pickAward('Receiver of the Year',['WR','TE'],s),pickAward('Defensive Player of the Year',['DL','LB','DB'],s),pickAward('Lineman of the Year',['OT','IOL'],s)].filter(Boolean);
+ const all=Object.values(L.pl),pickAward=(name,ps,score)=>{const p=all.filter(x=>ps.includes(x.pos)&&(x.st?.gp||0)>0).sort((a,b)=>score(b)-score(a))[0];return p?{name,id:p.id,player:full(p),team:p.tid,pos:p.pos,stat:dayLine(p.pos,p.st)}:null},s=p=>impact(p,p.st),
+  // Voters favor quarterbacks, winning teams and the bigger programs, not raw totals alone.
+  rank=collegeRank(),hs=p=>{const t=T(p.tid),r=rank.indexOf(t)+1;return s(p)*({QB:1.08,RB:.88,WR:1.35,TE:1.35}[p.pos]||.95)*(.7+.3*winPct(t))*(r<=5?1.12:r<=12?1.07:r<=25?1:.9)*(.9+(t.prestige??t.tier)*.025)};
+ const awards=[pickAward('Heisman Trophy',['QB','RB','WR','TE','DL','LB','DB'],hs),pickAward('Quarterback of the Year',['QB'],s),pickAward('Running Back of the Year',['RB'],s),pickAward('Receiver of the Year',['WR','TE'],s),pickAward('Defensive Player of the Year',['DL','LB','DB'],s),pickAward('Lineman of the Year',['OT','IOL'],s)].filter(Boolean);
  const aa=POS.flatMap(pos=>all.filter(p=>p.pos===pos&&(p.st?.gp||0)>0).sort((a,b)=>s(b)-s(a)).slice(0,LIMIT[pos]).map(p=>({id:p.id,player:full(p),team:p.tid,pos:p.pos})));
- L.college.awards270=awards;L.college.allAmerican270=aa;const h=L.college.history[0];if(h){h.awards=awards;h.cc=[...L.college.cc];h.top25=collegeRank().slice(0,25).map(t=>t.id);h.allAmerican=aa}
+ L.college.awards270=awards;L.college.allAmerican270=aa;const h=L.college.history[0];if(h){h.awards=awards;if(awards[0])h.award={name:awards[0].player,team:awards[0].team,pos:awards[0].pos};h.cc=[...L.college.cc];h.top25=collegeRank().slice(0,25).map(t=>t.id);h.allAmerican=aa}
  if(L.collegeCareer){const c=L.collegeCareer,p=P(c.pid);c.history||=[];if(p&&!c.history.some(x=>x.y===L.year))c.history.unshift({y:L.year,school:T(me()).city,age:p.age,cy:p.cy,ovr:c270OVR(p),s:{...p.st},po:{...p.po},aw:awards.filter(a=>a.id===p.id).map(a=>a.name),title:L.college.champion===me()})}
 }
 function c270Prestige(){
- const rank=collegeRank();for(const t of L.teams){const r=rank.indexOf(t)+1,base=t.prestige??t.tier,delta=t.id===L.college.champion ? .5 :r<=12?.27:t.w>=9?.13:t.w<=3?-.25:0;t.prestige=Math.round(clamp(base+delta,1,5)*100)/100}
+ const rank=collegeRank();for(const t of L.teams){const r=rank.indexOf(t)+1,base=t.prestige??t.tier,delta=(t.tier-base)*.09+(t.id===L.college.champion ? .5 :r<=12?.27:t.w>=9?.13:t.w<=3?-.25:0);t.prestige=Math.round(clamp(base+delta,1,5)*100)/100}
 }
 {const old=collegeNextStage;collegeNextStage=function(){const prev=L.college.stage;old();if(prev==='title'&&L.college.stage==='complete'){c270Snapshot();c270Awards();c270Draft();c270Prestige();L.college.recruits=collegeRecruitPool();L.college.awardNightPending=true}}}
 {const old=collegePlayer;collegePlayer=function(t,...a){const p=old({...t,tier:t.prestige??t.tier},...a);return p}}

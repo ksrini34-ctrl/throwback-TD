@@ -1,7 +1,7 @@
 const run=require('./load.cjs');run(`
 createLeague(18,1,1);L.mode='franchise';const contracts=Object.fromEntries(Object.values(L.pl).map(p=>[p.id,JSON.stringify(p.con)]));r23RealRoster();
 check(L.realRoster&&L.realCount>700,'playable real roster count');check(L.teams.length===32,'teams');
-check(NFL2026.bios.filter(Boolean).length===928,'retained all-team roster');check(NFL2026.bios.filter(b=>b&&nflStatus(b)==='IR').length>0,'IR records');
+check(NFL2026.bios.filter(Boolean).length===928+NFL305_BACKUPS.length,'retained all-team roster');check(NFL2026.bios.filter(b=>b&&nflStatus(b)==='IR').length>0,'IR records');
 check(L.sched.flat().length===272,'real schedule game count');const d=L.sched[1].find(g=>g.a===18);check(d?.h===16,'Cowboys at Giants in week 1');for(const t of L.teams)check(L.sched.flat().filter(g=>g.h===t.id||g.a===t.id).length===17,'17 games per club');
 for(const p of Object.values(L.pl).filter(p=>p.tid>=0))check(p.con&&p.ttNFLContract,'real contract imported '+p.id);
 const j=roster(3).find(p=>full(p)==='Josh Allen');check(j&&j.num===17&&j.college==='Wyoming'&&j.sk===0&&j.att.arm===10,'Allen bio, skin, rating, number');

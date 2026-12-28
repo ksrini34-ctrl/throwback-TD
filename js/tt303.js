@@ -44,6 +44,8 @@ function ttHealth(reset){
 }
 const TT303_RETURNS=new Set(['Puka Nacua','Jalen Hurts','Laremy Tunsil','Michael Wilson','Terry McLaurin']);
 function ttUsageScore(p,key){const b=nflBioFor(p),row=b&&nfl250Season(b),real=row?nfl250Stat(row,key):0;if(key==='carries'&&L.realRoster){const played=p.st?.gp||0;if(L.year>2026)return (p.st?.ra||0)+Math.max(0,1-played/8)*Math.min(real,100)*.22;if(L.ttToday)return Math.max(real,p.st?.ra||0);return real+Math.min(100,p.st?.ra||0)*.6}return real}
+// Fullbacks are listed as running backs here, but they block. They only carry the ball when nobody else is left.
+const tt305Fullback=p=>p?.pos==='RB'&&(p.nflLane==='FB'||/FB/.test(nflBioFor(p)?.pos||''));
 function ttPrior(p){return TT303_RETURNS.has(full(p))?100:raw(p)*4+Math.min(6,ttUsageScore(p,'games')*.4)+Math.min(9,(ttUsageScore(p,'targets')+ttUsageScore(p,'carries')+ttUsageScore(p,'attempts')*.3)*.045)+Math.min(6,ttUsageScore(p,'def_tackles_solo')*.08)}
 // Retain existing compact salary slots, but replace a lower-ranked roster identity with a returned major starter.
 // Supplemental players remain available for lineup overrides, not tradeable without a contract.
@@ -54,7 +56,11 @@ function ttReturnStarters(){
 {const old=updateLeague;updateLeague=function(...a){const x=old(...a);if(L.realRoster&&!L.ttHealthy){ttHealth(false);if(L.year===2026&&L.week===1&&!L.live&&!L.sched?.flat().some(g=>g.hs!==undefined)){ttReturnStarters();if(!L.ttPickSnapshot)ttSeedPicks();for(const t of L.teams)ttBackDefaults(t.id)}}return x}}
 {const old=nfl250Fit;nfl250Fit=function(p,pos,lane){return old(p,pos,lane)+(p?.ttReturn?16:0)}}
 function ttBackDefaults(tid){const lu=lineup(tid),a=lu.RB.filter(p=>!p.rand);if(a.length<2)return;const [x,y]=a.sort((p,q)=>ttUsageScore(q,'carries')-ttUsageScore(p,'carries')||raw(q)-raw(p));const n=ttUsageScore(x,'carries'),m=ttUsageScore(y,'carries'),t=T(tid);t.rb={...t.rb,main:x.id,split:n+m>=10?clamp(Math.round(100*n/(n+m)),50,88):clamp(Math.round(62+(raw(x)-raw(y))*11),50,83),power:x.att.pow>=y.att.pow?x.id:y.id,third:x.att.hnd>=y.att.hnd?x.id:y.id,goal:x.att.pow>=y.att.pow?x.id:y.id,fresh:1};}
-{const old=rbRoles;rbRoles=function(tid,lu){const r=old(tid,lu);if(allStarTeam(tid))return r;if(!L.realRoster){if(!isMine(tid)){const [a,b]=lu.RB.slice().sort((x,y)=>raw(y)-raw(x));r.main=a;r.other=b;r.split=clamp(62+(raw(a)-raw(b))*13-((b.cond??100)-(a.cond??100))*.35,45,84)}return r}if(!isMine(tid)){
+{const old=rbRoles;rbRoles=function(tid,lu){const r=old(tid,lu);if(allStarTeam(tid))return r;if(!L.realRoster){if(!isMine(tid)){const [a,b]=lu.RB.slice().sort((x,y)=>raw(y)-raw(x));r.main=a;r.other=b;r.split=clamp(62+(raw(a)-raw(b))*13-((b.cond??100)-(a.cond??100))*.35,45,84)}return r}if(!isMine(tid)&&L.year>2026){
+ // Later seasons have no real carries to go by: the better back leads, by a margin that follows the gap between them.
+ const v=p=>raw(p)-(tt305Fullback(p)?3:0),[a,b]=lu.RB.slice().sort((x,y)=>v(y)-v(x));r.main=a;r.other=b;r.split=clamp(63+(v(a)-v(b))*12-((b.cond??100)-(a.cond??100))*.38,35,85);
+ r.power=r.goal=a.att.pow>=b.att.pow?a:b;r.third=a.att.hnd>=b.att.hnd?a:b;
+ }else if(!isMine(tid)){
  const a=lu.RB.slice().sort((x,y)=>(ttUsageScore(y,'carries')*.045+raw(y)*2.2)-(ttUsageScore(x,'carries')*.045+raw(x)*2.2));r.main=a[0];r.other=a[1];const x=ttUsageScore(a[0],'carries'),y=ttUsageScore(a[1],'carries');r.split=x+y>=10?clamp(100*x/(x+y),50,88):clamp(62+(raw(a[0])-raw(a[1]))*10,50,85);r.split=clamp(r.split-((r.other.cond??100)-(r.main.cond??100))*.38,35,88);
  r.power=r.goal=a[0].att.pow>=a[1].att.pow?a[0]:a[1];r.third=a[0].att.hnd>=a[1].att.hnd?a[0]:a[1]
  }return r}}
@@ -64,9 +70,9 @@ function ttBackDefaults(tid){const lu=lineup(tid),a=lu.RB.filter(p=>!p.rand);if(
  return gap>.2?clamp(1+gap*.10,1,1.27):prime&&p.pot>raw(p)+.3?.82:n===1?.45:.68;
 }}
 {const old=tradeEval;tradeEval=function(tid,mine,theirs){const v=old(tid,mine,theirs);if(!L.realRoster||L.college||!mine.length||!theirs.length)return v;const big=Math.max(0,...theirs.map(asset).filter(Boolean).map(p=>isPick(p)?pickValue(p):playerValue(p))),best=Math.max(0,...mine.map(asset).filter(Boolean).map(p=>isPick(p)?pickValue(p):playerValue(p)));if(big>35&&best<big*.55){v.ratio*=.64+.36*best/(big*.55);v.get*=.85}return v}}
-function ttSeedTodayStats(){
+function ttSeedTodayStats(one){
  const map={games:'gp',completions:'pc',attempts:'pa',passing_yards:'py',passing_tds:'ptd',passing_interceptions:'pin',carries:'ra',rushing_yards:'ry',rushing_tds:'rtd',receptions:'rc',targets:'tg',receiving_yards:'rcy',receiving_tds:'rctd',def_tackles_for_loss:'tfl',def_sacks:'sk',def_interceptions:'int',def_pass_defended:'pbu',def_fumbles_forced:'ff',fg_made:'fgm',fg_att:'fga',fg_long:'fgl',pat_made:'xpm',pat_att:'xpa',pt_att:'pn',pt_yards:'pny',kickoff_returns:'kr',kickoff_return_yards:'kry'};
- for(const p of ttRosterPlayers()){const b=nflBioFor(p),r=b&&nfl250Season(b);if(!r)continue;const st=p.st||={};for(const [k,v] of Object.entries(map)){const n=nfl250Stat(r,k);if(n)st[v]=n}const tk=nfl250Stat(r,'def_tackles_solo')+nfl250Stat(r,'def_tackle_assists');if(tk)st.tk=tk}
+ for(const p of one?[one]:ttRosterPlayers()){const b=nflBioFor(p),r=b&&nfl250Season(b);if(!r)continue;const st=p.st||={};for(const [k,v] of Object.entries(map)){const n=nfl250Stat(r,k);if(n)st[v]=n}const tk=nfl250Stat(r,'def_tackles_solo')+nfl250Stat(r,'def_tackle_assists');if(tk)st.tk=tk}
 }
 {const old=preseasonStories;preseasonStories=function(){if(L.ttToday){setGoals();return}return old()}}
 function ttStartToday(){

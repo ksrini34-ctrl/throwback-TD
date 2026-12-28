@@ -12,9 +12,12 @@ ACT.g250exstyle=k=>{if(UI.r23ex&&g250Styles.some(a=>a[0]===k)){UI.r23ex.style=k;
 {const old=r23ExBuild;r23ExBuild=function(x){const out=old(x);L.set.style=x.style||'realistic';if(x.src==='nfl'&&x.depth){for(const side of ['mine','opp']){const tid=x[side],d=x.depth[side]||{};for(const [key,ref] of Object.entries(d)){const p=nfl250ByRef(+ref,tid);if(p&&healthy(p))((L.nflOverrides[tid]||={})[key]=p.id)}}}return out}}
 
 // Supplemental NFL identity information is indexed by the unchanging source roster ref.
+for(const x of NFL305_BACKUPS)NFL250.players[x.bio.i]=x.meta;
 function nfl250Meta(b){return NFL250.players[b?.i]||{}}
-function nfl250Age(d){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return null;return 2026-+d.slice(0,4)-(d.slice(5)>'12-26'?1:0)}
-for(const b of NFL2026.bios){if(!b)continue;const m=nfl250Meta(b),d=m.dob;if(d&&nfl250Age(d)!==null){b.dob=d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);b.age=nfl250Age(d)}}
+function nfl250Age(d){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return null;return 2026-+d.slice(0,4)-(d.slice(5)>'12-28'?1:0)}
+// Two birth dates corrected against the December 28, 2026 nflverse roster file.
+const NFL305_DOB={'00-0040677':'2003-10-03','00-0039070':'2000-10-05'};
+for(const b of NFL2026.bios){if(!b)continue;const m=nfl250Meta(b);if(NFL305_DOB[m.id])m.dob=NFL305_DOB[m.id];const d=m.dob;if(d&&nfl250Age(d)!==null){b.dob=d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);b.age=nfl250Age(d)}}
 function nfl250Name(b){return nfl250Meta(b).name||nflStatsFor(b)?.name||nflName(b.name)}
 function nfl250Chart(b){return nflChartFor(b).filter(r=>r.status==='active').sort((x,y)=>x.rank-y.rank)[0]||null}
 function nfl250Role(b){const chart=nfl250Chart(b),role=nflPos(chart?.pos||b.pos);if(role[0]==='DL'&&['LDE','RDE','DE'].includes(chart?.pos)&&NFL2026.rows.some(r=>nflTeam(r.team)===nflTeam(b.team)&&r.status==='active'&&['LOLB','ROLB','RUSH'].includes(r.pos)))role[1]='IDL';return role}
@@ -42,12 +45,28 @@ function nfl252Attributes(b,pos,spot){
    const ev=evidence[k];if(ev){const w=ev[1]*(scout[k]!==undefined?.45:1);q=q*(1-w)+(1+9*ev[0]/100)*w;}
    p.att[k]=Math.round(clamp(q,1,10)*10)/10;
  }
+ return nfl305Anchor(b,p,r,scout);
+}
+// The separate skill estimates can miss badly as a whole: most established backs, receivers and tight ends came out well below their overall
+// evaluation, while players nobody has measured got an average athlete's speed and passed them. So the finished rating is pulled toward
+// the overall evaluation, or toward recent production when there is none.
+const nfl305Fullback=b=>!!b&&(/FB/.test(b.pos||'')||nfl250Chart(b)?.pos==='FB');
+function nfl305Production(b){
+ let v=0,w=0;for(const row of nfl250Meta(b).seasons||[]){const base={2026:.5,2025:.32,2024:.18}[row[0]],g=nfl250Stat(row,'games');if(!base||!g)continue;const x=base*Math.min(1,g/6);v+=x*(nfl250Stat(row,'rushing_yards')+nfl250Stat(row,'receiving_yards'))/g;w+=x}
+ return clamp(1.9+(w?v/w:0)*.026,1.9,4.6);
+}
+function nfl305Anchor(b,p,r,scout){
+ const skill=['RB','WR','TE'].includes(p.pos),fb=p.pos==='RB'&&nfl305Fullback(b),known=Number.isFinite(r?.now)&&Number.isFinite(r?.stars),was=raw(p);
+ if(!skill&&(!known||Object.keys(scout).length))return p.att;
+ const goal=fb?1.9:known?clamp(r.now*.72+r.stars*.28,.5,5):nfl305Production(b),target=fb?Math.min(was,goal):skill?was+(goal-was)*.65:clamp(was,goal-.6,goal+.6),start={...p.att},lim=fb?2.6:.6;
+ for(let i=0;i<14&&Math.abs(target-raw(p))>.03;i++){const d=(target-raw(p))*1.4;for(const k in WEIGHT[p.pos]){if(k==='arm')continue;p.att[k]=ABS_ATTR[k]?clamp(p.att[k]+d*.35,Math.max(1,start[k]-lim),Math.min(10,start[k]+lim)):clamp(p.att[k]+d,1,10)}}
+ for(const k in WEIGHT[p.pos])if(!ABS_ATTR[k])p.att[k]=Math.round(p.att[k]*10)/10;
  return p.att;
 }
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=252;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=305;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -64,7 +83,7 @@ function nfl250Lane(pos,i){
 function nfl250Fit(p,pos,lane){if(!p||p.pos!==pos)return -1000;const actual=p.nflLane||'';return actual===lane?12:lane==='EDGE'&&p.spot==='EDGE'||lane==='IDL'&&p.spot==='IDL'?10:lane==='SS'||lane==='FS'?p.spot==='S'?5:-7:lane==='LCB'||lane==='RCB'?p.spot==='CB'?5:-7:lane==='SLB'&&['RLB','ROLB','LLB','LOLB'].includes(actual)?4:lane==='RB'&&actual==='FB'?-4:NAT[pos]?.includes(lane)&&p.spot===lane?8:0}
 function nfl250Lineup(tid){
  const ro=roster(tid),extras=nfl250Extra(tid),main=ro.filter(p=>healthy(p)&&!p.res&&!p.nflExtra),all=[...main,...ro.filter(p=>healthy(p)&&p.res&&!p.nflPractice),...extras.filter(p=>healthy(p)&&!p.nflPractice)],used=new Set(),lu={},override=L.nflOverrides?.[tid]||{};
- for(const pos of POS){lu[pos]=[];for(let i=0;i<LIMIT[pos];i++){const lane=nfl250Lane(pos,i),key=pos+'|'+i,choose=all.filter(p=>p.pos===pos&&!used.has(p.id)),o=choose.find(p=>p.id===override[key]);const val=p=>nfl250Fit(p,pos,lane)+(p.nflRank===1?15:p.nflRank&&p.nflRank<10?10-p.nflRank*2:p.nflRef===undefined&&!p.res?12:0)+raw(p)*.7+(p.nflExtra?0:.1);choose.sort((a,b)=>val(b)-val(a));const reserved=new Set(Object.entries(override).filter(([k])=>k!==key).map(([,v])=>v));const p=o||choose.find(p=>!reserved.has(p.id))||choose[0]||randomGuy(pos,i);used.add(p.id);lu[pos].push(p);}}
+ for(const pos of POS){lu[pos]=[];for(let i=0;i<LIMIT[pos];i++){const lane=nfl250Lane(pos,i),key=pos+'|'+i,choose=all.filter(p=>p.pos===pos&&!used.has(p.id)),o=choose.find(p=>p.id===override[key]);const val=p=>nfl250Fit(p,pos,lane)+(pos==='RB'&&tt305Fullback(p)?0:p.nflRank===1?15:p.nflRank&&p.nflRank<10?10-p.nflRank*2:p.nflRef===undefined&&!p.res?12:0)+raw(p)*.7+(p.nflExtra?0:.1);choose.sort((a,b)=>val(b)-val(a));const reserved=new Set(Object.entries(override).filter(([k])=>k!==key).map(([,v])=>v));const p=o||choose.find(p=>!reserved.has(p.id))||choose[0]||randomGuy(pos,i);used.add(p.id);lu[pos].push(p);}}
  return lu;
 }
 {const old=seated;seated=function(tid,lu){return tid<32&&nfl250DepthOn()?lu:old(tid,lu)}}
@@ -73,8 +92,8 @@ function nfl250Lineup(tid){
  // Upgrade ratings in untouched starting saves, but never erase developed skills in established careers.
  if(L.realRoster&&L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.live&&!L.sched?.flat().some(g=>g.hs!==undefined)){
   for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
-   const b=nflBioFor(p);if(!b||p.nflSkillVersion===252||p.st?.gp||p.car?.length)continue;
-   p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=252;p.pot=Math.max(raw(p),clamp(raw(p)+(p.age<26?.4:0),.5,5));setAthleticCeilings(p);
+   const b=nflBioFor(p);if(!b||p.nflSkillVersion===305||p.st?.gp||p.car?.length)continue;
+   p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=305;p.pot=Math.max(raw(p),clamp(raw(p)+(p.age<26?.4:0),.5,5));setAthleticCeilings(p);
   }
  }
  return r}}

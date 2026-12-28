@@ -32,9 +32,10 @@ function collegeSchedule(){
  }
 }
 function collegeRank(teams=L.teams){
- const scores=L.teams.map(t=>({n:0,sos:0,good:0}));
- for(const wk of L.sched||[])for(const g of wk||[])if(g.hs!==undefined)for(const [a,b,win] of [[g.h,g.a,g.hs>g.as],[g.a,g.h,g.as>g.hs]]){const v=scores[a];v.n++;v.sos+=winPct(T(b));if(win)v.good+=winPct(T(b))}
- const value=t=>{const v=scores[t.id],n=v.n;if(!n)return t.prestige??t.tier;return winPct(t)*100+v.sos/n*20+v.good/n*8+clamp((t.pf-t.pa)/n,-35,35)*.18+(t.prestige??t.tier)*.3+(L.college.cc.includes(t.id)?2:0)};
+ // An opponent is worth his record and the level of his program, so an 11-1 season in a small conference does not outrank 10-2 in a big one.
+ const scores=L.teams.map(t=>({n:0,sos:0,good:0})),worth=L.teams.map(t=>winPct(t)*.45+((t.prestige??t.tier)-1)/4*.55);
+ for(const wk of L.sched||[])for(const g of wk||[])if(g.hs!==undefined)for(const [a,b,win] of [[g.h,g.a,g.hs>g.as],[g.a,g.h,g.as>g.hs]]){const v=scores[a];v.n++;v.sos+=worth[b];if(win)v.good+=worth[b]}
+ const value=t=>{const v=scores[t.id],n=v.n;if(!n)return t.prestige??t.tier;return winPct(t)*100+v.sos/n*60+v.good/n*30+clamp((t.pf-t.pa)/n,-35,35)*.18+(t.prestige??t.tier)*.3+(L.college.cc.includes(t.id)?2:0)};
  return [...teams].sort((a,b)=>value(b)-value(a)||a.id-b.id)
 }
 function collegeConfRank(c){return collegeRank(L.teams.filter(t=>t.conf===c)).sort((a,b)=>b.dw/Math.max(1,b.dw+b.dl)-a.dw/Math.max(1,a.dw+a.dl))}

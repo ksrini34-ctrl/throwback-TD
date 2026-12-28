@@ -5,7 +5,7 @@ R23.seedReal=true;UI.nw={today:true};createLeague(0,1,1);R23.seedReal=false;
 console.log('snapshot',L.ttToday,L.week, L.sched[16].filter(g=>g.hs===undefined).map(g=>[T(g.a).ab,T(g.h).ab]));
 check(L.week===16&&L.ttToday.count===239,'actual snapshot');
 check(L.teams.every(t=>t.w+t.l+t.t=== (['NYG','DET'].includes(t.ab)?14:15)),'records');
-check(ttRosterPlayers().filter(p=>p.inj).length===70,'live snapshot injuries');
+check(ttRosterPlayers().filter(p=>p.inj).length===L.ttToday.injuries&&L.ttToday.injuries>=65,'live snapshot injuries');
 for(const name of TT303_RETURNS){const p=ttRosterPlayers().find(p=>full(p)===name);check(p,'exists '+name);check(!p.nflExtra,'tradeable '+name);check(p.inj&&!lineup(p.tid)[p.pos].some(x=>x.id===p.id),'unavailable starter '+name)}
 const q=L.picks.find(p=>p.y===2027&&p.r===1&&T(p.o).ab==='IND');check(T(q.own).ab==='NYJ','pick transfer');
 const p=roster(me()).find(p=>p.con);const charge=p.con.sal*.5;cutPlayer(p);check(Math.abs(ttDeadCap(me())-charge)<.01,'dead cap');

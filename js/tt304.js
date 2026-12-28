@@ -55,21 +55,32 @@ function tt304Migrate(){
  const r=old(...a);if(L?.realRoster&&!L.live)tt304Migrate();return r
 }}
 {const old=finishWeek;finishWeek=function(...a){const r=old(...a);if(L?.realRoster&&!L.live)tt304Migrate();return r}}
+// Injuries can leave a team without a healthy man at a spot. Real teams have somebody there, so the best healthy player on the real roster
+// takes the place of the least valuable reserve instead of an unnamed fill-in.
+function tt305RealBackups(){
+ for(const {bio:b,con} of NFL305_BACKUPS){
+  const t=L.teams.find(t=>t.ab===b.team),[pos,spot]=nfl250Role(b),fit=p=>p.pos===pos&&healthy(p)&&!(pos==='RB'&&tt305Fullback(p));
+  if(Object.values(L.pl).some(p=>p.nflRef===b.i)||roster(t.id).filter(fit).length>=LIMIT[pos])continue;
+  const keep=p=>raw(p)+(p.nflRank===1||p.pos==='QB'?1:0),spare=p=>p.res&&keep(p)<4&&(!healthy(p)||roster(t.id).filter(q=>q.pos===p.pos&&healthy(q)).length>LIMIT[p.pos]),old=roster(t.id).filter(spare).sort((x,y)=>keep(x)-keep(y))[0];if(!old)continue;
+  const p=makePlayer(pos,nfl250Grade(b),b.age,undefined,spot);p.id=old.id;p.tid=t.id;p.con={sal:con?Math.max(.01,Math.round(con[0]*185/301.2/10000)/100):.7,yrs:con?Math.max(1,con[1]-2025):1};
+  L.pl[p.id]=p;nflApply(p,b,nfl250Chart(b));p.nflStatus=nflStatus(b);p.ttNFLContract=con?{cap:con[0],expires:con[1],source:'Average salary, Over The Cap via nflverse'}:{source:'Unverified estimate'};
+  const out=roster(t.id).find(q=>q.pos===pos&&!q.res&&!healthy(q));p.res=!out;if(out)out.res=true;ttSeedTodayStats(p);
+ }
+}
 function tt304Injuries(){
- let count=0;
  for(const p of Object.values(L.pl)){
   const b=nflBioFor(p);if(!b)continue;
   const x=TT304_INJ[b.i],reserve=b.section==='Reserves'&&/IR|PUP|NFI|Reserve list/.test(nflStatus(b));
   if(!x&&!reserve)continue;
   // A fixed simulated recovery is intentionally not an actual medical prognosis.
-  const weeks=reserve?4:2,reason=x?.[1]||'injured reserve';p.inj={n:'Week 16: '+reason+(reserve?' (IR)':''),w:weeks,t:weeks,r:1,fresh:1};p.nflIRSeed=reserve?1:undefined;count++;
+  const weeks=reserve?4:2,reason=x?.[1]||'injured reserve';p.inj={n:'Week 16: '+reason+(reserve?' (IR)':''),w:weeks,t:weeks,r:1,fresh:1};p.nflIRSeed=reserve?1:undefined;
  }
- L.ttToday.injuries=count;
  // If a real backup can cover an injured starter, make the backup active for regular roster UI as well.
  for(const t of L.teams)for(const pos of POS){
   const r=roster(t.id).filter(p=>p.pos===pos),out=r.filter(p=>!p.res&&!healthy(p)),inn=r.filter(p=>p.res&&healthy(p)).sort((a,b)=>raw(b)-raw(a));
   for(let i=0;i<Math.min(out.length,inn.length);i++){out[i].res=true;inn[i].res=false}
  }
+ tt305RealBackups();L.ttToday.injuries=Object.values(L.pl).filter(p=>p.tid>=0&&p.inj).length;
  for(const t of L.teams)ttBackDefaults(t.id);
 }
 {const old=ttStartToday;ttStartToday=function(){
