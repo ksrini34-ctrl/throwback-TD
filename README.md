@@ -13,6 +13,16 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Version 3.1.0 — Exhibition challenges and big games
+
+- 79 exhibition challenges (40 NFL, 39 college) in four groups: famous finishes, clutch spots, stat attacks and big tests, plus one new challenge a day for each league. Every challenge has three goals and keeps its best stars. Famous finishes use today's rosters.
+- Pick the occasion for any exhibition: prime time, Thanksgiving, each playoff round and Super Bowl LXI, or a rivalry, White Out, conference title, the College Football Playoff rounds and the national championship. Each has its own intro, field art, crowd, scoreboard, sounds, coin toss, halftime and trophy finish.
+- Playoff run: win every round with one team, from the first playoff game to the title. Titles go in a trophy case.
+- Exhibition progress is stored under its own key (`td31-exhibition`) and never touches a career save.
+- Awards: rushing and receiving touchdown leaders are shown; MVP votes favor quarterbacks, then running backs, then defensive linemen, and stats count far more than team record.
+- Defenses adjust to outside runs and deep passes that are called again and again.
+- Code: `js/bigstage-data.js` (challenges and occasions), `js/bigstage.js`, `css/bigstage.css`. Test: `node tests/bigstage.cjs`.
+
 ## Version 3.0.4 — Real NFL roster, defensive playbooks and presentation polish
 
 - One tradeable NFL roster: 928 retained players (24 active and five reserves per team); supplemental-only database records removed while stable reference indexes are preserved.

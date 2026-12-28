@@ -2,7 +2,7 @@
 // It only draws and listens. Nothing in here changes how a play turns out.
 const WALL = 5, SECT = 48; // the padded wall, and how wide a block of fans is (they move a block at a time)
 // Which kind of day it is comes from the game itself, so a game picked up again looks the same.
-const skyFor = G => G.tut ? 'day' : L.phase === 'post' ? spin(G.h * 40 + G.a, 5) % 3 ? 'night' : 'dusk' : ['day', 'day', 'dusk', 'night'][spin(G.h * 40 + G.a, L.week || 0) % 4];
+const skyFor = G => G.sky ? G.sky : G.tut ? 'day' : L.phase === 'post' ? spin(G.h * 40 + G.a, 5) % 3 ? 'night' : 'dusk' : ['day', 'day', 'dusk', 'night'][spin(G.h * 40 + G.a, L.week || 0) % 4];
 Object.assign(F, {
   dt: 0, hype: .2, joy: null, engs: 0,
   // ---- the mood in the building, once per frame ----

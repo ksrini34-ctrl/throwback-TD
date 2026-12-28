@@ -1,0 +1,24 @@
+require('./load.cjs')(`
+{
+ Menus.fitHome=()=>{};globalThis.setTimeout_=0;
+ const snap=()=>JSON.stringify([L,NEXT_ID,slot]);
+ // Every challenge names real teams, an occasion that exists and three goals that can be tested.
+ const ids=new Set();for(const l of ['nfl','college']){check(BS_CH[l].length>=35,l+' has many challenges');for(const c of BS_CH[l]){check(!ids.has(c.id),'unique id '+c.id);ids.add(c.id);check(BS_CATS[c.cat],'category '+c.id);check(c.goals.length===3&&c.goals.every(g=>g[0]&&typeof g[1]==='function'),'goals '+c.id);check(!c.occ||BS_OCC[l].some(o=>o.id===c.occ),'occasion '+c.id);for(const k of ['me','opp','me0','opp0'])if(c[k]&&!['top','low'].includes(c[k]))check(bsTid(l,c[k])>=0,'team '+c[k]+' in '+c.id);if(c.at){check(c.sc&&c.ball&&c.to&&c.at[1]<=(c.q||180)+30,'situation '+c.id);check(c.ball[0]+c.ball[2]<=100,'distance '+c.id);for(const [n,q] of [[c.sc[0],c.at[0]],[c.sc[1],c.at[0]]])check(bsLine(n,q,0).reduce((a,b)=>a+b,0)===n,'line score '+c.id)}}}
+ // Set each one up exactly as a game would, play it out with the engine, and grade it.
+ const before=snap(),wins={};
+ for(const l of ['nfl','college']){UI.c271League=l;UI.r23ex={src:l,mine:0,opp:1,home:1,q:180,kit:'home',diff:1};BS.store.diff=1;for(const c of [...BS_CH[l],bsDaily(l)]){UI.bsPick=null;const [a,b]=bsMatch(c);check(a!==b&&a>=0&&b>=0,'two teams '+c.id);ACT.bsch(c.id);check(bsDetail().includes('bsgo'),'detail '+c.id);ACT.bsgo();check(BS.cx&&R23.ex,'launched '+c.id);check(bsIntro().includes('bskick'),'intro '+c.id);
+  let w=0,n=6;for(let i=0;i<n;i++){const g=BS.cx.g,G=newGame(g.h,g.a,{Q:L.set.q,spp:11,play:true}),m=g.h===me()?0:1;bsSetup(G,m);if(c.at){check(G.sc[m]===c.sc[0]&&G.sc[1-m]===c.sc[1]&&G.poss===m&&G.yl===c.ball[0]&&G.dn===c.ball[1],'situation set '+c.id);check(G.line[0].reduce((x,y)=>x+(y||0),0)===G.sc[0]&&G.line[1].reduce((x,y)=>x+(y||0),0)===G.sc[1],'line score adds up '+c.id)}
+   const L0=L.diff;simOut(G);const f=bsFacts(G,m),s=bsScore(c,f);check(Object.values(f).every(v=>typeof v==='boolean'||Number.isFinite(v)),'facts '+c.id);check(s.bits===0||s.bits&1,'first goal first');for(const g of c.goals)if(g[2])check(typeof g[2](f)==='string','live text '+c.id);if(s.bits)w++;
+   if(i===n-1){Game.G=G;Game.mine=m;Game.g=g;Game.end();check(!BS.res.ch||bsFinale().includes('bsretry'),'finale '+c.id);check(c.id==='day'||BS.store.c[c.id].n===1,'attempt stored '+c.id)}}
+  wins[c.id]=w;ACT.bsdone();check(!R23.ex&&!BS.cx&&snap()===before,'career untouched after '+c.id)}}
+ console.log('First goal reached by the engine playing itself, of 6:',JSON.stringify(wins));
+ // Occasions: no home edge at a neutral site, no ties in a playoff game, and the coin toss decides who gets the ball.
+ for(const l of ['nfl','college'])for(const o of BS_OCC[l]){UI.c271League=l;UI.r23ex={src:l,mine:2,opp:5,home:1,q:120,kit:'home',diff:1,occ:o.id};check(r23ExScreen().includes('bsocc|'+o.id),'occasion card');check(!o.neutral||r23ExScreen().includes('Neutral site'),'neutral');if(!o.lvl)continue;ACT.r23exstart();check(BS.cx.S.big&&BS.cx.S.sky&&BS.cx.S.wx,'stage '+o.id);check(bsTossPage().includes('bscall|Heads'),'toss');for(const first of [0,1]){BS.cx.first=first;const G=newGame(BS.cx.g.h,BS.cx.g.a,{Q:120,spp:11,play:true});bsSetup(G,0);check(G.poss===first&&G.first===first,'toss result');check(!o.neutral||G.tm[0].adv===0,'neutral edge');check(!!G.po===!!o.po,'overtime rule')}ACT.bsback();check(!R23.ex&&snap()===before,'back out '+o.id)}
+ // The playoff run: win four and the title is stored; a loss ends it.
+ for(const l of ['nfl','college']){UI.c271League=l;UI.r23ex={src:l,mine:3,opp:5,home:1,q:180,kit:'home',diff:1};BS.store.me[l]=3;for(const lose of [0,1]){ACT.bsrunstart();const r=BS.store.run[l];check(new Set([r.me,...r.opps]).size===5,'five different teams');for(let i=0;i<4&&!r.end;i++){check(bsRunPage().includes('bsrunplay'),'play next');ACT.bsrunplay();const g=BS.cx.g,G=newGame(g.h,g.a,{Q:180,spp:11,play:true}),m=g.h===me()?0:1;bsSetup(G,m);simOut(G);G.sc[m]=lose&&i===1?3:30;G.sc[1-m]=10;Game.G=G;Game.mine=m;Game.g=g;Game.end();check(bsFinale().includes(r.end?'bsdone':'bsrunplay'),'finale leads on');ACT.bsdone()}check(r.end===(lose?-1:1)&&r.res.length===(lose?2:4),'run result');ACT.bsrunclear()}check(BS.store.titles[l+':'+bsTeams(l)[3].ab]===1,'title stored')}
+ check(snap()===before,'nothing written to a career');
+ // A plain exhibition and the tournament still work the old way.
+ UI.c271League='nfl';ACT.v2mode('exhibition');check(r23ExScreen().includes('bstab|challenges')&&!r23ExScreen().includes('data-a="v3tourNew"'),'tabs');UI.r23ex.occ='reg';ACT.r23exstart();check(R23.ex&&!BS.cx&&!Game.G.bs,'regular game has no stage');r23ExExit();ACT.bstab('tour');check(V3.draft,'tournament tab');
+ console.log('PASS '+BS_CH.nfl.length+' NFL and '+BS_CH.college.length+' college challenges, occasions, coin toss, playoff run and isolation');
+}
+`);
