@@ -25,5 +25,6 @@ check(c2.history[0].award.name===c2.awards270[0].player,'history shows the Heism
 me2.cy=3;me2.age=20;c270Draft();const sel=c2.draft270.find(d=>d.id===me2.id),school=T(me()).city;c270Transition();
 check(!L.college&&L.career&&v2QB(),'now an NFL career');const q=v2QB();check(full(q)==='Test Passer'&&q.age===21&&q.college===school,'same person');
 check(sel?L.career.overall===sel.pick&&me()===sel.nfl:L.career.undrafted,'drafted where the board said');
+if(sel){const order=[...L.teams].sort((a,b)=>teamRate(a.id)-teamRate(b.id));check(L.career.pick===(sel.pick-1)%32+1&&Math.abs(order.findIndex(t=>t.id===me())+1-L.career.pick)<=8,'the weakest team owns the first pick')}
 console.log('PASS NFL and college review',{g6,pick:sel?.pick||'undrafted'});
 `);
