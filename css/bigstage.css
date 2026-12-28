@@ -5,10 +5,10 @@
 .bs-occs{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:9px}
 .bs-occ{display:flex;align-items:center;gap:11px;text-align:left;padding:9px 11px;border:1px solid var(--line);border-left:5px solid var(--a);border-radius:7px;background:var(--deep);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;min-height:64px}
 .bs-occ b{display:block;font-size:20px;line-height:1.1}.bs-occ small{display:block;font-size:15px;opacity:.8}
-.bs-occ.selected{background:var(--flag)!important;border-color:var(--flag)}.v2shell.v2shell .bs-occs .bs-occ.selected :is(b,small){color:#10181c!important;opacity:1}
+.bs-occ.selected{background:var(--flag)!important;border-color:var(--flag)}.v2shell.v2shell .bs-occs .bs-occ.selected :is(b,small){color:var(--bg)!important;opacity:1}
 .bs-neutral{font-size:19px;color:var(--flag)}
 /* ---- challenge list ---- */
-.bs-prog{display:flex;align-items:center;gap:14px;font-size:18px}.bs-prog b{font-size:26px;color:var(--flag)}.bs-prog .v2meter{flex:1}
+.bs-prog{display:flex;align-items:center;gap:14px;font-size:18px}.bs-prog b{font-size:26px;color:var(--flag)}.bs-prog .v2meter{flex:1;background:color-mix(in srgb,var(--dim),transparent 72%)}.bs-prog .v2meter i{background:var(--flag)}
 .bs-sec h2{margin:14px 0 8px;font-size:26px;color:var(--flag)}.bs-sec h2 small{font-size:17px;color:var(--ink);opacity:.75;margin-left:6px}
 .bs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px}
 .bs-card{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:left;padding:12px;border:1px solid var(--line);border-top:4px solid var(--b);border-radius:8px;background:linear-gradient(180deg,color-mix(in srgb,var(--a),transparent 55%),var(--deep) 58%);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;height:100%}
