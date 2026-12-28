@@ -16,3 +16,7 @@ Data checked against the December 28, 2026 nflverse files (weekly rosters, injur
 - College rankings weigh opponents by program strength; draft boards use position value; juniors declare by draft stock; the Heisman considers team success; program prestige drifts back toward its starting level.
 
 Test: `node tests/nflcollege305.cjs`
+
+## College draft and the move to the NFL (played in Chromium)
+
+Five college quarterbacks were played by clicking from freshman year to the draft (first round, second round, undrafted). Three of them then went through an NFL season. The declare page, draft card, contract, training camp, reload and career history all worked. Fixed: the drafting club was picked by its position in the team list, so one club always held the same pick. The weakest club now picks first.

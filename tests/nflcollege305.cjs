@@ -22,9 +22,9 @@ check(c2.post.map(p=>p.stage+p.games.length).join().replace(/bowl\\d+/,'bowl')==
 check(c2.draft270.length===224&&c2.draft270.slice(0,64).every(d=>d.pos!=='K'),'no kicker in the first two rounds');
 check(c2.draft270.every(d=>P(d.id).cy>=3),'only juniors and seniors are drafted');check(new Set(c2.draft270.map(d=>d.id)).size===224,'nobody drafted twice');
 check(c2.history[0].award.name===c2.awards270[0].player,'history shows the Heisman winner');check(c2.awards270.length===6&&c2.allAmerican270.length===24,'award list');
-me2.cy=3;me2.age=20;c270Draft();const sel=c2.draft270.find(d=>d.id===me2.id),school=T(me()).city;c270Transition();
+me2.cy=3;me2.age=20;for(const k of V2ATTR)me2.att[k]=9;c270Draft();let order=[];{const old=createLeague;createLeague=function(...a){const r=old(...a);order=L.teams.map(t=>t.id).sort((a,b)=>teamRate(a)-teamRate(b));return r}}
+const sel=c2.draft270.find(d=>d.id===me2.id),school=T(me()).city;c270Transition();
 check(!L.college&&L.career&&v2QB(),'now an NFL career');const q=v2QB();check(full(q)==='Test Passer'&&q.age===21&&q.college===school,'same person');
-check(sel?L.career.overall===sel.pick&&me()===sel.nfl:L.career.undrafted,'drafted where the board said');
-if(sel){const order=[...L.teams].sort((a,b)=>teamRate(a.id)-teamRate(b.id));check(L.career.pick===(sel.pick-1)%32+1&&Math.abs(order.findIndex(t=>t.id===me())+1-L.career.pick)<=8,'the weakest team owns the first pick')}
+check(sel&&L.career.overall===sel.pick&&Math.abs(order.indexOf(me())+1-L.career.pick)<=2,'drafted where the board said, by the club that owns the pick (weakest first)');
 console.log('PASS NFL and college review',{g6,pick:sel?.pick||'undrafted'});
 `);

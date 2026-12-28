@@ -105,7 +105,7 @@ async function collegeAdvance(){
  try{
   const games=collegeGames(),left=games.filter(g=>g.hs===undefined);for(let i=0;i<left.length;i++){const g=left[i];if(i%5===0){toast('Simulating '+(i+1)+' / '+left.length+' games');await new Promise(r=>setTimeout(r,0))}collegeBook(g,simOut(newGame(g.h,g.a,{po:L.phase==='post'})))}
   for(const p of Object.values(L.pl)){healWeek(p);p.cond=Math.min(100,p.cond+18);c270Develop(p,false)}
-  collegeNextStage();save();render();return true
+  collegeNextStage();save();render();$('#toast')?.classList.remove('show');return true
  }catch(e){console.error(e);nope('Could not finish the week. Progress retained.');return false}finally{collegeBusy=false}
 }
 function collegeSimMine(){if(collegeBusy||L.live)return;const g=myGame();if(!g||g.hs!==undefined)return;collegeBook(g,simOut(newGame(g.h,g.a,{po:L.phase==='post'})));save();render();boxCard(L.last,2);UI.onClose=()=>{UI.onClose=null;collegeAdvance()}}
