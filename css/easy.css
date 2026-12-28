@@ -1,0 +1,17 @@
+/* Easier to read: names, numbers and sentences in the plain font, the pixel font for titles and buttons. */
+.ln,.tl,.att,table{font-family:var(--body);font-weight:600;text-transform:none;letter-spacing:0}.ln{font-size:1.85rem}.tl,.att{font-size:1.85rem}table{font-size:1.8rem}th{font-weight:500}.ln span,.att span{font-weight:500}.ln b,.att b{font-weight:600}
+.port .ln{font-size:1.75rem}.port .tl,.port .att,.port table{font-size:1.7rem}.med b,.cup{font-family:var(--body);font-weight:600;text-transform:none}
+/* The colored position tag stays next to the name. */
+td:first-child:has(.ps),td:first-child:has(.ps)+td{width:1%}tr:has(.ps)>td:nth-child(2){padding-right:2.4rem}
+.tl.dh{color:var(--dim);font-size:1.55rem;font-weight:500;min-height:2rem}.tl.dh i{flex:none;width:8rem;text-align:left}.tl.dh i.e{width:4.6rem}.port .tl.dh i.e{width:3rem}
+.sg span{text-transform:none;font-family:var(--body);font-weight:600}.sg>div:has(>:nth-child(5)) button{font-size:1.65rem;letter-spacing:0;padding:0 .1rem}
+.ldr button.sm{border-color:var(--line);background:none;box-shadow:none;min-height:3rem}
+/* Auto settings and the word list */
+.how{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:1.4rem}.how button{min-height:7rem}.port .how{grid-template-columns:repeat(2,minmax(0,1fr))}.port .how button{min-height:7.6rem}.port .how button:last-child:nth-child(odd){grid-column:1/-1;min-height:5.6rem}.au .sm{min-width:9rem;min-height:3.8rem;flex:none}.ones{border-left:.3rem solid var(--flag);padding-left:1.2rem;display:grid;gap:.4rem;width:100%}.au.one b{font-size:1.9rem}
+.wd{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:1rem;padding:.45rem 0;font-size:1.7rem;line-height:1.25}.wd b{color:var(--flag);font-weight:600}
+.port .foot button,.port .foot .btn{letter-spacing:0}.tl em.w3{min-width:5.2rem}.row.nw .sm{flex:none}
+.port .au:has(>.sm){flex-flow:row wrap;align-items:center}.port .au>.sm{order:1;width:auto;min-width:8.4rem}.port .au>span{flex:1 1 0;min-width:0;order:0}.port .au>.lv{order:2;width:100%}
+.port .ldr .tl{font-size:1.55rem;gap:.4rem;letter-spacing:-.02em}
+.sch .on .flag{font-size:1.6rem;font-family:var(--body);font-weight:600;text-transform:none;letter-spacing:0;color:inherit}
+/* final menu check: button labels stay inside their buttons, and a prospect fits a phone held sideways */
+.dlg .row.bxt button{padding:0 .3rem}.dlg .bxh+button{flex:none}.pg:not(.port) .ats .att{line-height:1}.tc .tb:has(u) em{align-self:flex-start;padding-right:1.2rem}.port .tc .tb:has(u) em{font-size:1.55rem}

@@ -1,0 +1,73 @@
+/* Apply theme foregrounds and surfaces together. Team badges, kit art and the
+   actual playing field keep their own contrasting color pairs. */
+:root:not([data-td-theme=retro]) :is(.v2shell,.pg,.dlg,.v2event){color:var(--ink)}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(h1,h2,h3,h4,p,b,strong,span,label,summary,td,th):not(.good,.badc,.flag,.v2yellow,.dim,.v2muted){color:inherit}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(small,.dim,.v2muted,.v2saved,.v2label,.v2footnote){color:var(--dim)!important}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event,.pg) :is(.good,.badc,.flag,.v2yellow){color:var(--flag)!important}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event,.pg) .good{color:var(--good)!important}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event,.pg) .badc{color:var(--bad)!important}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(.v2role,.v2fate,.v2tier,.v2offer,.v2trainrow,.v2eventchoices button,.v2teamgrid button,.cxsw,.cxpick button,.v2defcalls,.v2event,.v2gold,.v2attribute button,.v2calendaricon){background:var(--deeper);color:var(--ink);border-color:var(--line);box-shadow:none}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(.v2role.selected,.v2fate.selected,.v2teamgrid button.selected,.cxpick button.on,.cxsw.on,.v2schedulegame.current){background:var(--deep);border-color:var(--flag);box-shadow:inset 0 0 0 1px var(--flag)}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(.v2eyebrow,.v2panel h2,.v2panel h3,.v2heronum,.v2project>strong,.v2points b,.v2attribute>strong,.cxgrade>strong,.cxbar em,.cxsl strong,.v2stamp,.v2stamp span,.v2newsrow small){color:var(--flag)!important;text-shadow:none}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(.v2head,.v2foot,.v2setting,.v2attribute,.v2newsrow,.cxres,.cst){border-color:var(--line)}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event) :is(input,select,textarea){color:var(--ink);background:var(--deeper);border-color:var(--line)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg,.v2shell,.v2event) button:not(.go,.bad,.pol-danger,.v2primary,.on,.selected,.v2modecard,.pc,.pn,.msg,.hot){color:var(--ink)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg,.v2shell,.v2event) :is(button.on,button.selected):not(.v2role,.v2fate,.v2teamgrid button,.cxpick button,.cxsw,.s231-theme,.s231-preset){color:var(--bg);background:var(--flag);border-color:var(--flag);box-shadow:none}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) button.go{background:var(--t1);color:var(--ti);border-color:var(--t1)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) :is(.chip,.pc.open .art,.nws .nl,.dv.off .tl){color:var(--ink)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) :is(.chip.y,.tiles .hot){color:var(--bg);background:var(--flag)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) :is(.chip.r,button.bad){color:white}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) :is(.note,.msg,.say,.pc.sel,.nd.now){color:var(--ink);background:var(--deep);border-color:var(--line)}
+:root:not([data-td-theme=retro]) .msg small{color:var(--dim)}
+:root:not([data-td-theme=retro]) .v2modecopy .v2select{color:var(--bg);background:var(--flag);border-color:var(--flag);box-shadow:none}
+:root:not([data-td-theme=retro]) .v2art .v2playbook,:root:not([data-td-theme=retro]) .v2art .v2clipboard{color:#233f2f}
+:root:not([data-td-theme=retro]) .v2art .v2artword{color:#f5efc814}
+:root:not([data-td-theme=retro]) .v2tier>b{background:var(--flag);color:var(--bg)!important}
+:root:not([data-td-theme=retro]) .cxsw.on i{background:var(--flag);color:var(--bg);border-color:var(--flag)}
+:root:not([data-td-theme=retro]) .cxsw i{color:var(--dim)}
+:root:not([data-td-theme=retro]) :is(.s231-theme,.s231-preset) small{color:var(--dim)!important}
+:root:not([data-td-theme=retro]) :is(.s231-theme,.s231-preset) span{color:var(--flag)}
+.r232-save{min-width:4.2rem;min-height:2.65rem;font-size:1.6rem;white-space:nowrap;border-color:var(--flag);color:var(--flag);background:var(--deeper);box-shadow:none}
+.pg header .sr{display:flex;align-items:center;justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
+.v2headteam .r232-save{font-size:18px;padding:4px 10px;min-height:27px}
+@media(max-width:480px){.pg header .sr{gap:.2rem}.pg header .r232-save{min-width:auto;padding:0 .4rem;font-size:1.4rem}.v2headteam .r232-save{font-size:15px}}
+/* Real NFL photo and playable depth view */
+.nfl250-head{width:54px;height:54px;object-fit:contain;background:var(--panel,#20313b);border-radius:4px;image-rendering:auto;flex:none}
+.nfl250-bio{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.nfl250-bio .nfl250-head{width:104px;height:104px}
+.nfl250-player .v2playerrow{display:flex;gap:10px;width:100%;align-items:center}
+.nfl250-player .v2playerrow span{flex:1;text-align:left;min-width:0}
+.nfl250-player .v2playerrow strong{display:flex;flex-direction:column;text-align:right}
+.nfl250-player .v2row{padding:2px 8px 8px}
+.nfl250-placeholder{width:54px;min-width:54px;display:grid;place-items:center}
+.nfl250-scroll{overflow-x:auto;max-width:100%}
+.nfl250-stats{font-size:16px;border-collapse:collapse;white-space:nowrap;width:100%}
+.nfl250-stats td,.nfl250-stats th{padding:6px 8px;text-align:right}
+.nfl250-stats th:first-child,.nfl250-stats td:first-child{text-align:left}
+.nfl250-stats tr:last-child{font-weight:bold;border-top:1px solid currentColor}
+.nfl250-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.nfl250-slots div{padding:6px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);display:flex;flex-direction:column}
+#pre button{touch-action:manipulation}
+.fc[src^="https:"]{object-fit:contain;image-rendering:auto}
+.nfl250-placeholder[hidden],.nfl250-head[hidden]{display:none!important}
+
+/* NFL directory keeps long roster sections accessible inside the scrolling body. */
+.nfl252-shortcut{flex:none;display:flex;gap:8px;flex-wrap:wrap;padding:5px 0 8px;align-items:center}
+.v2body:has(.nfl250-player)>*{flex-shrink:0}
+.pg>main:has(>.nfl252-shortcut){justify-content:flex-start}
+.nfl250-player .v2playerrow strong{max-width:38%;font-size:clamp(12px,1.4vw,18px);overflow-wrap:anywhere}
+
+/* League choice, conference navigation and recruiting profile */
+.c271-leagues{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c271-confs,.c271-schools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.c271-conf,.c271-school,.c271-profile{font:inherit;color:inherit;background:var(--panel,transparent);border:1px solid currentColor;border-radius:5px;padding:12px;text-align:left;cursor:pointer}
+.c271-conf,.c271-profile{display:flex;flex-direction:column;gap:4px}
+.c271-conf b,.c271-school b,.c271-profile b{font-size:1.18em;font-weight:normal}
+.c271-conf span,.c271-school span,.c271-profile span,.c271-note{opacity:.78}
+.c271-school{display:flex;align-items:center;gap:10px;border-left:6px solid var(--school);min-height:78px}
+.c271-school div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.c271-school:disabled{opacity:.4;cursor:default}
+.c271-profile{width:100%;margin:6px 0}
+.c271-profile.selected{outline:2px solid currentColor;outline-offset:-3px}
+.c271-conf-title{margin:0 0 12px}
+@media(max-width:520px){.c271-leagues{grid-template-columns:1fr}.c271-school{min-height:72px}}

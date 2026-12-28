@@ -1,0 +1,186 @@
+# Throwback TD
+
+A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
+
+## Move a franchise
+Franchises are saved in the browser, separately for each address and device. In the old copy: Settings, Backup, then copy it or save it as a file. In the new one: Load backup on the title screen.
+
+## On a phone
+Open the site and choose Share, then Add to Home Screen. It then opens full screen, works without a connection, and the phone is less likely to clear its saves. On an iPhone, do this before you start a franchise: the home screen copy keeps its own saves, apart from Safari's.
+
+## Change the name
+`GAME_TITLE` near the top of `js/data.js` changes it inside the game. The browser tab, home screen name and link preview are in `index.html` and `manifest.webmanifest`.
+
+Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
+
+## Version 3.0.4 — Real NFL roster, defensive playbooks and presentation polish
+
+- One tradeable NFL roster: 928 retained players (24 active and five reserves per team); supplemental-only database records removed while stable reference indexes are preserved.
+- Start-of-season rosters healthy; Jump into today uses verified completed Week 16 results, real injury status (70 retained players), available individual and team stat totals, and NFL-style playoff tiebreaks.
+- Imported 925 real 2026 cap charges and remaining non-void contract years; 3 explicitly labeled estimates. Existing game cap remains $185M, with imported charges scaled from the NFL's $301.2M cap. Existing career contracts are not silently rewritten.
+- Nineteen distinct CPU coverage/front calls, including Cover 0, Cover 1 robber/lurk, Tampa 2, Cover 3 sky/buzz/cloud, quarters, Cover 6, two-man, bracket, QB spy, bear, fire zone, creeper, double-A pressure, edge overload, and prevent. Situational calling and receiver-specific help.
+- More challenging contested/deep catches and pursuit, moderated yards after catch; original controls and player attribute ratings retained.
+- No punt inside the opponent's 25; optional simulated field goal. Postgame player lines omit return yards while retaining return statistics in the game.
+- Player nicknames; clearer save-highlight workflows with local, jersey-numbered tactical replay and playback controls; tighter profile, roster, box score and small-screen menu spacing.
+- Compressed local saves retain the previous checksum protection and portable backup format. See [validation and source notes](docs/v3.0.4-testing.md).
+
+## Version 3.0.3 — NFL live start, personnel, gameplay and storage
+
+- Compressed, checksum-protected local saves; legacy JSON loading, portable JSON export and import, compressed recovery checkpoints and storage savings display.
+- Healthy NFL roster start including restored IR starters. Normal in-game injuries still apply.
+- Jump into today: 239 real completed 2026 NFL games through Sunday of Week 16; NYG at DET remains pending. Available player stats through Week 15 are seeded; no fabricated individual Week 16 box scores.
+- Real 2027–2028 draft pick ownership in the existing three-round draft, plus known 2029 transfers when generated. Dallas/Green Bay conditional first-round rights settle at draft time.
+- Real-player trade values and roster fits revised; role-based CPU RB workload and real NFL carry splits; 50% of a cut player's current salary is dead cap for the applicable cap year.
+- More difficult deep throws with legal field bounds, improved defensive back leverage and reaction, mobile-QB spy and pursuit, blocking seals and hand fighting, directional field goal animation, and post-play timeouts.
+- Direct save-and-exit menu action; the original field controls and other contract logic are retained.
+- Older builds cannot directly read compressed in-browser entries; use JSON exports to move a save between versions. Browser storage is origin-dependent; back up existing careers before opening a different version.
+- See [validation and source notes](docs/v3.0.3-testing.md).
+
+## Version 3.0.2 — Menu navigation, player creation and NFL/college parity
+
+- Restored illustrated mode cards for NFL and college, with a league-first selection screen.
+- Put Real NFL players and Fictional players directly on new NFL Franchise and Exhibition setup screens; saved-franchise Exhibition sources remain available.
+- Removed Presentation from quick career setup; full Settings retains it.
+- Added 12 pixel-face presets, height (5 ft 8 in to 6 ft 8 in) and weight (160–280 lb) to NFL and college QB creation. Face is cosmetic; actual measurements persist in player profiles and across the college-to-NFL transition.
+- Kept the existing roster snapshot, controls, ratings algorithms, simulation engine and contract logic.
+- NFL QB starter builds now offer Balanced, Pocket passer, Dual threat and Strong arm presets, including Unlimited, using each tier's existing points and attribute caps.
+- Jump forward is visible beside calendar controls in NFL Franchise, NFL My Career, NFL Coach Career, College Dynasty and College My Career. Simulate 2, 4 or 8 weeks/rounds, reach the postseason, or reach the offseason/required decision. Routine messages use existing responses; no contract or trade acceptance is automated.
+- Grouped navigation: five College destinations, a Franchise Team hub, and a League hub for shared scores, standings, statistics, rankings, awards, player reference and history.
+- College roster sorting, portrait/compact view, shared favorites, comparisons, depth ordering, recent box scores, program legacy and career-defining games. Detailed history is recorded prospectively; up to 16 detailed program seasons are retained. College career moments carry into the NFL history alongside the existing college statistics and identity.
+- Added `tests/v302.cjs`, `tests/v302-canvas.cjs` and `tests/v302-parity.cjs` for menu actions, creation, portraits, identity carryover, multiweek simulation, required decision stops, roster ordering, league tools, and program history.
+
+## Version 3.0.1 — Gameplay and simulation tuning
+
+- Situational and adaptive defensive calls in both live gameplay and simulation, with no player rating boosts or knowledge of the user's current throw.
+- Fixed vertical routes and expanded catch resolution: unreachable passes, overthrows, contested breakups, clean drops, diving catches and boundary catches are distinguished.
+- Calibrated NFL and college pace, rush/pass balance, receiver workloads, pressure, sacks, tackles, kicking and returns. College sack accounting and extra-point distance differ from the NFL.
+- Fixed several stat attribution and overtime edge cases. Kept existing controls, contract logic, roster sources and college skill scaling.
+- Added season, defensive-call, stat-distribution and pointer-driven field tests. See `docs/v3.0.1-testing.md`.
+
+## Version 3.0.0 — QB identity, tournaments, highlights and season cards
+
+- Customize an active NFL or College My Career quarterback's jersey number, skin tone, hairstyle, hair color, facial hair, sleeves and visor. These are cosmetic and persist in the save, including the college-to-NFL transition.
+- Play a four- or eight-team single-elimination tournament from Exhibition using the selected NFL or college roster source. Solo controls the first seed; local two-player hands off the device when possession changes. Simulate individual matchups or the rest of a round. Rosters are isolated from career saves; tournament progress is retained during the current session.
+- Save recent played highlights from the in-game menu or final box score, then replay them in the Saved highlights library. Clips capture actual player and ball positions in a compact tactical field replay, not video; up to 20 clips are kept in separate local storage.
+- Open History or the relevant career history to select a past/current season and download a 1080 × 720 PNG season card. Recorded statistics and honors are used; unavailable older records are not invented.
+- Contract logic, established offensive controls, rating conversion and previous settings are unchanged.
+
+## Version 2.7.3-preview — Cleanup and fixes
+
+- Compact league/mode selection with the latest career first. Home dashboards show the upcoming game, essential stats, goals and recent results; records and career background remain in their existing sections.
+- Smaller tabbed settings with direct presentation presets, themes, gameplay and accessibility controls. Fixed normal-growth labels are hidden; God mode remains last.
+- College backup/injured QBs have one simulation action. Freshmen and sophomores can advance after their season without declaring for the NFL.
+- QB scramble top speed is 12% higher at the same rating, with a small increase to simulated scramble yardage. Running gestures, passing, rating conversion and contract logic are unchanged.
+- Long calendar simulation resolves routine messages and plays through routine injuries without accepting transactions. Major decisions and illegal rosters can still pause it, and it stops at the postseason boundary.
+- Manual kick, simulated one-point conversion and two-point try remain distinct options; simulated extra points use the kicker's effective accuracy and record actual attempts and makes.
+
+## Version 2.7.2-preview — College skills, NFL entry and deep-pass camera
+
+- College high school profile now leads to a separate custom QB build screen. Recruit stars define a finite skill-point budget and per-attribute maximum; allocate points to arm, accuracy, speed, agility, poise and stamina or use a preset.
+- College-to-NFL transition converts stored college-relative ratings to NFL-relative ratings using precisely the preceding college gameplay offsets (physical −1.15, technical −0.85 effective units). At the display floor, a residual offset prevents an unearned skill increase. Coaching and game context can still change effective performance; there is no draft-round rating boost for former college QBs.
+- College draft evaluation weighs NFL-equivalent attributes and multi-season college performance. Undrafted players have no draft pick and enter the existing undrafted free-agent signing path (no changes to contract formulas), then compete in camp. Drafted players retain their actual draft selection. Both outcomes preserve the high-school and college history.
+- The shared field camera smoothly zooms out for deep aims and deep passes and zooms back for shorter throws, running and the next play. The effect changes presentation, not aiming distance, throwing physics, or gestures. Reduced-motion mode uses an immediate framing change.
+- Automated tests cover custom builds, both draft outcomes, conversion at low and high rating values and the deep camera. Interactive visual playtesting remains necessary.
+
+## Version 2.7.1-preview — League selection and college recruiting
+
+- Opening screen now offers NFL and College first. NFL has Franchise, My Career, Coach Career and Exhibition; College has Dynasty, My Career and Exhibition. Existing saves, backups and settings remain accessible.
+- College dynasty and both college exhibition team selectors use a separate conference screen with school cards. Choose a school to commit to it.
+- College My Career starts with a high school profile, 0–5 recruiting stars, QB archetype and school/hometown. Stars affect initial rating/potential and the offer pool. Zero-star players receive walk-on opportunities; three-star recruits have no elite-tier offers and only some four-tier offers. Five-star players may choose any FBS school. Offers are fictional and consistent for the same profile.
+- New college quarterbacks compete for playing time; weaker programs generally offer an earlier path to starting. Backups simulate games and can train. High school history carries over to the NFL. Older saves retain their previous career behavior.
+- College gameplay uses effective skill −0.85 and physical ability −1.15 on the internal 1–10 scale for all players (including AI, live play, simulation and Exhibition); displayed ratings and potential are not modified. NFL gameplay and contract calculations are not changed.
+
+## Version 2.7.0-preview — College careers and shared football improvements
+
+- College My Career: select a school, create a fictional quarterback, train each week, earn development points and progress through college classes. Declare after the junior or senior season, carry your college history and draft pick into the existing NFL My Career mode.
+- College dynasty: evolving program prestige, performance-based development, player archetypes, draft projections, class departures, rankings, rivalry presentation, yearly award night, conference champions and school history.
+- Both leagues: smarter route cuts, blocking and pocket behavior, pursuit, defensive situational formations, sideline awareness, fumble risk, CPU clock and late fourth-down decisions. The established snap, aim, release, scramble and lateral gestures remain.
+- Football Reference: searchable player directory, saved favorites, sortable player lists, comparisons, scouting, historical roster snapshots and game/season/career records. Snapshots are collected going forward (four league-wide and sixteen user-team seasons); records cannot retroactively reconstruct missing history.
+- Exhibition supports local pass-and-play on the same device; each participant controls their own offense, AI handles defense. No online multiplayer or save mutations.
+- College presentations include ranked/rivalry/postseason announcements, original percussion, student-section color treatments and award-night screens. This is a first-pass presentation, not a stadium-by-stadium reconstruction.
+- Draft prospects, recruiting and draft order are generated, not real NCAA player data. Professional contract logic is unchanged; later college draft rounds use the existing third-tier rookie contract path, with the actual pick shown in career history.
+- Local browser storage remains limited; export backups before experimenting, especially when collecting historical rosters. Automated engine, menu and transition tests are included; full interactive browser playthroughs are still needed.
+
+## Version 2.6.0 — College football and simplified settings
+
+- College dynasty and Exhibition feature all 138 FBS schools in their 2026 conferences, including both independents. Rosters, program tiers, schedules, recruiting prospects and results are generated; uniforms use approximate school colors.
+- Play 12 regular-season games, conference championships, bowl season and a 12-team playoff. The four Power Four conference winners and the highest-ranked Group of Six team receive automatic places, with remaining places from the national rankings (including Notre Dame if ranked in the top 12).
+- College has its own roster/depth chart, four class years, injuries, recruiting, player development, statistics, strategy and season history. Graduating seniors are replaced by freshmen. This initial college mode does not implement the full transfer portal, redshirts, NIL, exact NCAA overtime or every professional career feature.
+- All Exhibition games now open the existing complete postgame box score, including team totals, scoring and both team stat sheets. Exhibition has four roster sources: real NFL snapshot, fictional NFL, fictional college, or a saved franchise/dynasty.
+- Settings: fewer sections, simple theme selector, compact game style choice, advanced controls expandable. Existing themes, controls and preferences remain.
+- Existing NFL contracts and contract UI are unchanged. New college saves typically start around 1.65 million serialized characters; browser storage quotas vary. Export backups regularly.
+
+## Version 2.5.2 — Deep passing camera, defensive reaction, NFL skills
+
+- Camera smoothly pans beyond the QB on deep aims, then keeps the landing area in view in flight. The original snap, aim, throw, scramble and swipe controls are unchanged.
+- NFL roster shortcuts sit at the top of the standard roster and depth chart, with visible counts and separate active, injured/reserve and practice squad sections. Washington's Terry McLaurin and Laremy Tunsil remain on the snapshot reserve list and cannot start while injured. No contract-roster expansion.
+- Linebackers identify handoffs earlier, fill gaps, pursue without excessive lateral projection and stop doubling short-zone assignments. Outside corners maintain closer coverage and respond sooner to an airborne pass. The existing movement/coverage ratings, difficulty settings and rules remain unchanged in field AI; this is behavior tuning.
+- Updated NFL real-player skill estimates using 4,691 recent role-relative statistical comparisons for 1,676 players, plus selected evidence-based scouting reviews. Physical attributes remain on the existing universal scale, with measured forty times used when available. Missing metrics retain scouting estimates instead of invented percentiles. Existing established saves retain earned ratings; untouched Week 1 saves receive the update. Details: [NFL skill model](docs/nfl252.md).
+- The contract and playbook systems are unchanged.
+
+## Version 2.5.1 — Classic gesture controls and responsive cuts
+
+- Restores automatic forward running, pull-back passing, backward-aim scramble, separate up/down swipe jukes, and the original hesitation/dive gestures and keyboard bindings. Removes the added held steering and move buttons; retains the existing QB slide.
+- Separate swipes can chain in either direction once the player plants. Agility affects cut time and recovery; reversing direction has a small additional cost. Defender-fake recovery is independent of movement, preventing swipe spam from repeatedly granting automatic tackle avoidance.
+- Both game styles retain the same controls. No changes to contracts, playbooks or NFL roster data.
+
+## Version 2.5.0 — Playable NFL depth & two game styles
+
+- Real NFL profiles: all 2,587 snapshot records include ages, position, jersey number, estimated game ratings, and a source-linked portrait. Matched 2,586 players to stable nflverse IDs, correcting conflicting birth dates. Added 2005–2026 regular-season statistics for 2,240 matched records; missing stat rows are identified instead of invented. Portraits load online; the compact pixel artwork or number is used offline/on image failure.
+- New real-player franchises and NFL exhibitions use a separate playable game-day depth pool for all supported positions. Starting lineups follow real depth order, and healthy backups can be selected from the NFL depth screen. Reserve injuries remain simulated; practice squad players are not automatically active. The supplemental pool is separate from the existing contracted roster and active for the snapshot season only; later franchise seasons use normal contract-roster progression. Existing midseason saves are not forcibly reseeded.
+- Sprint is automatic. Hold WASD/arrows or drag and hold to steer in all four screen directions; release to resume forward running. Q/E juke, C hesitation, V dive, X slides when scrambling. Mobile players may tap dedicated move buttons or use quick gestures. The tutorial includes a steering lesson.
+- Realistic and Arcade styles available for all four modes, in the career/gameplay settings and Exhibition setup. Arcade increases play pace, carrier speed, agility and forgiveness of difficult passes; both retain cooldowns and realistic football rules. The chosen style also changes the simulated game output modestly.
+- Existing contract and playbook files are unchanged. See [NFL depth notes](docs/nfl250.md).
+
+## Version 2.4.0 — NFL roster and passing overhaul
+
+- December 26, 2026 roster snapshot: 32 teams, 2,587 named records including active, practice-squad and reserve players, with depth-chart order, numbers, draft data, schools and birth data where supplied.
+- All 322 players designated injured reserve are available in the NFL depth / IR directory. New real-player franchises use the existing compact playable roster and reserve limits; not all reference players are playable. Included reserve players are unavailable for four simulated weeks as a gameplay abstraction, not a medical prognosis.
+- Real-world performance through Week 15 is separate from simulated career statistics. Ratings and arm strength are game estimates, not official ratings. Known hometown and appearance details are provided for selected players; unknown skin tones use neutral art and unknown biography fields are not fabricated.
+- Full 2026 regular-season fixtures (272 games) for new NFL franchises. Later seasons use generated schedules. Existing saves retain roster, contracts and schedule.
+- QB arm strength now determines a roughly 42–74 air-yard ceiling, with progressive distance-related accuracy loss moderated by poise, in both live play and simulation. No bullet passes.
+- Contract and playbook logic unchanged. See [snapshot notes](docs/nfl-2026-snapshot.md) for scope and sources.
+
+## Version 2.3.2 — Gameplay and usability patch
+
+- Theme-aware text, form controls, badges and menu surfaces; team colors remain on team artwork and primary actions.
+- Manual Save in career page headers and the in-game menu (Ctrl/Cmd+S). Live games save the last safe between-play checkpoint.
+- Direct Players navigation from Carries; no need to go through Coaching.
+- Exact draft overall pick shown when known, including bundled real-player records. New fictional leagues allocate fictional historical picks; older records without picks are marked unknown.
+- Healthy Pro Bowl selections rotate through active lineups, including players on championship teams; their stats remain exhibition-only.
+- Simulation now targets WR1 more, distributes catches to TEs and RBs, and balances rush/pass volume.
+- Jukes and hesitation have a shared 1.05-second recovery; no queued or repeat swipes, smaller cuts, fewer automatic missed tackles. Linebackers pursue and cover more effectively.
+- No changes to contract or playbook logic.
+
+## Version 2.3.1 — Settings update
+
+- One tabbed settings surface for new careers and in-career settings: Career, Presentation, Gameplay, Audio, Accessibility, Themes, Profile and Data & saves. Franchise has God mode as the final tab, also linked at the bottom of Career.
+- Player growth is fixed to Normal in Franchise and Coach Career (including loaded saves); My Career retains adjustable growth.
+- New Franchise: select Fictional or Real NFL players in the Career tab. The final setup summarizes your choice. NFL starts use normal preseason; fictional-only challenge and starting-date options are not offered on an NFL start.
+- Presentation presets: Simple, Medium and Everything. These select visual effects and default replay frequency, independently of gameplay difficulty, advanced movement and accessibility motion.
+- Ten themes: Dark, Light, Classic retro, Midnight, Stadium, Ocean, Crimson, Slate, High contrast and Newsprint.
+- Setting edits preserve scroll position; tabs remember their previous scroll position. Mobile tabs scroll horizontally.
+- Apply pre-career game options to the new career instead of resetting them on start. Contract and playbook files are unchanged.
+- Tests: node tests/settings231.cjs, node tests/polish.cjs, node tests/release23.cjs, node tests/engine-smoke.cjs. Browser-interactive visual tests remain outstanding.
+
+## Version 2.3.0 — Exhibition & Reliability
+
+- Fourth mode: play an isolated exhibition on NFL snapshot teams or a copy of an existing franchise roster.
+- Franchise setup: optional real-player identities and estimated ratings from the bundled 2026 week-15 snapshot. The simulation still uses fictional contracts generated by the unchanged contract engine. Roster gaps are filled with generated players; this is not a full, live or official NFL roster.
+- Uniform selection: default matchup kit, light away kit, team-secondary alternate kit. Opponents adjust for contrast. These are original pixel uniforms, not official licensed uniform artwork.
+- All menu and game text uses the bundled Jersey 15 pixel typeface.
+- Shared presentation, control and gameplay settings, keyboard remapping, accessibility text sizes, button alignment, and reduced camera/replay effects.
+- Career save storage estimate, warning, backup reminders, validated import and version labels. IndexedDB holds a rolling prior checkpoint where supported; restore into another slot.
+- Champions browser, searchable directory, persisted sorting, age profile, fictional-player birthdays, real team captain labels, and weekly news grouping.
+- Profile favorite team and icon presets. Existing achievement progress remains accessible in the league hub.
+
+## Installation and backup
+Open index.html from the extracted folder. Export any existing saves before moving to a new file/address. The standalone HTML is also available separately. Browser quotas vary, and IndexedDB recovery is best effort: keep periodic exported backups.
+
+Exhibition is intentionally unsaved; it will not progress, modify or overwrite a franchise. Core saves remain in localStorage. Historical and visual data have not been fully separated into a new database.
+
+## Tests
+Run node tests/release23.cjs, node tests/polish.cjs, and node tests/engine-smoke.cjs. These cover source/view logic, complete franchise calendar simulation, career starts, validation, real roster generation, isolated exhibition simulation, and alternate kit colors. Real browser rendering, touch positions and IndexedDB recovery require an interactive test on a browser supporting these features.
+
+## Previous releases
+See docs/HISTORY.md for the original historical release notes, with duplicated legacy labels identified rather than reused.

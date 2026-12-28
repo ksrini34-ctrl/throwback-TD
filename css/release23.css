@@ -1,0 +1,19 @@
+/* All visible typography uses the existing pixel font. */
+:root{--body:'Jersey 15',monospace!important;--head:'Jersey 15',monospace!important}
+html,body,button,input,select,textarea,svg text,.v2shell,.pg,.dlg{font-family:'Jersey 15',monospace!important;font-synthesis:none}
+[data-td-text=large] .v2body,[data-td-text=large] .pg main,[data-td-text=large] .dlg{font-size:1.18em}
+[data-td-text=xl] .v2body,[data-td-text=xl] .pg main,[data-td-text=xl] .dlg{font-size:1.36em}
+[data-td-text=large] .pol-row,[data-td-text=large] .v2muted,[data-td-text=large] .v2setting small{font-size:19px!important}
+[data-td-text=xl] .pol-row,[data-td-text=xl] .v2muted,[data-td-text=xl] .v2setting small{font-size:23px!important}
+[data-td-text=large] .pg main,[data-td-text=xl] .pg main{overflow:auto}
+[data-td-hand=left] #pre{justify-content:flex-start!important}
+[data-td-hand=right] #pre{justify-content:flex-end!important}
+[data-td-motion=off] *,[data-td-motion=off] *::before,[data-td-motion=off] *::after{animation:none!important;transition:none!important}
+.r23-shortcuts,.r23-settings{display:flex;gap:5px;flex-wrap:wrap;padding:4px;flex:none}
+.r23-match{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r23-match label,.r23-key{display:flex;flex-direction:column;gap:5px}.r23-key{flex-direction:row;justify-content:space-between;padding:5px;align-items:center}
+.r23-key input{width:85px}.r23-alert{color:#ffca88}select,input,textarea{max-width:100%}#r23diag{width:100%;min-height:180px;font-size:16px}
+.v2modegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.v2modecard{min-width:0}.v2body{overflow-y:auto!important}
+@media(max-width:550px){.v2modegrid{grid-template-columns:1fr!important}.r23-match{grid-template-columns:1fr}.r23-shortcuts{position:sticky;bottom:0;background:var(--deep)}}
+.pg main:has(.r23-shortcuts),.pg main:has(.r23-settings){overflow:auto}
+.r23-shortcuts{position:sticky;bottom:0;z-index:3;background:var(--deep)}
+.v2stamp .tro{width:48px;height:auto;image-rendering:pixelated}

@@ -1,0 +1,15 @@
+/* Their drive: one big field, what just happened, and the two men who matter. */
+.drive.full{max-width:880px;gap:8px}.fld{position:relative;flex:1 1 90px;min-height:64px;max-height:190px;background:repeating-linear-gradient(90deg,#4aa14a 0 10%,#429343 10% 20%);margin:0 30px;border:2px solid #0a1030}
+.fld s{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.5)}.fld s b{position:absolute;bottom:2px;left:0;transform:translateX(-50%);font:400 15px/1 var(--head);color:#fff;text-shadow:0 1px 0 #0a1030}
+.fld>span{position:absolute;top:-2px;bottom:-2px;width:28px;border:2px solid #0a1030}.fld>span.l{right:100%}.fld>span.r{left:100%}.fld svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fld em{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ffd23f}.fld u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#7fb4ff}.fld i{position:absolute;top:50%;width:15px;height:10px;margin:-5px 0 0 -7px;background:#9b5328;border:2px solid #fff;border-radius:50%;transition:left .35s}
+.lastp{margin:0;font:400 27px/1.1 var(--head);color:#fff;min-height:1.1em;text-align:center}.lastp.good{color:#8fe39a}.lastp.bad{color:#ff9a8a}.drive.full .ds{text-align:center;margin:0}
+.tdm{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;font-size:16px;line-height:1.3}.tdm>div{min-width:0;display:flex;gap:8px;justify-content:space-between}.tdm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdm b{font-weight:600;color:#ffe3a3;white-space:nowrap}
+.prev{flex:none;margin:0;font-size:16px;line-height:1.35;color:#a9b6d6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ht .call small{display:block;font-size:15px}
+@media(max-height:480px) and (orientation:landscape){.drive.full{gap:4px}.lastp{font-size:23px}.fld{min-height:54px}}
+@media(orientation:portrait){.fld{flex:none;height:84px}.lastp{font-size:23px;min-height:2.2em}.tdm{grid-template-columns:1fr}.drive.full{gap:6px}.prev{white-space:normal}}
+@media(min-width:1000px) and (min-height:600px){#panel:has(.full){align-items:flex-start}.drive.full{gap:12px;padding:14px 20px 18px}.fld{flex:none;height:190px}.fld s b{font-size:18px}.lastp{font-size:38px}.drive.full .ds{font-size:22px}.prev,.tdm{font-size:19px}}
+/* Small screens: long plays never run under the field, names stay whole, and on a short upright phone the card rises over the empty field. */
+.lastp{flex:none}.tdm{flex:none}.tdm span{flex:none;max-width:75%}.tdm b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:portrait){.lastp{font-size:21px}.prev{white-space:nowrap}#panel:has(.drive.full){position:relative;z-index:2;margin-top:min(0px,calc(100dvh - 800px))}#panel:has(.drive.ht){position:relative;z-index:2;margin-top:min(0px,calc(100dvh - 880px))}}
+@media(max-height:340px) and (orientation:landscape){.drive.ht .ds{display:none}.drive.ht .hg{margin:2px 0}#game .drive.ht .call{min-height:34px;padding:0 12px}}

@@ -1,0 +1,21 @@
+/* Menu refinements, loaded after style.css. */
+/* Text and cards stop growing at --cap, which the Menu size setting changes on big windows. */
+html{font-size:min(calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right))/84),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/39),var(--cap,17px))}
+@media(orientation:portrait){html{font-size:min(calc(100vw/39),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/66),var(--cap,17px))}}
+/* Tabs stay in one place whatever the tab holds. */
+.pg>main:has(>.tabs){justify-content:flex-start}
+/* On a phone a back button that has the row to itself says what it is. */
+.port>footer>.ib:only-child{gap:.8rem}.port>footer>.ib:only-child::after{content:attr(title)}
+.port .teams span{white-space:nowrap;letter-spacing:-.02em}.port .teams button{padding:.2rem 0}
+.dv>.in{justify-content:space-evenly}
+.ach{opacity:.85}
+@media(orientation:landscape) and (max-height:480px){.ats+.cmp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* A number column and the words after it need air between them. */
+td.num+td:not(.num),th.num+th:not(.num){padding-left:2.4rem}.port td.num+td:not(.num),.port th.num+th:not(.num){padding-left:1.1rem}
+@media(orientation:landscape) and (max-height:480px){td,th{padding:0 .45rem}}
+.port .twt{gap:.5rem}.port .twt select{font-size:1.95rem;padding:0 .4rem}.port .ldr .tl{font-size:1.75rem}
+.port td .stars{font-size:1.25rem}tr.me .stars{background-color:#17302b;outline:.25rem solid #17302b}
+/* final check: phones have no keyboard, so Controls leaves those lines out; a long team name and record fits the trade picker at the Large size */
+.hk .kbd{display:contents}
+@media(hover:none) and (pointer:coarse){.hk .kbd{display:none}}
+.pg:not(.port) .twt select{font-size:1.95rem;padding:0 .4rem}

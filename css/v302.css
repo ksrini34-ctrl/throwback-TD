@@ -1,0 +1,38 @@
+/* Illustrated menu cards and streamlined creation controls. */
+.v2modegrid.c302-modes{grid-template-columns:repeat(2,minmax(0,1fr))!important;flex:none;gap:14px;align-items:stretch}
+.v2modecard.c273-choice.c302-mode{display:flex;flex-direction:row;align-items:stretch;justify-content:stretch;min-height:164px;height:auto;gap:0;padding:0;overflow:hidden}
+.c302-mode .v2art{flex:0 0 42%;min-width:110px;min-height:160px;width:auto;max-height:none;border-right:1px solid var(--accent)}
+.c302-mode .v2icon{transform:scale(.74);transform-origin:center;max-width:none}
+.c302-mode .v2artword{font-size:clamp(34px,5vw,66px);bottom:4px}
+.c302-mode .v2modecopy{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:16px;min-width:0;flex:1}
+.c302-mode .v2modecopy h2{font-size:clamp(26px,3.4vw,42px);margin:0}
+.c302-mode .v2modecopy p{font-size:clamp(16px,1.8vw,21px);line-height:1.15;margin:0}
+.c302-rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:4px 0 6px}
+.c302-roster,.c302-face{color:var(--ink);background:var(--deep);border:1px solid var(--line,#718776);border-radius:3px;box-shadow:none}
+.c302-roster{padding:12px 10px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:70px;white-space:normal}
+.c302-roster strong{font-size:clamp(20px,2.8vw,30px);line-height:1.12}
+.c302-roster small{font-size:16px;color:var(--dim);line-height:1.1}
+.c302-roster.selected,.c302-face.selected{border:2px solid var(--flag,#e4bd78);background:var(--card,var(--deep));box-shadow:inset 0 0 0 1px var(--flag,#e4bd78)}
+.c302-roster.selected strong,.c302-face.selected span{color:var(--flag,#e4bd78)}
+.c302-measure{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 10px}
+.c302-measure label{min-width:0}.c302-measure input,.c302-measure select{width:100%;min-width:0;box-sizing:border-box}
+.c302-face-label{font-size:20px;margin:5px 0 7px}
+.c302-faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.c302-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:7px 3px;white-space:normal;text-align:center;line-height:1.05}
+.c302-face img{image-rendering:pixelated;width:52px;height:54px;object-fit:contain}
+.c302-face span{font-size:16px}
+@media(max-width:760px){.v2modegrid.c302-modes{grid-template-columns:1fr!important;gap:11px}.v2modecard.c273-choice.c302-mode{min-height:126px}.c302-mode .v2art{min-height:126px;flex-basis:35%;min-width:88px}.c302-mode .v2icon{transform:scale(.57)}.c302-mode .v2modecopy{padding:12px}.c302-roster{padding:9px}.c302-faces{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.c302-faces{grid-template-columns:repeat(3,minmax(0,1fr))}.c302-rosters{grid-template-columns:1fr}}
+/* Keep selected text readable even when the shared theme uses a solid accent fill. */
+:root .v2shell :is(.c302-roster,.c302-face).selected{background:var(--deep)!important;color:var(--ink)!important;border:2px solid var(--flag)!important;box-shadow:inset 0 0 0 1px var(--flag)!important}
+:root .v2shell :is(.c302-roster,.c302-face).selected :is(strong,span){color:var(--flag)!important}
+:root .v2shell .c302-roster.selected small{color:var(--dim)!important}
+.c302-mode .v2icon{transform:rotate(-8deg) scale(.74)}
+@media(max-width:760px){.c302-mode .v2icon{transform:rotate(-8deg) scale(.57)}}
+.c302-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 14px}
+.c302-menu{background:var(--deep);color:var(--ink);border:1px solid var(--line,#718776);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:94px;gap:5px;text-align:left;padding:14px;white-space:normal}
+.c302-menu strong{font-size:clamp(22px,3.2vw,32px);line-height:1.05}.c302-menu small{font-size:17px;color:var(--dim);line-height:1.1}
+.c302-main-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.c302-main-nav button{min-width:0;white-space:normal;padding:7px 4px}
+@media(max-width:520px){.c302-menu-grid{grid-template-columns:1fr;gap:8px}.c302-menu{min-height:80px}.c302-main-nav button{font-size:16px}}
+
+.tt303file{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden}.tt303file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.v2headteam .r232-save{white-space:nowrap}

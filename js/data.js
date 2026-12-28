@@ -1,0 +1,220 @@
+// Shared helpers, teams, positions, salary curves and player generation.
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 2.5.2 — Deep camera & NFL skill review'; // change this line to rename the game
+const TITLE_GAME = 'Championship Bowl';
+const CAP = 185, RANDOM_COST = 1.5, MAX_RESERVE = 5;
+
+const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0);
+const avg = (a, f = x => x) => a.length ? sum(a, f) / a.length : 0;
+const gauss = (m = 0, s = 1) => m + s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+const expo = m => -m * Math.log(1 - Math.random());
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wpick = (a, w) => { let t = sum(a, w) * Math.random(); for (const x of a) { t -= w(x); if (t <= 0) return x; } return a[a.length - 1]; };
+const money = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '') + 'M';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// Which set of team names the game uses: 'city' for city names alone, 'nfl' for real city and team names, or
+// 'original' for made-up teams. Change this one word before any public launch. Saves switch over by themselves when they load.
+const TEAM_SET = 'city';
+const DIVS = ['East', 'North', 'South', 'West'], CONF_SETS = { city: ['AFC', 'NFC'], nfl: ['AFC', 'NFC'], original: ['Liberty', 'Frontier'] }, CONFS = CONF_SETS[TEAM_SET];
+// city, name, abbreviation, main colour, second colour. Conference, then division, in order.
+const TEAM_SETS = { nfl: [
+  ['New England', 'Patriots', 'NE', '#12284c', '#c8102e'], ['New York', 'Jets', 'NYJ', '#125740', '#ffffff'], ['Miami', 'Dolphins', 'MIA', '#008e97', '#fc4c02'], ['Buffalo', 'Bills', 'BUF', '#1f4ea1', '#e5293e'],
+  ['Cleveland', 'Browns', 'CLE', '#4a2a12', '#ff5a1f'], ['Pittsburgh', 'Steelers', 'PIT', '#17181a', '#ffb612'], ['Cincinnati', 'Bengals', 'CIN', '#fb4f14', '#141414'], ['Baltimore', 'Ravens', 'BAL', '#2c1a7a', '#c9a13b'],
+  ['Jacksonville', 'Jaguars', 'JAX', '#006778', '#d7a22a'], ['Tennessee', 'Titans', 'TEN', '#4b92db', '#0c2340'], ['Houston', 'Texans', 'HOU', '#0b2239', '#c8202f'], ['Indianapolis', 'Colts', 'IND', '#1b4a94', '#ffffff'],
+  ['Denver', 'Broncos', 'DEN', '#fb4f14', '#0a2343'], ['Las Vegas', 'Raiders', 'LV', '#101010', '#b4babd'], ['Kansas City', 'Chiefs', 'KC', '#e31837', '#ffb81c'], ['Los Angeles', 'Chargers', 'LAC', '#0a80c6', '#ffc20e'],
+  ['New York', 'Giants', 'NYG', '#1a3a8f', '#d0102e'], ['Washington', 'Commanders', 'WAS', '#5a1414', '#ffb612'], ['Dallas', 'Cowboys', 'DAL', '#0a2a5e', '#a9b4bb'], ['Philadelphia', 'Eagles', 'PHI', '#004c54', '#c4cbd0'],
+  ['Chicago', 'Bears', 'CHI', '#101d38', '#e0501c'], ['Detroit', 'Lions', 'DET', '#0076b6', '#b8c0c6'], ['Green Bay', 'Packers', 'GB', '#1f3f35', '#ffb612'], ['Minnesota', 'Vikings', 'MIN', '#4f2683', '#ffc62f'],
+  ['Atlanta', 'Falcons', 'ATL', '#a71930', '#111111'], ['New Orleans', 'Saints', 'NO', '#1a1a1a', '#d3bc8d'], ['Carolina', 'Panthers', 'CAR', '#0085ca', '#101820'], ['Tampa Bay', 'Buccaneers', 'TB', '#c5161d', '#5a4f47'],
+  ['San Francisco', '49ers', 'SF', '#aa0000', '#c9a76a'], ['Seattle', 'Seahawks', 'SEA', '#0c2a4d', '#69be28'], ['Los Angeles', 'Rams', 'LAR', '#0a3594', '#ffa300'], ['Arizona', 'Cardinals', 'ARI', '#97233f', '#ffffff'],
+], original: [
+  ['Boston', 'Lobsters', 'BOS', '#c8102e', '#f4e9d8'], ['Brooklyn', 'Bolts', 'BKN', '#1f1f24', '#f5d90a'], ['Philadelphia', 'Founders', 'PHI', '#2a5caa', '#e8d9a0'], ['Buffalo', 'Blizzard', 'BUF', '#5fb7e5', '#ffffff'],
+  ['Cleveland', 'Forge', 'CLE', '#e4572e', '#2b2b2b'], ['Pittsburgh', 'Ironworks', 'PIT', '#5b6770', '#f2a900'], ['Cincinnati', 'Riverkings', 'CIN', '#14615f', '#f7b538'], ['Baltimore', 'Clippers', 'BAL', '#153e75', '#e63946'],
+  ['Jacksonville', 'Stingrays', 'JAX', '#0b8a8f', '#f0e68c'], ['Nashville', 'Outlaws', 'NSH', '#3b2417', '#e0a458'], ['Houston', 'Wranglers', 'HOU', '#8c1c13', '#bfd7ea'], ['Indianapolis', 'Racers', 'IND', '#f2f2f2', '#d7263d'],
+  ['Denver', 'Summit', 'DEN', '#5a3d8a', '#d8e2dc'], ['Las Vegas', 'Jackpots', 'LV', '#111111', '#e0218a'], ['Kansas City', 'Smoke', 'KC', '#7a1f1f', '#d9d9d9'], ['San Diego', 'Surf', 'SD', '#1ca7d8', '#ff9f1c'],
+  ['New York', 'Empire', 'NY', '#1d2f6f', '#c0c7d1'], ['Washington', 'Monuments', 'WAS', '#e9e4d4', '#3d405b'], ['Dallas', 'Drovers', 'DAL', '#a0522d', '#fff1d0'], ['Virginia Beach', 'Admirals', 'VB', '#0a2342', '#2ca58d'],
+  ['Chicago', 'Gale', 'CHI', '#4a6fa5', '#f25f3a'], ['Detroit', 'Motors', 'DET', '#343a40', '#4cc9f0'], ['Milwaukee', 'Stags', 'MIL', '#2d5a27', '#f4d58d'], ['Minneapolis', 'Northmen', 'MIN', '#6a2c91', '#ffc857'],
+  ['Atlanta', 'Firebirds', 'ATL', '#d62828', '#fcbf49'], ['New Orleans', 'Revelers', 'NO', '#4b2e83', '#7ed957'], ['Charlotte', 'Monarchs', 'CLT', '#00798c', '#f3f3f3'], ['Tampa', 'Cyclones', 'TB', '#f77f00', '#13315c'],
+  ['San Francisco', 'Fog', 'SF', '#8d99ae', '#b5292f'], ['Seattle', 'Rainmakers', 'SEA', '#1b4965', '#9be564'], ['Los Angeles', 'Comets', 'LA', '#ffb703', '#023047'], ['Phoenix', 'Scorpions', 'PHX', '#b5179e', '#f8edeb'],
+] };
+// City names alone: the city is also the name. New York and Los Angeles have two teams each, so those get a letter.
+TEAM_SETS.city = TEAM_SETS.nfl.map(t => { const c = /^(New York|Los Angeles)$/.test(t[0]) ? `${t[0]} ${t[1][0]}` : t[0]; return [c, c, ...t.slice(2)]; });
+const TEAM_DATA = TEAM_SETS[TEAM_SET];
+const COLD = ['BUF', 'BOS', 'CLE', 'PIT', 'CHI', 'MIL', 'MIN', 'DEN', 'DET', 'NY', 'BKN', 'NE', 'NYJ', 'NYG', 'GB', 'PHI', 'KC'];
+const FN = 'Marcus,Tyler,Jalen,DeShawn,Caleb,Andre,Eli,Mateo,Trey,Xavier,Cole,Isaiah,Dante,Hunter,Malik,Owen,Rashad,Beau,Kai,Darius,Luke,Jamal,Gavin,Terrell,Nico,Bryce,Quinton,Austin,Khalil,Wyatt,Devin,Roman,Tariq,Jonah,Leon,Chase,Micah,Omar,Grant,Deion,Silas,Victor,Colt,Amari,Reggie,Tate,Zion,Felix,Brock,Kendrick,Ty,Emmett,Lamont,Sione,Rocco,Avery,Jaxon,Curtis,Noah,Donte,Ezra,Travis,Kofi,Miles,Brady,Jerome,Santiago,Wes,Tavon,Ronan,Aaron,Abram,Adrian,Alec,Alonzo,Alvin,Anders,Angelo,Antoine,Archie,Armando,Asher,August,Barrett,Bennett,Blaine,Blake,Boston,Braden,Brandon,Brennan,Broderick,Bruno,Byron,Calvin,Camden,Cameron,Carlos,Carson,Cedric,Chance,Chidi,Christian,Clay,Clint,Coby,Colby,Conner,Corey,Cruz,Cyrus,Dallas,Damian,Damon,Dane,Daquan,Darnell,Darryl,Dashawn,Davion,Dawson,Declan,Demetrius,Denzel,Derrick,Desmond,Deonte,Dex,Diego,Dillon,Dominic,Donovan,Drew,Duncan,Dustin,Dwayne,Earl,Easton,Eddie,Elias,Elijah,Elliot,Emeka,Enrique,Eric,Evan,Everett,Ezekiel,Finn,Fletcher,Ford,Frank,Gage,Garrett,George,Gideon,Graham,Greyson,Griffin,Hakeem,Harold,Harris,Hayes,Heath,Holden,Houston,Hugo,Ian,Ibrahim,Isaac,Ivan,Jabari,Jace,Jackson,Jacoby,Jadon,Jake,Jamar,Jared,Jarvis,Javier,Jaylen,Jermaine,Jesse,Joaquin,Joel,Jordan,Josiah,Julian,Julius,Kadeem,Kareem,Keanu,Keegan,Keith,Kelvin,Kenan,Kendall,Kenny,Keon,Keyshawn,Kingston,Kirk,Knox,Kwame,Kyle,Kyrie,Lance,Landon,Lawson,Leighton,Leroy,Levi,Lincoln,Logan,Lorenzo,Lucas,Maddox,Malachi,Manny,Marlon,Marquis,Marshall,Mason,Maurice,Max,Maxwell,Mekhi,Mitchell,Moses,Myles,Nash,Nate,Nathaniel,Nelson,Nigel,Nolan,Obi,Orlando,Oscar,Otis,Parker,Paxton,Percy,Peyton,Phillip,Preston,Quincy,Rafael,Ramon,Randall,Raymond,Reid,Rex,Rhett,Ricardo,Riley,Rodney,Roger,Royce,Rudy,Russell,Ryder,Samson,Sawyer,Sean,Semaj,Seth,Shane,Shaun,Simeon,Solomon,Spencer,Stefan,Stephon,Sterling,Tanner,Taylor,Terrance,Theo,Titus,Tobias,Trent,Trevon,Tristan,Troy,Tucker,Tyree,Tyrell,Tyrone,Uriah,Vaughn,Vince,Wade,Walker,Warren,Wendell,Weston,Will,Winston,Xander,Zach,Zaire,Zeke'.split(',');
+const LN = 'Whitlock,Okafor,Ramsey,Delgado,Pruitt,Vance,Holloway,Tuiasosopo,Beckett,Mercer,Boone,Alvarez,Stokes,Garrison,Kincaid,Dupree,Marsh,Eze,Calloway,Fontaine,Rourke,Sutter,Bivens,Langley,Osei,Tran,Harlow,Pickett,Navarro,Goode,Whitaker,Sloan,Barrett,Easley,Finau,Maddox,Crowder,Lattimer,Voss,Hendrix,Mbeki,Rosario,Tillman,Quarles,Shaw,Banks,Yates,Colvin,Drummond,Lockett,Pierce,Ashford,Gaines,Hollis,Kessler,Bright,Monroe,Trotter,Wendell,Castillo,Nash,Fuller,Sandoval,Blackwell,Hughes,Sterling,Paxton,Adeyemi,Romero,Winslow,Tate,Cobb,Ferrell,Lomax,Draper,Hale,Ingram,Joyner,Keene,Lowry,Abbott,Acosta,Addison,Aguilar,Akana,Aldridge,Amadi,Ames,Anaya,Appiah,Archer,Armstead,Arroyo,Asante,Atkins,Avila,Ayers,Bagley,Baldwin,Ballard,Banda,Barlow,Barnett,Barrera,Bass,Bateman,Battle,Baxter,Beasley,Benavides,Benson,Berry,Bishop,Blackmon,Blaine,Blanchard,Bledsoe,Bolden,Bonner,Booker,Boswell,Bowden,Boyer,Bradshaw,Branch,Braxton,Brewer,Bridges,Briggs,Britton,Broussard,Buckner,Bullard,Burks,Burrell,Butler,Byers,Cabrera,Calhoun,Camacho,Cannon,Cantrell,Cardenas,Carmichael,Carver,Case,Cervantes,Chambers,Chandler,Chapman,Childress,Chisholm,Church,Clayborne,Clifton,Coates,Coleman,Compton,Conley,Contreras,Conway,Cordova,Corbin,Cortez,Cosby,Craft,Crane,Crenshaw,Crockett,Cross,Culver,Cutler,Dalton,Daniels,Darden,Davenport,Dawkins,DeJesus,Dempsey,Denton,Diallo,Dillard,Dixon,Dorsey,Doyle,Dudley,Duke,Dunbar,Duncan,Durham,Eastwood,Echols,Edmonds,Ellison,Emerson,Engram,Enyi,Espinoza,Estrada,Ewing,Fairchild,Farley,Farrow,Faulk,Fields,Finch,Fisher,Fleming,Flores,Floyd,Foley,Forrester,Foster,Fowler,Franklin,Frazier,Frost,Funches,Gable,Gallagher,Galvan,Gamble,Garland,Garner,Gentry,Gibbs,Gilliam,Givens,Glover,Golden,Gorman,Grady,Graves,Greer,Griggs,Grimes,Guerrero,Guthrie,Haggerty,Hairston,Hammond,Hampton,Hancock,Hardaway,Hardin,Harmon,Harrington,Hatcher,Hawthorne,Hayward,Heard,Heath,Henley,Herrera,Hewitt,Hickman,Higgins,Hinton,Hobbs,Hodge,Holcomb,Holt,Hooks,Hopkins,Horne,Houston,Howell,Hubbard,Huerta,Huff,Humphrey,Hutton,Ibarra,Iloka,Ingalls,Irving,Isom,Jacobs,Jarrett,Jeffries,Jernigan,Joseph,Jules,Kalu,Kamara,Keller,Kendall,Kerr,Keys,Kirkland,Knight,Knox,Koroma,Lacey,Lamb,Landry,Lane,Larkin,Lawson,Leavitt,Ledford,Lester,Levine,Lindsay,Locke,Logan,Lott,Lucero,Lyles,Macklin,Magee,Mallory,Malone,Manning,Marin,Marks,Massey,Mathis,Mayfield,Mays,McCall,McClain,McCoy,McDuffie,McGee,McIntosh,McKay,McNeal,Meadows,Medina,Mensah,Merritt,Milburn,Millner,Mims,Minter,Molina,Montoya,Moody,Morrow,Moseley,Moss,Mosley,Muir,Nakamura,Neal,Nichols,Nixon,Noble,Norwood,Nunez,Nwosu,Oakley,Obi,Odom,Ogbonna,Okoro,Olsen,Ortega,Osborne,Overton,Owens,Pace,Padilla,Palmer,Parham,Parrish,Patton,Payton,Pearson,Peebles,Pena,Penn,Peoples,Perkins,Pettway,Phelps,Pinkney,Pittman,Poole,Pope,Porter,Powers,Prescott,Presley,Prince,Pugh,Quinn,Ragland,Rainey,Randle,Rankin,Ransom,Redd,Reeves,Renner,Reyes,Rhodes,Richmond,Riddick,Rios,Rivers,Roach,Robles,Rollins,Roper,Rosales,Rowe,Royal,Rucker,Rush,Rutledge,Salazar,Sampson,Santana,Savage,Saxton,Seay,Sellers,Serrano,Sewell,Shepard,Sherrod,Shields,Simms,Singletary,Skinner,Slade,Slater,Snead,Solis,Sparks,Spears,Spivey,Stafford,Stanton,Steele,Stovall,Strickland,Strong,Suggs,Swain,Sykes,Talbot,Tatum,Tavares,Terry,Thibodeau,Thorne,Tipton,Toles,Towns,Traore,Trujillo,Truitt,Tubbs,Tucker,Turay,Tyson,Underwood,Upshaw,Valdez,Valentine,Vaughn,Vega,Vickers,Villa,Wade,Waller,Walton,Ward,Ware,Washburn,Watkins,Weaver,Webb,Weems,Welch,Wheatley,Whitfield,Wiggins,Wilder,Wilkes,Willis,Witherspoon,Womack,Woodard,Woodson,Wooten,Worthy,Wyche,Yarbrough,Yoder,Youngblood,Zamora,Zeigler'.split(',');
+
+const POS = ['QB', 'RB', 'TE', 'WR', 'OT', 'IOL', 'DL', 'LB', 'DB', 'K'];
+const OFF_POS = ['QB', 'RB', 'TE', 'WR', 'OT', 'IOL'], DEF_POS = ['DL', 'LB', 'DB'];
+const LIMIT = { QB: 1, RB: 2, TE: 1, WR: 3, OT: 2, IOL: 3, DL: 4, LB: 3, DB: 4, K: 1 };
+const ACTIVE = Object.values(LIMIT).reduce((a, b) => a + b, 0), ROSTER = ACTIVE + MAX_RESERVE; // 24 on game day, 29 in all
+const MAX_SAL = { QB: 40, RB: 18, TE: 18, WR: 25, OT: 20, IOL: 18, DL: 20, LB: 18, DB: 18, K: 3 };
+const CURVE = { QB: 1.5, OT: 1.7, DL: 1.7, WR: 1.9, TE: 2, IOL: 2, LB: 2, DB: 2, RB: 2.3, K: 1.5 };
+const ROOKIE_PAY = [0, 7, 4, 3, 1]; // round 1, 2, 3, undrafted
+const ATTR = { arm: 'Arm', acc: 'Accuracy', spd: 'Speed', agi: 'Agility', poi: 'Poise', pow: 'Power', hnd: 'Hands', ctc: 'Contested catch', sta: 'Stamina', rte: 'Routes', blk: 'Blocking', pbk: 'Pass block', rbk: 'Run block', str: 'Strength', prs: 'Pass rush', run: 'Run stop', cov: 'Coverage', tkl: 'Tackling', leg: 'Leg', kac: 'Accuracy', pnt: 'Punting' };
+const WEIGHT = {
+  QB: { arm: .25, acc: .35, poi: .22, spd: .08, agi: .06, sta: .04 }, RB: { spd: .27, agi: .22, pow: .23, sta: .16, hnd: .12 }, WR: { spd: .26, hnd: .22, ctc: .13, rte: .19, agi: .14, sta: .06 }, TE: { hnd: .21, ctc: .12, blk: .24, rte: .15, spd: .13, agi: .08, sta: .07 },
+  OT: { pbk: .43, rbk: .25, str: .15, spd: .02, agi: .08, sta: .07 }, IOL: { pbk: .31, rbk: .35, str: .2, spd: .01, agi: .06, sta: .07 }, DL: { prs: .31, run: .25, tkl: .12, str: .08, spd: .09, agi: .07, sta: .08 }, LB: { run: .23, tkl: .2, cov: .17, prs: .12, spd: .13, agi: .08, sta: .07 },
+  DB: { cov: .36, spd: .23, tkl: .14, hnd: .1, agi: .11, sta: .06 }, K: { leg: .35, kac: .44, pnt: .2, spd: .01 },
+};
+// The mixes used by earlier versions. MID had no contested catch, OLD had no agility either. Only needed to bring older saves up to date.
+const MID_WEIGHT = { WR: { spd: .28, hnd: .27, rte: .22, agi: .16, sta: .07 }, TE: { hnd: .26, blk: .26, rte: .17, spd: .15, agi: .08, sta: .08 } };
+const OLD_WEIGHT = {
+  QB: { arm: .27, acc: .38, spd: .1, poi: .25 }, RB: { spd: .35, pow: .3, hnd: .15, sta: .2 }, WR: { spd: .35, hnd: .33, rte: .32 }, TE: { spd: .2, hnd: .3, rte: .2, blk: .3 },
+  OT: { pbk: .5, rbk: .3, str: .2 }, IOL: { pbk: .35, rbk: .4, str: .25 }, DL: { prs: .4, run: .32, tkl: .16, spd: .12 }, LB: { run: .27, cov: .2, prs: .15, tkl: .23, spd: .15 }, DB: { cov: .5, spd: .28, tkl: .22 },
+};
+const DECLINE = { QB: 34, RB: 27, WR: 30, TE: 30, OT: 32, IOL: 32, DL: 30, LB: 30, DB: 30, K: 39 };
+const NAT = { IOL: ['LG', 'C', 'RG'], OT: ['LT', 'RT'], DL: ['EDGE', 'IDL'], DB: ['CB', 'S'] };
+// Corners cover and run, safeties tackle. The star rating is the same mix for both.
+const DB_LEAN = { CB: { cov: .4, agi: .3, tkl: -1 }, S: { cov: -.5, agi: -.4, tkl: 1 } };
+const spotOf = p => p.pos === 'DB' ? p.spot || 'DB' : p.pos, spotName = p => p.spot === 'CB' ? 'Cornerback' : p.spot === 'S' ? 'Safety' : POS_NAME[p.pos];
+
+const D_SCHEME = { 'Pressure Front': { DL: .5, DB: -.2 }, 'Zone Shell': { DB: .5, LB: .1, DL: -.2 }, 'Blitz Happy': { LB: .5, DB: -.1 } };
+// Two separate difficulties share these rows. On the field: spd, react, opp, atk (extra for their offense only), run (how late they read a handoff), iq (how well they read routes, disguise blitzes and learn your jukes; 1 on Legend), hold, soft (text d). As a general manager:
+// trade = how much a rival wants back, ask = what players ask you for, bid = how hard rivals chase free agents and keep
+// their own, eye = how often rivals misjudge a prospect, less is sharper (text g).
+const DIFF = [
+  { iq: 0, n: 'Rookie', d: 'Slower defenders, easy short throws, blitzes in plain sight.', g: 'Friendly trades, cheaper contracts and rivals who miss on draft picks.', spd: .94, react: 1.35, opp: .3, atk: 0, run: 1, hold: 1.2, soft: 1, ring: 2.8, pull: .75, adj: 4.4, read: .1, tight: 1, fight: 1.1, close: 0.9, trade: .94, ask: .95, bid: .75, eye: 1.8 },
+  { iq: .1, n: 'Pro', d: 'A fair fight. Start here. Defenses notice what you keep calling.', g: 'Fair trades and normal contract asks.', spd: .975, react: 1.07, opp: .45, atk: .85, run: 1.12, hold: 1.12, soft: .85, ring: 1.7, pull: .3, adj: 1.9, read: .2, tight: 2, fight: 1.12, close: 0.7, trade: 1.03, ask: 1, bid: 1, eye: 1 },
+  { iq: .65, n: 'All-Pro', d: 'Fast defenses that hide blitzes and start to read your routes.', g: 'Careful rivals, higher asks and more bids on free agents.', spd: 1.01, react: .87, opp: 1.3, atk: .7, run: 1, hold: .93, soft: .5, ring: 1.5, pull: .3, adj: 1.8, read: .21, tight: 1.62, fight: 1.35, close: 0.65, trade: 1.1, ask: 1.04, bid: 1.2, eye: .7 },
+  { iq: 1, n: 'Legend', d: 'They read your routes, fake blitzes and learn your jukes.', g: 'Rivals want a lot, bid hard and rarely miss in the draft.', spd: 1.035, react: .77, opp: 1.65, atk: .5, run: 1, hold: .87, soft: .05, ring: 1.4, pull: .25, adj: 1.65, read: .22, tight: 1.75, fight: 1.5, close: 0.55, trade: 1.18, ask: 1.08, bid: 1.4, eye: .4 },
+  { iq: 1.4, n: 'GOAT', d: 'They know your habits and close every window.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.035, react: .74, opp: 2.1, atk: .7, run: 1, hold: .83, soft: 0, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.25, ask: 1.12, bid: 1.6, eye: .25 },
+];
+// Challenge starts, always in Week 1. They set your roster themselves; the difficulty settings still count.
+const CHALS = [
+  { n: 'None', d: 'A normal franchise.' },
+  { n: '0-17', d: 'The worst roster in the league after a winless year. Nobody is happy.', rank: [31, 31], up: -.5, age: 0, fill: 120 },
+  { n: 'No cap', d: 'An average roster on long, bad contracts, with no cap room left.', rank: [12, 20], up: 0, age: 1, fill: 152 },
+  { n: 'Last ride', d: 'A 5-star quarterback, 36 years old, and very little around him.', rank: [18, 28], up: -.2, age: 0, fill: 120 },
+];
+// When you take over.
+const WHENS = [
+  { n: 'Week 1', d: 'The roster is set and the season is about to start.' },
+  { n: 'Offseason', d: 'Last season just ended. Hire your staff, re-sign players, then free agency and the draft.' },
+  { n: 'Draft', d: 'Free agency is over and your first pick is coming up.' },
+];
+// How good your team is on day one: rank = where it must land among the 32, up = shift in player quality, fill = least cap used.
+const STARTS = [
+  { n: 'Rebuilding', d: 'One of the seven weakest rosters, but young and with a lot of cap room.', rank: [25, 31], up: -.24, age: -1.6, fill: 105 },
+  { n: 'Average', d: 'A middle of the pack roster with some cap room.', rank: [12, 20], up: 0, age: 0, fill: 152 },
+  { n: 'Contender', d: 'One of the five best rosters, older and close to the cap.', rank: [0, 4], up: .16, age: 1, fill: 170 },
+];
+
+// ---- ratings: technique is a position-relative NFL decile; athleticism is league-wide ----
+// Technique rating 2 means approximately the 20th percentile among pros at that position.
+// Keep displayed ratings separate from usable football ability; even a low-rated pro is capable.
+const PHYS = { spd: 1, agi: 1 }, ABS_ATTR = { spd: 1, agi: 1, str: 1 };
+const low = v => 1 + 9 * Math.pow((clamp(v,1,10) - 1) / 9, 1.6); // legacy save migration only
+const legacyLevel = (k,v) => PHYS[k] ? 1 + 9 * Math.pow((clamp(v,1,10)-1)/9,1/1.6) : v;
+const skillLevel = v => 3.65 + (clamp(v,1,10)-1)*.73;
+const skillRating = v => clamp(1+(v-3.65)/.73,1,10);
+const skillPerformance = v => 4.45 + clamp(v,.5,10.8)*.43;
+const level = (k,v) => ABS_ATTR[k] ? clamp(v,1,10) : skillLevel(v);
+// These are population distributions, NOT separate speed scales. Each 8 is the same speed.
+// [typical speed, typical agility, typical strength, speed variation]
+const ATHLETIC = { QB:[4.5,4.8,4.5,1.27], RB:[7.7,7.6,5.6,.9], WR:[8,7.4,4.5,.9], TE:[5.8,5.5,6.7,.87],
+ OT:[2.5,3.1,8.5,.63], IOL:[2,2.8,9,.58], EDGE:[4.8,5.1,7.8,.83], IDL:[2.1,2.8,9.2,.65], LB:[6,6,6.8,.85], CB:[7.8,7.5,4.9,.74], S:[7,6.9,5.9,.8], DB:[7.5,7.1,5.2,.8], K:[3.7,4,3.7,.8] };
+const athleteGroup = p => p.pos==='DL' ? p.nat||p.spot||'IDL' : p.pos==='DB' ? p.nat||p.spot||'DB' : p.pos;
+const physMid = (p,k) => (ATHLETIC[athleteGroup(p)]||ATHLETIC.QB)[k==='spd'?0:k==='agi'?1:2];
+const physLimit = (p,k) => k==='spd' ? ({QB:9, RB:10, WR:10, TE:8.4, OT:4.8, IOL:4.2, EDGE:7.2, IDL:4.5, LB:8.6, CB:9.8, S:9.4, DB:9.8, K:6}[athleteGroup(p)]||10) : k==='agi' ? ({QB:9,RB:10,WR:10,TE:8,OT:5.4,IOL:5,EDGE:7.4,IDL:5,LB:8.5,CB:9.9,S:9.5,DB:9.9,K:7}[athleteGroup(p)]||10) : 10;
+const positionLevel = (p,k,v=p.att[k]) => ABS_ATTR[k] ? clamp(6.6+(clamp(v??physMid(p,k),1,10)-physMid(p,k))*1.25,3.65,10.22) : skillLevel(v??4);
+const feel = v => clamp(v,1,10); // universal physical scale
+const agi01 = v => clamp((v-1)/9,0,1);
+const fieldSpeed = v => 4.45 + clamp(v,1,10)*.475;
+const FORTY_SCALE = [5.42,5.20,5.04,4.91,4.78,4.66,4.55,4.44,4.33,4.22];
+function fortyFromSpeed(v) { const x=clamp(v,1,10)-1,i=Math.floor(x);return FORTY_SCALE[i]+(FORTY_SCALE[Math.min(9,i+1)]-FORTY_SCALE[i])*(x-i); }
+function speedFromForty(t) { t=+t;if(!Number.isFinite(t)||t<=0)return null;for(let i=0;i<9;i++)if(t>=FORTY_SCALE[i+1])return clamp(i+1+(FORTY_SCALE[i]-t)/(FORTY_SCALE[i]-FORTY_SCALE[i+1]),1,10);return 10; }
+const plain = (att,w) => {let s=0;for(const k in w)s+=(att[k]??4)*w[k];return s;};
+const avgAtt = p => sum(Object.keys(WEIGHT[p.pos]), k=>positionLevel(p,k)*WEIGHT[p.pos][k]);
+const raw = p => clamp(1+(avgAtt(p)-4)/1.3,.5,5);
+// Realistic ceilings: small late gains are possible; training cannot turn a 300-lb guard into a sprinter.
+const athleticCeiling=(p,k)=>p.athCap?.[k]??Math.max(p.att[k]??1,physLimit(p,k));
+function setAthleticCeilings(p){p.athCap={};for(const k in ABS_ATTR)if(p.att[k]!==undefined)p.athCap[k]=clamp(p.att[k]+(k==='str'?1:.85),p.att[k],Math.max(p.att[k],physLimit(p,k)));return p;}
+function trainRating(p,k,amount){if(p.att[k]===undefined)return;const cap=ABS_ATTR[k]?athleticCeiling(p,k):10;p.att[k]=clamp(p.att[k]+amount,1,cap);}
+function athleteRatings(p,s,random=true){
+ const a=p.att,g=ATHLETIC[athleteGroup(p)]||ATHLETIC.QB,noise=()=>random?gauss(0,1):0;
+ let sp=0,ag=0,st=0;
+ if(p.pos==='RB'){const t=random?rnd():.5;if(t<.32){p.build='Elusive back';sp=1.2;ag=1.1;a.pow=clamp(a.pow-1,1,10);}else if(t<.57){p.build='Power back';sp=-1.15;ag=-.6;a.pow=clamp(a.pow+1.7,1,10);} }
+ if(p.pos==='WR'){const t=random?rnd():.5;if(t<.30){p.build='Deep threat';sp=1.35;ag=.15;a.rte=clamp(a.rte-.7,1,10);}else if(t<.52){p.build='Possession receiver';sp=-.9;ag=-.1;a.hnd=clamp(a.hnd+1.2,1,10);a.ctc=clamp(a.ctc+.6,1,10);} }
+ if(p.pos==='QB'&&random&&chance(.21)){sp=2.3;ag=1.5;p.build='Dual-threat passer';}
+ if(athleteGroup(p)==='IDL'||p.pos==='IOL'){st=.3;sp-=.15;}
+ for(const k in ABS_ATTR)if(k in WEIGHT[p.pos]){
+   const delta=k==='spd'?sp:k==='agi'?ag:st,spread=k==='spd'?g[3]:k==='agi'?.92:.65;
+   a[k]=clamp(physMid(p,k)+delta+spread*noise()+Math.max(-.5,Math.min(.5,(s-3)*.22)),1,physLimit(p,k));
+ }
+ // Quickness correlates modestly with speed; powerful/heavy interior players trade off speed.
+ if(a.agi!==undefined&&a.spd!==undefined)a.agi=clamp(a.agi+(a.spd-physMid(p,'spd'))*.23,1,physLimit(p,'agi'));
+ if(a.str!==undefined&&a.spd!==undefined)a.spd=clamp(a.spd-(a.str-physMid(p,'str'))*.25,1,physLimit(p,'spd'));
+ return setAthleticCeilings(p);
+}
+function migrateRatings(p){
+ if(p.career){setAthleticCeilings(p);return;} // preserve the numbers the user explicitly built
+ const a=p.att,vals=Object.keys(a).filter(k=>!ABS_ATTR[k]).map(k=>a[k]),oldBase=avg(vals)||6.3;
+ for(const k of Object.keys(a))if(!ABS_ATTR[k])a[k]=skillRating(a[k]);
+ for(const k in ABS_ATTR)if(k in WEIGHT[p.pos]){
+  const old=a[k],relative=old===undefined?0:(legacyLevel(k,old)-oldBase);
+  // Old ratings described football quality, not actual running speed. Re-center by physique.
+  const h=((Math.imul(Number(p.id)||1,2654435761)>>>0)/4294967296-.5);
+  a[k]=clamp(physMid(p,k)+relative*(k==='spd'?.8:.6)+h*(k==='spd'?1.4:.8)+(oldBase-6.3)*.13,1,physLimit(p,k));
+ }
+ if(a.str!==undefined&&a.spd!==undefined)a.spd=clamp(a.spd-(a.str-physMid(p,'str'))*.25,1,physLimit(p,'spd'));
+ if(p.pos==='WR'&&a.spd>=8.6)p.build='Deep threat';else if(p.pos==='RB'&&a.spd>=8.3&&a.agi>=7)p.build='Elusive back';
+ setAthleticCeilings(p);
+}
+// Gives a player from an older save the newer attributes, close to his own level, and leaves his star rating where it was.
+function fillAtts(p) {
+  const w = WEIGHT[p.pos], old = p.att.agi === undefined ? OLD_WEIGHT[p.pos] : MID_WEIGHT[p.pos]; if (!old || !Object.keys(w).some(k => p.att[k] === undefined)) return false;
+  const was = plain(p.att, old); for (const k in w) p.att[k] ??= clamp(was + gauss(0, 1), 1, 10);
+  for (let i = 0; i < 5; i++) { const d = was - plain(p.att, w); for (const k in w) p.att[k] = clamp(p.att[k] + d, 1, 10); } return true;
+}
+// Defensive backs from saves made before they had a Hands rating: it is picked so that the star rating stays exactly where it was.
+const V2_DB = { cov: .41, spd: .24, tkl: .16, agi: .12, sta: .07 };
+function fillHands(p) {
+  if (p.pos !== 'DB' || p.att.hnd !== undefined) return; let was = 0; for (const k in V2_DB) was += level(k, p.att[k]) * V2_DB[k];
+  p.att.hnd = clamp(was + gauss(0, 1), 1, 10); for (let i = 0; i < 6; i++) p.att.cov = clamp(p.att.cov + (was - avgAtt(p)) / WEIGHT.DB.cov, 1, 10); for (let i = 0; i < 6; i++) p.att.hnd = clamp(p.att.hnd + (was - avgAtt(p)) / WEIGHT.DB.hnd, 1, 10);
+}
+const stars = p => Math.round(raw(p) * 2) / 2;
+const marketAt = (pos, s) => RANDOM_COST + (MAX_SAL[pos] - RANDOM_COST) * Math.pow(clamp((s - 1) / 4, 0, 1), CURVE[pos]);
+const market = p => marketAt(p.pos, raw(p));
+
+// Height in inches and weight in pounds: average height, spread, average weight, spread. Quick men run a little lighter, strong ones heavier.
+const BODY = { QB: [75, 1.6, 219, 8], RB: [70.4, 1.6, 211, 8], WR: [72.6, 2.2, 199, 9], TE: [76.6, 1.3, 249, 7], OT: [77.6, 1.1, 314, 9], IOL: [75.9, 1.1, 311, 9], EDGE: [75.9, 1.3, 260, 9], IDL: [75.1, 1.2, 304, 11], LB: [73.6, 1.2, 233, 7], DB: [71.8, 1.6, 194, 7], CB: [71.5, 1.5, 192, 6], S: [72.4, 1.4, 205, 7], K: [72, 1.8, 193, 10] };
+function body(p) { const [h, hs, w, ws] = BODY[p.pos === 'DL' ? p.nat || 'IDL' : p.pos === 'DB' ? p.nat || 'DB' : p.pos], a = p.att, d = clamp(gauss(0, hs), -2.4 * hs, 2.4 * hs); p.ht = Math.round(h + d); p.wt = Math.round(w + d * 3.4 + clamp(gauss(0, ws), -2 * ws, 2 * ws) - ((a.spd ?? physMid(p,'spd')) - physMid(p,'spd')) * 2.5 + ((a.str ?? a.pow ?? 5) - (a.str!==undefined?physMid(p,'str'):5)) * 3); return p; }
+const sizeOf = p => p.ht ? `${Math.floor(p.ht / 12)}'${p.ht % 12}", ${p.wt} lb` : '';
+
+let NEXT_ID = 1;
+function makePlayer(pos, s, age, pot, nat = NAT[pos] && pick(NAT[pos])) {
+  const base = 4 + (s - 1) * 1.3, att = {}, w = WEIGHT[pos];
+  for (const k in w) if(!ABS_ATTR[k]) att[k] = clamp(skillRating(base) + gauss(0,1.75) + (pos==='DB'?(DB_LEAN[nat]?.[k]||0):0),1,10);
+  const p = { id: NEXT_ID++, fn: pick(FN), ln: pick(LN), pos, age, exp: Math.max(0, age - 22), att, tid: -1, res: false, con: null, morale: ri(58, 82), cond: 100, inj: null, sk: ri(0, 3), num: jersey(pos), st: {}, car: [] };
+  if(nat)p.nat=p.spot=nat;
+  athleteRatings(p,s);
+  // Match the intended talent tier through football skill, never by inflating every physical stat.
+  const ks=Object.keys(w).filter(k=>!ABS_ATTR[k]), wt=sum(ks,k=>w[k]);
+  for(let i=0;i<5;i++){const d=(base-avgAtt(p))/(.73*wt);for(const k of ks)att[k]=clamp(att[k]+d,1,10);}
+  body(p);
+  p.pot=clamp(Math.max(raw(p),pot??s+Math.max(0,(27-age)*rnd(0,.3))),raw(p),5);
+  return p;
+}
+function jersey(pos) {
+  const r = { QB: [1, 19], RB: [20, 39], TE: [80, 89], WR: [10, 19], OT: [70, 79], IOL: [60, 69], DL: [90, 99], LB: [50, 59], DB: [21, 39], K: [1, 9] }[pos];
+  return ri(r[0], r[1]);
+}
+const nm = p => p.rand ? 'Random ' + p.pos : p.nick || (p.fn[0] + '. ' + p.ln);
+const full = p => p.rand ? 'Random ' + p.pos : p.fn + ' ' + p.ln;
+// Coordinators run one side of the ball. Skill lifts everyone on that side; his specialty lifts one group more and helps its young players grow.
+const COORD = {
+  oc: { n: 'Offensive coordinator', ab: 'OC', side: OFF_POS, sp: { Quarterbacks: ['QB'], 'Running backs': ['RB'], 'Pass catchers': ['WR', 'TE'], 'Offensive line': ['OT', 'IOL'] } },
+  dc: { n: 'Defensive coordinator', ab: 'DC', side: DEF_POS, sp: { 'Defensive line': ['DL'], Linebackers: ['LB'], 'Defensive backs': ['DB'] } },
+};
+function makeCoord(k, q = rnd(4, 8)) { return { fn: pick(FN), ln: pick(LN), age: ri(33, 62), sk: Math.round(clamp(q + gauss(0, .8), 2, 10) * 2) / 2, sp: pick(Object.keys(COORD[k].sp)), sc: coordScheme(k), yrs: ri(1, 3) }; }
+const staffOf = pos => OFF_POS.includes(pos) ? 'oc' : DEF_POS.includes(pos) ? 'dc' : '', knows = (k, c, pos) => !!c && COORD[k].sp[c.sp].includes(pos);
+const staffBoost = (t, pos) => { const k = staffOf(pos), c = t[k]; return k ? ((c ? c.sk : 4) - 6) * .065 + (knows(k, c, pos) ? .3 : 0) : 0; };
+function makeCoach(q = rnd(4, 8)) {
+  const r = () => Math.round(clamp(q + gauss(0, 1.4), 1, 10));
+  return { fn: pick(FN), ln: pick(LN), age: ri(38, 64), os: pick(Object.keys(O_SCHEME)), ds: pick(Object.keys(D_SCHEME)), off: r(), def: r(), dev: r(), mot: r(), yrs: ri(1, 4), trust: ri(50, 75), w: 0, l: 0, tree: false };
+}

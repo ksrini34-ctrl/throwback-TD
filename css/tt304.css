@@ -1,0 +1,46 @@
+/* Shared spacing and overflow guardrails for player profiles, panels and gameplay actions. */
+.tt304-profile{display:grid;gap:8px;padding:12px 14px;margin:10px 0;background:var(--deep);border-radius:4px;min-width:0;color:var(--ink)}
+.tt304-profile .dim{margin:0;line-height:1.25}
+.tt304-profile:empty{display:none}
+.tt304-profile .v2btn{justify-self:start;max-width:100%;white-space:normal}
+.tt304-profile .pol-row{gap:8px;align-items:baseline}
+.tt304-profile .pol-row strong{text-align:right;overflow-wrap:anywhere}
+#tt304nickname{display:block;width:100%;min-width:0;margin:8px 0 12px;box-sizing:border-box}
+#pre .tt304-highlight{white-space:nowrap}
+#pre .tt304-highlight:disabled{opacity:.7}
+.v2shell :is(.v2head,.v2body,.v2foot,.pol-panel,.v2row,.v2playerrow,.v3-clipline){min-width:0}
+.v2shell :is(.v2head h1,.v2head p,.pol-row span,.pol-row strong,.v2playerrow span,.v2playerrow strong){overflow-wrap:anywhere}
+.v2shell .v2row{flex-wrap:wrap;gap:8px}
+.v2shell .v2foot{gap:8px;flex-wrap:wrap}
+.v2shell .v2foot .v2btn{white-space:normal}
+.nfl250-player .v2playerrow strong small{display:block;font-size:14px;line-height:1.1;max-width:150px;white-space:normal}
+.nfl250-player .v2playerrow{min-height:48px;gap:8px}
+.nfl250-player .v2row{margin:3px 0 10px;gap:5px}
+.v3-replay-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v3-replay-controls input{min-width:90px;flex:1}
+#sheet .gmn{gap:8px}
+@media(max-width:500px){
+ .v2shell .v2head{gap:8px}
+ .v2shell .v2headteam{flex-shrink:0;max-width:38%}
+ .v2shell .v2headteam .v2btn{white-space:normal}
+ .v2shell .v2foot{justify-content:flex-start}
+ .nfl250-player .v2playerrow strong small{max-width:94px}
+ .v3-clipline{flex-wrap:wrap}
+ #pre{max-width:calc(100vw - 22px);gap:5px}
+ #game #pre button{font-size:17px;padding:4px 8px;min-height:38px}
+ #panel .calls{gap:7px}
+ #panel .calls .call{min-width:0;max-width:100%;white-space:normal}
+}
+
+#sheet .dlg .row:has(> .bxh){flex-wrap:wrap;gap:8px}
+#sheet .dlg .bxh{flex:1 1 200px;overflow-wrap:anywhere;line-height:1.1}
+.tt304-box-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:9px 0}
+#sheet .dlg .bxt{flex-wrap:wrap;gap:5px}
+#sheet .dlg .bxt button{white-space:normal;min-width:0}
+#sheet .dlg .gs>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:540px){#sheet .dlg .bx{grid-template-columns:minmax(0,1fr);gap:10px}
+ #sheet .dlg .qs td{padding:4px 3px;font-size:clamp(12px,3.6vw,17px)}
+ #sheet .dlg .qs td:first-child{overflow-wrap:anywhere}
+ #sheet .dlg .row:has(> .bxh) .bxh{flex:1 0 100%}
+ #sheet .dlg .gs{grid-template-columns:2.8rem minmax(0,1fr) minmax(0,1.05fr);gap:5px}
+}

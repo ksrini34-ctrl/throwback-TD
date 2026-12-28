@@ -1,0 +1,43 @@
+// The trade table: your side and their side face each other, players on top and picks along the bottom.
+const ageTone = p => p.age <= 25 ? 'yng' : p.age >= DECLINE[p.pos] ? 'old' : '';
+// Trade cards have their own look: age, stars, salary and years left, which are what a deal turns on.
+function tradeCard(p, o = {}) {
+  const b = `<span class="ta" style="background-color:${POS_COL[p.pos]}"><b>${p.spot || p.pos}</b>${face(p)}<span class="fl">${o.flags || (p.inj ? `<span class="chip r">${p.inj.w}w</span>` : '')}</span></span><span class="age ${ageTone(p)}"><small>Age</small>${p.age}</span><span class="tb"><strong class="${p.ln.length > 9 ? 'l2' : p.ln.length > 6 ? 'l1' : ''}">${esc(p.ln)}</strong>${starH(stars(p))}<em>${money(p.con?.sal || 0)}, ${p.con?.yrs || 0}y</em>${o.rm && o.a ? '<u>✕</u>' : ''}</span>`, c = `tc ${o.sel ? 'sel' : ''}`;
+  return o.a ? `<button class="${c}" data-a="${o.a}" title="${o.rm ? 'Remove ' : ''}${esc(full(p))}, age ${p.age}">${b}</button>` : `<div class="${c}">${b}</div>`;
+}
+const pickTag = (x, a) => { const b = `<b>R${x.r}</b><span>${x.y}<small>${x.o !== x.own ? 'from ' + T(x.o).ab : 'own pick'}</small></span>${a ? '<u>✕</u>' : ''}`; return a ? `<button class="pk" data-a="${a}" title="Remove ${pickName(x)}">${b}</button>` : `<div class="pk">${b}</div>`; };
+// s: { tid, mine, theirs }. o.edit: cards can be added and removed. o.done: the deal has been made.
+function tradeTable(s, h, port, o = {}) {
+  const side = k => {
+    const us = k === 'mine', tid = us ? me() : s.tid, t = T(tid), A = s[k].map(asset).filter(Boolean), ps = A.filter(a => !isPick(a)), pk = A.filter(isPick), act = a => o.edit ? `tr|${k}|${a.id}` : '';
+    const room = o.done ? capRoom(tid) : roomAfter(tid, s[us ? 'mine' : 'theirs'], s[us ? 'theirs' : 'mine']);
+    const none = o.edit ? `<button class="tadd" data-a="tradd|${k}|All">+ Add ${us ? 'your' : 'their'} players</button>` : '<p class="none">No players</p>';
+    return `<section class="ts"><header style="background:${t.c1};color:${inkOn(t.c1)};border-color:${t.c2}">${helmet(t, 48)}<span><b>You ${us ? o.done ? 'sent' : 'send' : o.done ? 'got' : 'get'}</b><small>${room < -.01 ? `${money(-room)} over` : port ? `${money(Math.max(0, room))} left` : `${esc(t.ab)} cap ${o.done ? 'now' : 'after'} ${money(Math.max(0, room))}`}</small></span>${o.edit ? `<button data-a="tradd|${k}|All" aria-label="Add ${us ? 'your' : 'their'} players">+</button>` : ''}</header>
+      <div class="tcs${ps.length ? '' : ' n0'}">${ps.length ? ps.map(p => tradeCard(p, { a: act(p), rm: 1, flags: !us && !o.done && upgrade(p) ? '<span class="chip y">+</span>' : '' })).join('') : none}</div>
+      <div class="pks">${o.edit ? `<button class="pk add" data-a="tradd|${k}|Picks">+ Pick</button>` : pk.length ? '' : '<p class="none">No picks</p>'}${pk.map(x => pickTag(x, act(x))).join('')}</div></section>`;
+  };
+  // On a tall, wide window the table stays only as tall as its rows of cards need.
+  const rows = Math.ceil(Math.max(1, ...[s.mine, s.theirs].map(a => a.filter(id => !isPick(asset(id))).length)) / 4), tall = port ? h : Math.min(h, 28 + (rows - 1) * 11.2);
+  return `<div class="trt" style="height:${tall}rem">${o.top || ''}<div class="tsd">${side('mine')}${side('theirs')}</div></div>`;
+}
+const sayBar = (txt, r, bad, why) => `<div class="sy"><div class="say${bad ? ' no' : ''}">${txt}${why ? ' <button class="why" data-a="trwhy">Why?</button>' : ''}</div>${r === undefined ? '' : bar(clamp(r, 0, 1.4), 1.4, r >= 1 ? 'g' : r < .6 ? 'b' : '')}</div>`;
+V.trade = () => {
+  const s = UI.tr || (UI.tr = { tid: L.teams.find(t => t.id !== me()).id, mine: [], theirs: [] }); if (s.tid === me()) s.tid = (me() + 1) % 32; const own = (id, t) => { const a = asset(id); return a && (isPick(a) ? a.own : a.tid) === t; }; s.mine = s.mine.filter(i => own(i, me())); s.theirs = s.theirs.filter(i => own(i, s.tid));
+  refreshBlock(); const k = UI.sub.ts; if (k === 'find') return finderPage(s); if (k === 'block') return blockPage(s); if (k === 'help') return helpPage(); if (k === 'past') return pastTrades(); if (k) return tradePick(s, k);
+  const any = s.mine.length || s.theirs.length, free = god('trade'), bad = any ? (free ? forceProblem : tradeProblem)(s.tid, s.mine, s.theirs) : '', r = any ? tradeEval(s.tid, s.mine, s.theirs).ratio : 0, rel = L.rel[s.tid], them = T(s.tid);
+  const mood = !any ? rel < -1 ? 'You took advantage of us before.' : rel > 1 ? 'Always good to hear from you.' : STG[stageOf(s.tid)].say + needSay(s.tid) : free && !wouldSay(s) ? 'We would never agree to this. God mode makes us.' : r >= 1.2 ? 'Done. Right now.' : r >= 1 ? 'We can do that.' : r >= .85 ? 'Close. Add a little.' : r >= .6 ? 'Not enough.' : 'Is this a joke?';
+  const ids = L.teams.map(t => t.id).filter(i => i !== me()), nx = d => ids[(ids.indexOf(s.tid) + d + ids.length) % ids.length];
+  const top = `<div class="tw">${arrows(`<div class="twt"><button data-a="team|${s.tid}" class="plain" aria-label="Team page">${helmet(them, 56)}</button><select data-c="trteam" aria-label="Trade with">${ids.map(i => `<option value="${i}" ${i === s.tid ? 'selected' : ''}>${esc(T(i).name)}, ${recStr(T(i))}</option>`).join('')}</select><button class="plain" data-a="stages" aria-label="All team stages">${stageTag(s.tid)}</button></div>`, `trto|${nx(-1)}`, `trto|${nx(1)}`)}${sayBar(bad || mood, r, bad, any)}</div>`;
+  return page({ t: 'Trades', sub: free ? 'God mode: every trade goes through' : tradeClosed() ? 'Closed until after the season' : L.phase === 'reg' ? 'Deadline: Week 12' : 'Open until Week 12', l: capChip(), r: dateChip(), foot: any ? [officeB(), btn('trclear', 'Clear'), free ? '' : btn('trask', !bad && s.mine.length && s.theirs.length && r >= 1.1 ? 'Ask for more' : space().port ? 'What works?' : 'What would work?'), s.mine.length ? btn('trfind', 'Other buyers') : '', btn('trhelp', 'Find a player'), btn('sub|ts|block', 'Trade block'), btn('trpast', 'Past trades'), ...advOff(), btn('trgo', free && !bad && !wouldSay(s) ? 'Force trade' : 'Make offer', 'go')] : [officeB(), btn('sub|ts|block', 'Trade block', 'go'), btn('needman', 'Find player'), btn('trfind', 'Shop players'), btn('trpast', 'Past trades'), ...advOff()], body: (w, h, port) => tradeTable(s, h, port, { edit: 1, top }) });
+};
+function tradePick(s, k) {
+  const tid = k === 'mine' ? me() : s.tid, pos = UI.sub.tp || 'All', pl = roster(tid).filter(p => pos === 'All' || p.pos === pos).sort(byPos), pk = pos === 'All' || pos === 'Picks' ? L.picks.filter(x => x.own === tid && (!L.draft || x.y > L.year + 1 || L.draft.list.indexOf(x.id) >= L.draft.i)).sort((a, b) => a.y - b.y || a.r - b.r) : [];
+  UI.list = pl.map(p => p.id); const cards = [...pl.map(p => tradeCard(p, { a: `tr|${k}|${p.id}`, sel: s[k].includes(p.id), flags: k === 'theirs' && upgrade(p) ? '<span class="chip y">+</span>' : '' })), ...pk.map(x => pickCard(x, `tr|${k}|${x.id}`, s[k].includes(x.id)))];
+  return page({ t: k === 'mine' ? 'You send' : 'You get', sub: `${s[k].length} picked from ${esc(theT(tid))}`, l: capChip(), r: chip(`Send ${s.mine.length}, get ${s.theirs.length}`), foot: [ib('sub|ts|', 'back', 'Back to the deal'), btn('sub|ts|' + (k === 'mine' ? 'theirs' : 'mine'), k === 'mine' ? 'Their players' : 'Your players'), k === 'mine' ? btn('trfind', 'Find offers', s.mine.length ? 'go' : '') : '', btn('sub|ts|', 'Done', 'go')], body: (w, h, port) => posTabs('tp', pos, ['Picks']) + (cards.length ? grid('ts', cards, w, h - tabH(port, 2)) : '<p class="none">Nobody here.</p>') });
+}
+// After a yes: the same table, showing who went where.
+const dealScreen = () => page({ t: 'Trade complete', sub: `With ${esc(theT(UI.done.tid))}`, l: capChip(), r: dateChip(), foot: [btn('close', 'Done', 'go')], body: (w, h, port) => tradeTable(UI.done, h, port, { done: 1, top: sayBar('Deal. Pleasure doing business.') }) });
+const showDeal = s => { SND.play('trade'); UI.done = s; screen(dealScreen); };
+// Another team calls: their offer on the same table. An offer whose pieces have moved falls back to the plain message.
+const callLive = it => it && it.k === 'call' && !it.done && it.d.mine.length && [[it.d.mine, me()], [it.d.theirs, it.d.tid]].every(([a, t]) => a.every(id => { const x = asset(id); return x && (isPick(x) ? x.own : x.tid) === t; }));
+const callScreen = (it, n) => page({ t: 'Trade offer', sub: `From ${esc(theT(it.d.tid))}, ${STG[stageOf(it.d.tid)].v}${n > 1 ? `, message 1 of ${n}` : ''}`, l: capChip(), r: dateChip(), foot: [...it.o.map((o, i) => btn(`ans|${it.id}|${i}`, esc(o[0]), i ? '' : 'go'))], body: (w, h, port) => tradeTable(it.d, h, port, { top: sayBar(tradeProblem(it.d.tid, it.d.mine, it.d.theirs) || 'Here is our offer. ' + it.d.theirs.map(P).filter(Boolean).slice(0, 1).map(starterLine).join('')) }) });

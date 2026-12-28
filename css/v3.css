@@ -1,0 +1,25 @@
+/* Compact V3 menus use existing theme tokens and type. */
+.v3-identity{display:flex;gap:20px;align-items:center;padding:12px 0 18px}
+.v3-identity .fc{width:104px;height:108px;image-rendering:pixelated}
+.v3-identity strong{font-size:34px;color:var(--flag)}
+.v3-identity h2{margin:3px 0;font-size:27px;color:var(--ink)}
+.v3-identity span,.v3-clipline small{color:var(--dim)}
+.v3-seeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:12px 0}
+.v3-seed{display:flex;flex-direction:column;gap:5px;color:var(--ink);font-size:19px;min-width:0}
+.v3-seed select{max-width:100%;width:100%;min-height:42px;font-family:var(--head);font-size:18px;background:var(--deep);color:var(--ink);border:1px solid var(--line)}
+.v3-bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;align-items:center}
+.v3-round{min-width:0;display:flex;flex-direction:column;gap:10px}
+.v3-round h3{color:var(--ink);margin:0;font-size:22px}
+.v3-match-card{border:1px solid var(--line);border-radius:8px;background:var(--deep);padding:10px;display:flex;flex-direction:column;gap:6px}
+.v3-match-team{display:flex;align-items:center;gap:9px;color:var(--ink);padding:4px;min-width:0;border-radius:4px}
+.v3-match-team span{flex:1;overflow-wrap:anywhere;font-size:18px}
+.v3-match-team b{font-size:24px}
+.v3-match-team.v3-winner{background:var(--deeper);color:var(--flag)}
+.v3-match-card>small{color:var(--dim);font-size:16px}
+.v3-champ{display:flex;align-items:center;gap:15px;color:var(--flag)}
+.v3-clipline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.v3-clipline small{display:block;font-size:16px;margin-top:4px}
+.v3-replay,.v3-summary{display:block;width:100%;height:auto;max-width:1080px;margin:0 auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px}
+.v3-replay-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
+.v3-replay-controls input{flex:1;min-width:110px;accent-color:var(--flag)}
+@media(max-width:560px){.v3-seeds{grid-template-columns:1fr}.v3-bracket{grid-template-columns:1fr}.v3-match-team span{font-size:17px}.v3-identity .fc{width:78px;height:81px}.v3-replay-controls .v2btn{font-size:16px}.v3-clipline .v2row{width:100%}}
