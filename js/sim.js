@@ -227,6 +227,7 @@ function fourthCall(G, pr, lead, s, last) {
     else if (lead >= -11) { if (s < 240) return pr > .5 ? 'fg' : 'go'; if (s < 480 && pr <= .55 && y > 40 && tg <= 6) return 'go'; } // two scores: take the sure one first
     else if (s < 300 ? y > 20 : s < 600 && y > 35 && tg <= 10) return 'go';
   }
+  if (G.q > 4 && !G.po && lead === 0 && s < 130) return pr > .4 ? 'fg' : 'go'; // regular season overtime: a punt now is a tie
   if (G.q === 2 && G.t < 15 * G.spp / 28) return pr > .12 ? 'fg' : y > 40 ? 'go' : 'punt'; // last snap of the half
   if (pr > .55) return tg <= 1 && y > 60 && s > 300 && chance(.35) ? 'go' : 'fg'; if (lead > 0 && s < 300) return y > 62 && tg <= 2 && lead<=8 ? 'go' : 'punt';
   if (y > 62) return chance(tg <= 2 ? .85 : tg <= 5 ? .6 : tg <= 8 ? .3 : 0) ? 'go' : pr > .38 ? 'fg' : y > 72 ? 'go' : 'punt'; return tg <= 2 && y > 45 && chance(.5) ? 'go' : 'punt';
@@ -289,7 +290,7 @@ function simStep(G) {
     else simExtraPoint(G);
     return;
   }
-  const last = G.q > 4 && G.otp === 1 && lead < 0, desperate = last || (left < 240 * k && lead < 0); // last: overtime, and this is their only chance to answer
+  const last = G.q > 4 && G.otp === 1 && lead < 0, desperate = last || (left < 240 * k && lead < 0) || (G.q > 4 && !G.po && lead === 0 && G.t < 200 * k); // last: overtime, and this is their only chance to answer
   if (G.dn === 4) {
     const d = fgDist(G), pr = fgProb(o, d), c = fourthCall(G, pr, lead, left / k, last);
     if (c === 'fg') { doFg(G, chance(pr), d); return; } if (c === 'punt') { doPunt(G); return; }
@@ -309,9 +310,9 @@ function simStep(G) {
   if (chance(pp)) {
     const early = G.dn < 3 && G.tg > 1 && G.tg <= 10, act = early && !desperate && chance(clamp(.2 + (T0.r / Math.max(6, T0.n) - 1.9) * .06, .08, .34)), scr = !act && !rz && G.tg > 5 && chance((call.blitz ? .125 : .065) * bs.scr);
     const press = !scr && chance(clamp(.275 + (D.rush - o.pb - late(G)) * .045 + (call.blitz ? .105 : call.shell ? -.025 : .005) + (act ? .035 : 0) - adv * .045, .07, .62));
-    if (press) { d.presBy = wpick([...D.lu.DL, ...D.lu.LB], p => Math.pow(D.e(p, 'prs'), 2) * (p.pos === 'LB' ? (call.blitz?.65:.19) : p.spot === 'EDGE' ? 1.6 : .7)); d.beat = wpick(o.ol, p => 12 - o.e(p, 'pbk')); }
-    const lg = legs(o, q),mobile=qbRushTendency(o,q), go = !press && !scr && chance((L.college?.17:.105) * mobile * (G.dn === 3 ? 1.4 : 1)*(call.spy?.6:1)); // go: nobody has him, but he sees grass
-    if (press && chance(clamp(.27 - (o.e(q, 'poi') - 6) * .025 - (o.e(q, 'spd') - 5) * .008 - (o.e(q, 'agi') - 5) * .009, .08, .5))) { d.k = 'sack'; d.y = -ri(3, 10); d.tack = d.presBy; txt = `${nm(d.tack)} sacks ${nm(q)} for ${-d.y}`; if (G.yl + d.y > 1 && chance(clamp(.115 - o.e(q, 'poi') * .007, .03, .1) * .5)) { d.k = 'fum'; d.strip = 1; d.car = q; d.ret = 0; txt = `${nm(d.tack)} strips ${nm(q)} and the defense has it`; } }
+    if (press) { d.presBy = wpick([...D.lu.DL, ...D.lu.LB], p => Math.pow(D.e(p, 'prs'), 1.4) * (p.pos === 'LB' ? (call.blitz?.7:.26) : p.spot === 'EDGE' ? 1.3 : .8)); d.beat = wpick(o.ol, p => 12 - o.e(p, 'pbk')); }
+    const lg = legs(o, q),mobile=qbRushTendency(o,q)*(L.college?clamp(1.3-(G.box[q.id]?.ra||0)*.06,.35,1):1), go = !press && !scr && chance((L.college?.13:.105) * mobile * (G.dn === 3 ? 1.4 : 1)*(call.spy?.6:1)); // go: nobody has him, but he sees grass
+    if (press && chance(clamp(.25 - (o.e(q, 'poi') - 6) * .025 - (o.e(q, 'spd') - 5) * .008 - (o.e(q, 'agi') - 5) * .009, .08, .5))) { d.k = 'sack'; d.y = -ri(3, 10); d.tack = d.presBy; txt = `${nm(d.tack)} sacks ${nm(q)} for ${-d.y}`; if (G.yl + d.y > 1 && chance(clamp(.115 - o.e(q, 'poi') * .007, .03, .1) * .5)) { d.k = 'fum'; d.strip = 1; d.car = q; d.ret = 0; txt = `${nm(d.tack)} strips ${nm(q)} and the defense has it`; } }
     else if (go || (press && chance((L.college?.08:.045) + mobile * (L.college?.30:.22)))) { d.k = 'run'; d.car = q; d.y = clamp(Math.round(gauss(5.0 + lg * 2.9 - D.chase * .3 - rz-(call.spy?1.4:0), 3.6) + (chance(.05 + lg * .06) ? expo(10) : 0)), -2, max); d.td = d.y >= max; d.tack = tackler(D, d.y); txt = `${nm(q)} scrambles for ${d.y}`; }
     else {
       const rec5 = [[o.lu.WR[0], .255], [o.lu.WR[1], .19], [o.lu.WR[2], .135], [o.lu.TE[0], .225], [bk, .195]];
@@ -333,7 +334,7 @@ function simStep(G) {
       }
     }
   } else {
-    const mobile=qbRushTendency(o,q),snk = G.tg <= 1.2 && chance(.16 + mobile * .1), keep = !snk && chance((L.college?.06:.025) + mobile*(L.college?.39:.23)*(o.c.os==='Track Meet'?1.25:1)), jet=!snk&&!keep&&G.tg>2&&chance(o.c.os==='Track Meet'?.038:.018), c = snk || keep ? q : jet?wpick(o.lu.WR,p=>o.e(p,'spd')*o.e(p,'agi')):bk, jam = clamp((G.yl - 94) / 4, 0, 1), diff = o.rbk - D.runD + late(G), sp = o.e(c, 'spd'), pw = c === q ? 5.5 : o.e(c, 'pow'), ag = o.e(c, 'agi'); d.car = c;
+    const mobile=qbRushTendency(o,q)*(L.college?clamp(1.3-(G.box[q.id]?.ra||0)*.06,.35,1):1),snk = G.tg <= 1.2 && chance(.16 + mobile * .1), keep = !snk && chance((L.college?.06:.025) + mobile*(L.college?.28:.23)*(o.c.os==='Track Meet'?1.25:1)), jet=!snk&&!keep&&G.tg>2&&chance(o.c.os==='Track Meet'?.038:.018), c = snk || keep ? q : jet?wpick(o.lu.WR,p=>o.e(p,'spd')*o.e(p,'agi')):bk, jam = clamp((G.yl - 94) / 4, 0, 1), diff = o.rbk - D.runD + late(G), sp = o.e(c, 'spd'), pw = c === q ? 5.5 : o.e(c, 'pow'), ag = o.e(c, 'agi'); d.car = c;
     let y = gauss((L.college?3.75:3.05) + diff * .38 + (pw - 6) * .1 + (sp - 6) * .06 + (ag - 6) * .07 - D.chase * .15 + adv * .85 - rz * .3 - jam * (1.2 - diff * .2) + (keep ? .5+mobile*.45 : jet?.3:0) + (call.box?-.48:call.shell?.28:call.blitz?-.13:0), 2.7 * bs.sd); if (chance(clamp(.09 + (L.college?.025:0) + (sp - 6) * .012 + diff * .012 - D.chase * .015 + (call.shell?.012:call.box?-.018:0), .02, .22) * bs.big)) y += expo(9 + sp * .6);
     if (snk) y = gauss(1.5 + diff * .2 - jam * .3, 1.1); d.y = Math.min(max, Math.max(snk ? -1 : -5, Math.round(y*(gameArcade()&&y>0?1.18:1)))); d.k = 'run'; d.td = d.y >= max; d.yco = Math.max(0, Math.min(d.y, expo(1 + pw * .25))); if (chance(.03 + pw * .009 + ag * .008)) { d.brk = 1; d.miss = [tackler(D, d.y)]; }
     d.tack = tackler(D, d.y); if (!d.td && chance(clamp(.012 - pw*.00065 + (100-(c.cond||100))*.00005 + (D.e(d.tack,'tkl')-6)*.00035,.004,.018))) { d.k = 'fum'; d.ret = 0; }
