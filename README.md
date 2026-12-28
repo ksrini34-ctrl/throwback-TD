@@ -13,6 +13,13 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Fantasy draft
+
+- A new NFL franchise, with real or fictional players, can start with a fantasy draft: every roster is emptied and all 32 teams draft again in snake order (29 rounds with real players, about 27 with fictional ones). Off by default; a normal start is unchanged. It always begins in Week 1 with traded draft picks returned to their own teams.
+- Players bring their contracts. Every pick leaves at least 1.5M for each later pick and enough picks for all 24 starting spots, so every team ends under the cap with a legal roster.
+- Pick yourself, let the computer pick, sim five rounds, or finish the whole draft. A draft can be left and continued.
+- Code: `js/fandraft.js`, `css/fandraft.css`. Tests: `node tests/fandraft.cjs`, `node tests/fandraft-browser.cjs`.
+
 ## Version 3.1.0 — Exhibition challenges and big games
 
 - 79 exhibition challenges (40 NFL, 39 college) in four groups: famous finishes, clutch spots, stat attacks and big tests, plus one new challenge a day for each league. Every challenge has three goals and keeps its best stars. Famous finishes use today's rosters.
