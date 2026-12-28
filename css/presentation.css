@@ -1,0 +1,115 @@
+/* Presentation pass: one width, one button style, one spacing scale for every menu. Loaded last. */
+/* ---- layout ---- */
+#sheet.full,.v2shell{width:100%}
+.v2head{min-height:72px}
+.v2headteam{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:8px;flex:none}
+.v2headteam>img{width:44px;height:auto}
+.v2headteam>b{font-size:20px}
+.v2headteam .r232-save,.pg header .r232-save{min-height:34px;padding:4px 12px;font-size:17px;border-width:1px;border-radius:5px}
+/* A button that sits straight in a page or a panel keeps its own width and never touches its neighbour. */
+.v2body>.v2btn{align-self:flex-start}
+:is(.v2panel,.dlg)>.v2btn{margin:6px 8px 2px 0}
+.dlg>.v2btn:last-child{margin-right:0}
+.dlg .c302-rosters>.v2btn{margin:0}
+.dlg>textarea{margin:8px 0;font-size:16px;padding:8px}
+.pol-actions{padding:0;gap:8px}
+/* ---- one button and panel style (the Classic retro theme keeps its own) ---- */
+:root:not([data-td-theme=retro]) :is(.dlg,.v2event,.pg) .v2btn{background:var(--deep);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:5px;min-height:40px;padding:8px 14px;font-size:clamp(17px,1.8vw,20px)}
+:root:not([data-td-theme=retro]) :is(.dlg,.v2event,.pg) .v2btn:is(.selected,.on){background:var(--flag);color:var(--bg);border-color:var(--flag)}
+:root:not([data-td-theme=retro]) :is(.dlg,.v2event,.pg) .v2btn.v2primary{background:var(--t1);color:var(--ti);border-color:color-mix(in srgb,var(--t1),#fff 25%)}
+:root:not([data-td-theme=retro]) .pg :is(button,select):not(.pc,.pn,.ar,.plain,.why,.rb,.tl,.tr1,.nl,.msg,.go,.v2btn,.r232-save),
+:root:not([data-td-theme=retro]) .dlg :is(button,select):not(.pc,.pn,.ar,.plain,.why,.rb,.tl,.tr1,.nl,.msg,.go,.bad,.v2btn,.r232-save){border-width:.12rem;border-color:color-mix(in srgb,var(--line),var(--ink) 18%);box-shadow:none}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) button.go{border:.12rem solid color-mix(in srgb,var(--t1),#fff 30%);box-shadow:none}
+:root:not([data-td-theme=retro]) .pg>footer>button:not(.go,.on){background:var(--deep)}
+:root:not([data-td-theme=retro]) :is(.pg,.dlg) button{border-radius:.45rem}
+:root:not([data-td-theme=retro]) .pg .pc{border-width:.14rem;border-color:color-mix(in srgb,var(--line),var(--ink) 18%);box-shadow:none}
+:root:not([data-td-theme=retro]) .pg .pc.sel{border-color:var(--flag);box-shadow:0 0 0 .2rem var(--flag)}
+:root:not([data-td-theme=retro]) .dlg{border:1px solid color-mix(in srgb,var(--line),var(--ink) 25%);border-radius:8px}
+:root:not([data-td-theme=retro]) .dlg button{text-transform:none;letter-spacing:0}
+:root:not([data-td-theme=retro]) #modal:not(:has(.full)){background:color-mix(in srgb,var(--edge),transparent 18%)}
+/* A primary button in a dark team colour still needs an edge you can see. */
+:root:not([data-td-theme=retro]) .v2shell .v2btn.v2primary{border-color:color-mix(in srgb,var(--t1),#fff 40%)}
+/* Chips in the title bar match the buttons beside them. */
+:root:not([data-td-theme=retro]) .pg header .tag{border:1px solid color-mix(in srgb,var(--line),var(--ink) 18%);border-radius:5px;background:var(--deep)}
+/* The picked card in a list keeps its words readable on gold. */
+:root:not([data-td-theme=retro]) :is(.dlg,.pg) button:is(.on,.selected):not(.pc,.cxsw) :is(b,span,small,em,strong,p,i:not(.stars i)){color:var(--bg)!important}
+/* ---- readable text ---- */
+.v2eyebrow,.v2modecopy small,.v2tier small,.v2role small{font-size:14px}
+.v2stat small,.v2heronum small,.v2match small,.v2schedulegame small,.v2newsrow small{font-size:14px;letter-spacing:.03em}
+.v2setting small,.v2muted,.v2playerrow small,.v2offer small,.v2trainrow small,.v2historyrow small{font-size:16px}
+.pol-row,.pol-listrow,.pol-player,.pol-score{font-size:18px}
+.pol-identity small,.pol-group span,.pol-legend{font-size:15px}
+.pol-player-actions .v2btn{font-size:16px!important;min-height:36px!important;min-width:36px;padding:5px 9px!important}
+.c302-menu small,.c302-roster small{text-transform:none;letter-spacing:0}
+:is(.v2modecopy,.v2tier,.v2role) small{letter-spacing:.05em}
+/* The position on a player card reads on every team colour. */
+.pc .art>b:not(:empty){left:.2rem;top:.2rem;padding:.12rem .35rem;border-radius:.25rem;background:rgba(9,18,24,.78);color:#fff;font-size:1.5rem}
+.pc.open .art>b:not(:empty){background:none}
+/* Long names shrink to two lines or an ellipsis, never over a neighbour. */
+.nfl250-slots{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.nfl250-slots div{overflow-wrap:break-word}
+.pg .pn .ln>b{white-space:normal;line-height:1.05;align-self:center}
+/* ---- mode cards ---- */
+.c302-mode .v2icon{transform:translateY(-14px) rotate(-8deg) scale(.6)}
+.c302-mode .v2artword{left:0;right:0;bottom:8px;text-align:center;font-size:30px;line-height:1;z-index:3;color:#fff;letter-spacing:.04em;text-shadow:0 2px 0 #0b1d19}
+.c302-mode .v2art:after{opacity:.45}
+@media(min-width:761px) and (min-height:640px){.v2modecard.c273-choice.c302-mode{min-height:210px}.c302-mode .v2icon{transform:translateY(-16px) rotate(-8deg) scale(.78)}.c302-mode .v2artword{font-size:36px}}
+@media(max-width:760px){.c302-mode .v2icon{transform:translateY(-10px) rotate(-8deg) scale(.5)}.c302-mode .v2artword{font-size:20px;bottom:6px}}
+/* ---- pages of the franchise ---- */
+.pg>main:has(.tt304-profile,.pol-actions){justify-content:flex-start}
+.tt304-profile{border:1px solid var(--line);border-radius:8px;flex:none}
+.tt304-profile .pol-row{padding:5px 0}
+/* ---- keyboard page ---- */
+.r23-key input{width:110px;min-height:42px;text-align:center;text-transform:uppercase;font-size:19px}
+/* ---- phones ---- */
+@media(max-width:560px){
+ .v2head{gap:8px;padding:10px 0;min-height:60px}
+ .v2head h1{font-size:clamp(24px,7.6vw,32px)}
+ .v2shell .v2headteam{max-width:none;display:grid;grid-template-columns:auto auto;justify-items:center;gap:5px}
+ .v2headteam>img{width:30px;justify-self:end}.v2headteam>b{font-size:17px;justify-self:start}
+ .v2headteam .r232-save,.pg header .r232-save{font-size:15px;padding:3px 8px;min-height:32px}
+ .v2foot>.v2btn{min-height:42px;font-size:17px}
+ .port>header .sub{white-space:normal;line-height:1.05;font-size:1.45rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .pol-player-actions .v2btn{min-height:38px!important}
+}
+@media(max-width:360px){.v2headteam>:is(img,b){display:none}.v2shell .v2headteam{grid-template-columns:auto}}
+/* Long lists and tabs on a phone scroll sideways in one row instead of stacking into a wall of buttons. */
+@media(max-width:560px){.v2shell .pol-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.v2shell .pol-tabs .v2btn{flex:none}}
+/* ---- game day ---- */
+.gmn{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dlg .gmn button,.dlg .gmn .v2btn,.dlg .gmn .r232-save{min-height:44px;margin:0;font-size:18px;padding:6px 8px;white-space:normal;line-height:1.05}
+.dlg .gmn .r232-save{border-width:.12rem;border-color:color-mix(in srgb,var(--line),var(--ink) 18%);color:var(--ink)}
+.dlg .gmn+h3{margin:14px 0 0}
+/* The message at the top of a game stays on the stands, clear of the receivers. */
+#game:not([hidden])~#modal[hidden]~#toast{top:calc(48px + env(safe-area-inset-top));padding:4px 14px;font-size:17px;border-width:2px;pointer-events:none}
+@media(orientation:portrait){#game:not([hidden])~#modal[hidden]~#toast{top:auto}}
+@media(max-width:540px){#sheet .dlg .row:has(> .bxh){flex-wrap:nowrap}#sheet .dlg .row:has(> .bxh) .bxh{flex:1 1 0;font-size:20px}}
+/* Players in the directory: name, team, pin and compare on one line. */
+.c270-dir{flex-wrap:nowrap}.c270-dir>:first-child{flex:1;min-width:0;text-align:left}
+/* ---- the two light themes: words that were still white, on paper ---- */
+:root:is([data-td-theme=light],[data-td-theme=paper]) :is(.pc .nm,.pc .ft,.pn>h3,.pn>.in){color:var(--ink)}
+:root:is([data-td-theme=light],[data-td-theme=paper]) .pc .stl,:root:is([data-td-theme=light],[data-td-theme=paper]) .pc .stl *{color:var(--flag)}
+:root:is([data-td-theme=light],[data-td-theme=paper]) .pol-legend span{filter:brightness(.55)}
+:root:not([data-td-theme=retro]) .nd:not(.now),:root:not([data-td-theme=retro]) .nd:not(.now) *{color:var(--ti)}
+:root:not([data-td-theme=retro]) .gs>b:is(.ok,.lo){color:#fff!important}
+:root[data-td-theme=contrast] .msg u{color:#fff;background:#333}
+/* ---- text size: Large and Extra large reach the franchise pages, buttons and small labels too ---- */
+:root{--ts:1}:root[data-td-text=large]{--ts:1.09}:root[data-td-text=xl]{--ts:1.18}
+html{font-size:calc(var(--ts)*min(calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right))/84),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/39),var(--cap,17px)))}
+@media(orientation:portrait){:root[data-td-text=xl]{--ts:1.13}html{font-size:calc(var(--ts)*min(calc(100vw/39),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/66),var(--cap,17px)))}}
+[data-td-text=large] .v2shell .v2btn,[data-td-text=large] .dlg .v2btn{font-size:20px}[data-td-text=xl] .v2shell .v2btn,[data-td-text=xl] .dlg .v2btn{font-size:22px}
+[data-td-text=large] :is(.v2eyebrow,.v2stat small,.v2heronum small,.v2match small,.v2schedulegame small,.pol-identity small,.pol-group span,.v2playerrow small,.v2trainrow small){font-size:17px}
+[data-td-text=xl] :is(.v2eyebrow,.v2stat small,.v2heronum small,.v2match small,.v2schedulegame small,.pol-identity small,.pol-group span,.v2playerrow small,.v2trainrow small){font-size:19px}
+@media(max-width:560px){[data-td-text=xl] .v2foot>.v2btn,[data-td-text=xl] .c302-main-nav>.v2btn{font-size:18px}}
+[data-td-text=large] :is(.v2head p,.v2match p,.v2heroname p,.v2heroname small){font-size:19px}[data-td-text=xl] :is(.v2head p,.v2match p,.v2heroname p,.v2heroname small){font-size:21px}
+.v2eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.v2eyebrow{font-size:14px!important;letter-spacing:.06em}[data-td-text=xl] .port>header h1,[data-td-text=large] .port>header h1{font-size:2.1rem;white-space:normal}}
+.pg:not(.port)>footer>.v2btn{font-size:1.95rem!important}
+/* The position tiles are the position filter. */
+:root .v2shell .pol-group.selected{background:var(--deep)!important;color:var(--ink)!important;border:2px solid var(--flag)!important;box-shadow:none}
+/* ---- a phone held sideways: the page gets the height, not the header ---- */
+@media(orientation:landscape) and (max-height:480px){
+ .v2head{min-height:44px;padding:6px 0;gap:12px}.v2head>div:first-child{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap}.v2head h1{font-size:24px}.v2head p{margin:0;font-size:15px}.v2eyebrow{display:none}
+ .v2stamp{font-size:24px;padding:4px 8px 2px}.v2headteam>img{width:30px}
+ .v2body{padding:8px 0 10px;gap:8px}.v2foot{padding:6px 0 8px}.v2foot>.v2btn{min-height:36px;padding:5px 12px}
+ .v2panel{padding:10px 12px}
+}

@@ -6,7 +6,7 @@ require('./load.cjs')(`
  ACT.c271league('college');check((v2ModePage().match(/class="v2art(?: |")/g)||[]).length===3,'all three college modes illustrated');
  ACT.c271league('nfl');ACT.v2mode('franchise');UI.s231Tab='gameplay';
  const js=s231Settings('franchise');check(js.includes('r23roster|real')&&js.includes('r23roster|fiction')&&js.indexOf('r23roster|real')<js.indexOf('s231-tabbar'),'rosters visible above quick setup tabs');check(!js.includes('s231tab|presentation'),'presentation not in quick setup');
- ACT.r23roster('real');check(UI.nw.real,'real NFL selected');ACT.cxgo();ACT.nt(18);check(setupPage(UI.nw).includes('r23roster|fiction'),'toggle also visible at final setup');ACT.r23roster('fiction');check(!UI.nw.real,'fiction toggles on final setup');ACT.r23roster('real');check(UI.nw.real,'real toggles on final setup');
+ ACT.r23roster('real');check(UI.nw.real,'real NFL selected');ACT.cxgo();ACT.nt(18);check(!setupPage(UI.nw).includes('r23roster|')&&setupPage(UI.nw).includes('Real NFL players'),'final setup sums up the roster choice instead of asking twice');ACT.r23roster('fiction');check(!UI.nw.real,'fiction toggles on final setup');ACT.r23roster('real');check(UI.nw.real,'real toggles on final setup');
  UI.step='';UI.modePick=null;UI.s231Tab='presentation';check(s231Settings(null).includes('Detail level'),'presentation retained in full settings');
  // Original event handler opens Exhibition; both choices stay visible and changing players preserves the matchup.
  ACT.c271league('nfl');ACT.v2mode('exhibition');UI.r23ex.mine=18;UI.r23ex.opp=14;
