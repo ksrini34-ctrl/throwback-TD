@@ -278,7 +278,7 @@ const F = {
   near2(e) { const c = this.carrier, q = this.dist(e, c); let n = 0; for (const o of this.def) if (o !== e && !o.eng && !(o.stun > 0) && !(o.bite > 0) && o.x > c.x - 1 && this.dist(o, c) < q && ++n > 1) return true; return false; },
   // e.hz: he hasn't seen the runner stop yet, so he keeps going.
   defend(e, dt, running) {
-    if (e.eng) return; if (e.hz > 0) { e.hz -= dt; if (running) return; } if (e.delay > 0) { e.delay -= dt; if (!e.rush && this.passing) { } else return; }
+    if (e.eng) return; if (running && this.pt < this.gather) return; if (e.hz > 0) { e.hz -= dt; if (running) return; } if (e.delay > 0) { e.delay -= dt; if (!e.rush && this.passing) { } else return; }
     const c = this.carrier;
     if (this.st === 'air') { const b = this.ball; if (e.br === undefined) e.br = ((.02 + (10 - (e.cv || 4)) * .014) * this.D.react + (b.short ? .08 * this.D.soft : 0)) * (e.cb?.43:e.r==='LB'?.67:.88); e.br -= dt; const d = Math.hypot(b.tx - e.x, b.ty - e.y); if (e.br <= 0 && d < Math.max(e.cb?15:e.r==='LB'?12:13, e.spd * (b.T - b.t) * this.D.lead + 1.5) && (b.near || (b.near = this.def.filter(z => !z.rush).sort((p, q) => Math.hypot(b.tx - p.x, b.ty - p.y) - Math.hypot(b.tx - q.x, b.ty - q.y)).slice(0, b.d>25||this.D.shut>.7?3:2))).includes(e)) { const s = b.short ? 0 : .035 * this.D.lead; return this.go(e, b.tx + .1 - (b.tx - b.sx) * s, b.ty - (b.ty - b.sy) * s, dt, e.spd * 1.07, e.cb?35:e.r==='LB'?31:30); } if (e.br > 0 && !e.rush) return this.cover(e, dt); if (!e.rush) return this.go(e, b.tx + 5, b.ty + (e.y > b.ty ? 3 : -3), dt, e.spd * .85); return; }
     if (e.bite > 0 && running) { e.bite -= dt; return this.go(e, e.x - 3, e.by, dt, e.bite > .3 ? 6 : 1.5, 40); } // he fell for the juke
@@ -422,9 +422,16 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     // A receiver with good hands and routes turns a throw that is close into one he catches at full speed.
     if (tgt) { const [wx, wy] = this.where(tgt, T1), k = this.touch(tgt), off = Math.hypot(wx - tx, wy - ty); if (off < 1.4 + 1.8 * k) { const f = (.35 + .5 * k) * A.pull * (1-clamp((d-20)/45,0,.78)); tx += (wx - tx) * f; ty += (clamp(wy, 1, W - 1) - ty) * f; } }
     // A throw near his path: he bends his route onto it at full speed. A throw past that: he breaks the route off and goes and gets it (see track).
-    tx=clamp(tx,0,120);ty=clamp(ty,0,W);let gx = tx, gy = ty, off = null; if (tgt) { const [wx, wy] = this.where(tgt, T1), miss = Math.hypot(tx - wx, ty - wy), far = A.adj * T1 * (.75 + .5 * this.touch(tgt)) * (short ? 1.6 : 1); off = [tx - wx, ty - wy, miss > far]; }
+    tx=clamp(tx,0,120);ty=clamp(ty,0,W);let gx = tx, gy = ty, off = null; if (tgt) { const [wx, wy] = this.where(tgt, T1), miss = Math.hypot(tx - wx, ty - wy), far = A.adj * T1 * (.75 + .5 * this.touch(tgt)) * (short ? 1.6 : 1) + (tx > wx - .5 && this.free(tx, ty, .35 * T1) > this.room(tgt) - 1.2 ? this.glide(tgt, d) : 0); off = [tx - wx, ty - wy, miss > far]; }
     if (tgt) this.seen(tgt.p); this.ball = { x: q.x, y: q.y - .4, sx: q.x, sy: q.y, tx, ty, gx, gy, t: 0, T: T1, h: 1, d, bullet, tgt, short, peak: this.arc(d, bullet), ...this.plan(tgt, tx, ty, gx, gy, T1, off) }; this.res.press = press; q.thr = .35; q.face = 1; this.ui.thrown(); this.st = 'air'; this.aim = null; this.carrier = null; SND.play(bullet ? 'bullet' : 'throw');
   },
+  // Nearest defender to a spot, less the ground he covers in t seconds.
+  free(x, y, t = 0) { let q = 99; for (const d of this.def) if (!d.eng && !(d.stun > 0)) q = Math.min(q, Math.hypot(d.x - x, d.y - y) - d.spd * t); return q; },
+  // With nobody on him he runs through a ball thrown a bit ahead instead of leaving his feet. Extra yards he can do that for, 0.6 to 3.1 by his hands.
+  // How much space he needs for that: 2.4 yards with poor hands, 1.4 with the best.
+  room(e) { return 2.4 - clamp((this.O.e(e.p, 'hnd') - 4) / 5, 0, 1); },
+  // It fades out on long throws, which stay hard to run under.
+  glide(e, d) { return (.6 + 2.5 * clamp((this.O.e(e.p, 'hnd') - 4) / 5, 0, 1)) * clamp((30 - d) / 8, 0, 1); },
   // How the target gets to the ball. slide: a copy of him keeps running the clean route and he drifts from it onto the landing spot, so the
   // route keeps its shape and he arrives with the ball at full speed. Otherwise he needs a moment to read it, then turns and runs to the ball.
   plan(e, tx, ty, gx, gy, T, off) {
@@ -433,10 +440,10 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   },
   track(e, dt) {
     const b = this.ball, t = b.t + dt, k = Math.min(1, t / b.T);
-    if (b.slide) { const p = b.slide, r = .22, s = k < r ? k * k / (2 * r * (1 - r)) : k > 1 - r ? 1 - (1 - k) ** 2 / (2 * r * (1 - r)) : (k - r / 2) / (1 - r); this.rail(p, dt); const vx = (p.x + b.ox * s - e.x) / dt, vy = (p.y + b.oy * s - e.y) / dt, v = Math.hypot(vx, vy), q = Math.min(1, e.spd * 1.3 / (v || 1)); e.vx = vx * q; e.vy = vy * q; e.ri = p.ri; e.rs = p.rs; e.dir = p.dir; return; }
+    if (b.slide) { const p = b.slide, r = .22, s = k < r ? k * k / (2 * r * (1 - r)) : k > 1 - r ? 1 - (1 - k) ** 2 / (2 * r * (1 - r)) : (k - r / 2) / (1 - r); this.rail(p, dt); const vx = (p.x + b.ox * s - e.x) / dt, vy = (p.y + b.oy * s - e.y) / dt, v = Math.hypot(vx, vy), q = Math.min(1, e.spd * (1.3 + (this.free(b.tx, b.ty) > this.room(e) ? .09 * this.glide(e, b.d) : 0)) / (v || 1)); e.vx = vx * q; e.vy = vy * q; e.ri = p.ri; e.rs = p.rs; e.dir = p.dir; return; }
     if (t < b.read) return this.rail(e, dt, 1);
     // Beaten to the spot by a step or two, he leaves his feet for it. A diving catch ends the play where he lands.
-    const left = b.T - t, gap = Math.hypot(b.tx - e.x, b.ty - e.y); if (!b.lay && left < LAY.t && gap > e.spd * left + .95 && gap < e.spd * LAY.v * left + 1.3) { b.lay = 1; e.dive = left + .12; }
+    const left = b.T - t, gap = Math.hypot(b.tx - e.x, b.ty - e.y), easy = this.free(b.tx, b.ty) > this.room(e) ? this.glide(e, b.d) * .32 : 0; if (!b.lay && left < LAY.t && gap > e.spd * (easy ? 1.1 : 1) * left + .95 + easy && gap < e.spd * LAY.v * left + 1.3) { b.lay = 1; e.dive = left + .12; }
     if (b.lay) { e.vx = (b.tx - e.x) / gap * Math.min(e.spd * LAY.v, gap / Math.max(left, dt)); e.vy = (b.ty - e.y) / gap * Math.min(e.spd * LAY.v, gap / Math.max(left, dt)); return; }
     let x = b.tx, y = b.ty; for (let j = Math.max(k, .6); j < 1; j += .04) { const bx = b.sx + (b.tx - b.sx) * j, by = b.sy + (b.ty - b.sy) * j; if (this.lift(j) < 2.3 && Math.hypot(bx - e.x, by - e.y) <= e.spd * Math.max(0, j * b.T - b.t) + .3) { x = bx; y = by; break; } } // the first spot on the ball's way down that he can reach
     this.go(e, x, clamp(y, .4, W - .4), dt, e.spd * 1.05, (b.short ? 28 : 23) + e.ag * 1.5); // on a short throw he plants and comes back at once
@@ -465,14 +472,14 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const height=t?.p.ht||73,ag=t?.ag||5,valid=!!t&&!(t.stun>0)&&t.x<120&&t.y>=0&&t.y<=W;
     // Catch radius reflects reach, body control, and catch style. A ball beyond it
     // cannot be recorded as a drop merely because a target was identified.
-    const physical=t?Math.hypot(t.x-b.tx,t.y-b.ty):99,reach=clamp(1.32+(height-73)*.039+(ag-5)*.032+(b.up?.28:0)+(b.lay?.42:0),1.03,2.1);
+    const physical=t?Math.hypot(t.x-b.tx,t.y-b.ty):99,reach=clamp(1.32+(height-73)*.039+(ag-5)*.032+(b.up?.28:0)+(b.lay?.42:0)+(t&&!b.lay&&dd>this.room(t)?.32*this.glide(t,b.d):0),1.03,2.35);
     const contested=dd<(b.up?2.55:2.12),ballReach=valid&&physical<=reach;
     const miss=()=>!t?'No receiver in range':t.stun>0?'Unable to get free':b.tx-t.x>reach*.65?'Overthrown':t.x-b.tx>reach*.65?'Behind receiver':'Out of reach';
     if(!ballReach){
       if(dd<1.4&&chance(clamp(.12+(hn-5)*.025+(dd<.5?.06:0),.025,.31)))return this.pick(nd);
       return this.incomplete(miss());
     }
-    const stretch=clamp((physical-.42)/Math.max(.5,reach-.42),0,1),hard=b.lay||b.up||stretch>.52;
+    const stretch=clamp((physical-.42)/Math.max(.5,reach-.42),0,1),hard=b.lay||b.up||stretch>.52+(dd>this.room(t)?.12*this.glide(t,b.d):0);
     // Separate getting hands to the ball from actually securing it. Reaching on
     // the run or going up in traffic is a harder catch, not necessarily a drop.
     const stride=clamp(Math.hypot(t.vx,t.vy)/Math.max(1,t.spd),0,1),deep=clamp((b.d-18)/25,0,1),rte=this.O.e(t.p,"rte")||5;
@@ -485,6 +492,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     // Down the field a defender who got to the spot is playing the ball too, and a second man makes it a jump ball in a crowd.
     const jump=contested?clamp((b.d-20)/12,0,1)*(.16*clamp(contest/1.2,0,1)+(ds[1]&&ds[1][1]<2.2?.12:0)+.24*this.deepHab()):0;
     const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-stretch*.04-deep*stretch*.035-deny-jump+(gameArcade()?.02:0),.18,.995);
+    b.off=stretch;
     if(chance(hands)){
       if(contested)this.wonAt=this.pt;
       const toe=!b.lay&&Math.min(t.y,W-t.y)<(L.college?1.4:1.2)&&(t.y<MID?-t.vy:t.vy)>.3; // he gets his feet down and his momentum takes him out
@@ -496,7 +504,8 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     if(hard)return this.incomplete('Could not secure catch');
     this.res.drop=1;return this.incomplete('Dropped');
   },
-  caught(t) { this.st = 'live'; this.carrier = t; this.res.k = 'pass'; this.res.tgt = t.p; this.catchX = t.x; this.gotAt = this.pt; this.path = 0; this.hole = null; this.rac = this.O.c.os === 'Track Meet' && t !== this.te ? clamp(this.O.need + .35, 0, 1) : 0; if (this.rac) this.burst = .8 * this.rac; { const v = Math.hypot(t.vx, t.vy), a = v > .5 ? Math.atan2(t.vy, t.vx) : 0, s = clamp(v, t.spd * (.6 + .35 * this.touch(t)), t.spd); const hit = !this.ball?.short && this.res.air >= 15 && this.def.some(d => !d.eng && !(d.stun > 0) && this.dist(d, t) < 1.7) ? .55 : 1; t.vx = Math.cos(a) * s * hit; t.vy = Math.sin(a) * s * hit; this.traffic = hit < 1; let n = null, q = 6; for (const d of this.def) if (!d.eng && !(d.stun > 0) && this.dist(d, t) < q) { q = this.dist(d, t); n = d; } const side = t.y < 3 ? 1 : t.y > W - 3 ? -1 : n ? n.y > t.y ? -1 : 1 : Math.sign(a) || 1; this.turnA = Math.abs(a) < 2.2 ? a : side > 0 ? a > 0 ? a : a + Math.PI * 2 : a < 0 ? a : a - Math.PI * 2; } t.lane = 0; t.eng = null; SND.play(this.ball?.up ? 'leap' : 'catch', t.x - this.los); buzz(12); for (const d of this.def) { d.delay = Math.max(0, (.15 + (this.ball?.short ? .12 * this.D.soft : 0) + rnd(0, .14)) * this.D.react * (this.D.close ?? .6) - (this.dist(d, t) < 2.5 ? .1 : 0)); d.tried = this.pt - (this.dist(d, t) < 1.8 ? .34 * (this.D.shut || 0) : 0); if (this.traffic && this.dist(d, t) < 2.2) { d.delay = 0; d.tried = this.pt - .3; } } // a deep ball caught in traffic: he has to go up for it, and the men there are on him at once
+  caught(t) { this.st = 'live'; this.carrier = t; this.res.k = 'pass'; this.res.tgt = t.p; this.catchX = t.x; this.gotAt = this.pt; this.path = 0; this.hole = null; this.rac = this.O.c.os === 'Track Meet' && t !== this.te ? clamp(this.O.need + .35, 0, 1) : 0; if (this.rac) this.burst = .8 * this.rac; { const v = Math.hypot(t.vx, t.vy), a = v > .5 ? Math.atan2(t.vy, t.vx) : 0, s = clamp(v, t.spd * (.6 + .35 * this.touch(t)), t.spd); // Reaching for one costs a man with poor hands his stride. Good hands put it away without looking, and he is upfield before they react (this.sure).
+    const hit = !this.ball?.short && this.res.air >= 15 && this.def.some(d => !d.eng && !(d.stun > 0) && this.dist(d, t) < 1.7) ? .55 : 1 - .4 * (this.ball?.off || 0) * (1 - clamp((this.O.e(t.p, 'hnd') - 3) / 6, 0, 1)); t.vx = Math.cos(a) * s * hit; t.vy = Math.sin(a) * s * hit; this.traffic = hit === .55; this.sure = this.res.air >= 15 || this.free(t.x, t.y) < 1.7 ? 0 : clamp((this.O.e(t.p, 'hnd') - 6.5) / 2.5, -1, 1); this.gather = this.pt + .22 * Math.max(0, this.sure); let n = null, q = 6; for (const d of this.def) if (!d.eng && !(d.stun > 0) && this.dist(d, t) < q) { q = this.dist(d, t); n = d; } const side = t.y < 3 ? 1 : t.y > W - 3 ? -1 : n ? n.y > t.y ? -1 : 1 : Math.sign(a) || 1; this.turnA = Math.abs(a) < 2.2 ? a : side > 0 ? a > 0 ? a : a + Math.PI * 2 : a < 0 ? a : a - Math.PI * 2; } t.lane = 0; t.eng = null; SND.play(this.ball?.up ? 'leap' : 'catch', t.x - this.los); buzz(12); for (const d of this.def) { d.delay = Math.max(0, (.15 + (this.ball?.short ? .12 * this.D.soft : 0) + rnd(0, .14)) * this.D.react * (this.D.close ?? .6) - (this.dist(d, t) < 2.5 ? .1 : 0)); d.tried = this.pt - (this.dist(d, t) < 1.8 ? .34 * (this.D.shut || 0) : 0); if (this.traffic && this.dist(d, t) < 2.2) { d.delay = 0; d.tried = this.pt - .3; } } // a deep ball caught in traffic: he has to go up for it, and the men there are on him at once
     this.ui.carrying(); if (t.x >= 110) return this.dead('td'); this.playEarly(); },
   incomplete(m) { this.res.k = 'inc'; this.res.air??=this.ball.tx-this.los; this.res.miss=m;this.res.tgt = this.ball.tgt?.p; this.dead('inc', null, m); },
   // Picked off. Unless he is in the end zone he runs it back, and your offense has to bring him down.
@@ -538,7 +547,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     G.running = !(r.k === 'inc' || r.oob || r.td || r.k === 'int' || r.k === 'fum'); const out = applyPlay(G, o); if (out === 'downs') { say(G, 'Turnover on downs'); G.running = false; } if (out === 'safety') { say(G, 'Safety. Two points for the defense', 1); G.running = false; } if (G.newQ) { G.running = false; } G.log.at(-1).sc = [...G.sc]; if(this.ttTimeout&&G.running&&!G.over&&G.to[this.ui.mine]>0){G.to[this.ui.mine]--;G.running=false;SND.play('timeout');toast('Timeout. The clock stops.')} this.ttTimeout=false;this.reset();
   },
   reset0() { this.reset(1); }, // clears a play without moving the game on
-  reset(quiet) { this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
+  reset(quiet) { this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.gather = 0; this.sure = 0; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
   // ---- kicking: the first tap stops the power bar, the second stops the swinging arrow ----
   kick(kind) {
     const G = this.G, xp = kind === 'xp', d = xp ? (L.college?20:33) : fgDist(G), o = G.tm[G.poss], D = G.tm[1 - G.poss], k = o.lu.K[0], x = 120 - d, ks = this.kit[G.poss], kd = this.kit[1 - G.poss], v = this.wide();
