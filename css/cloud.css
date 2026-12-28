@@ -1,0 +1,22 @@
+/* Accounts and cloud saves */
+.cld-form{display:flex;flex-direction:column;gap:12px;max-width:460px}
+.cld-form label{display:flex;flex-direction:column;gap:5px;font-size:18px}
+.cld-form input,.dlg #cld-kill{font:500 19px/1.2 var(--body);width:100%;min-height:46px;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--deeper);color:var(--ink)}
+.cld-form input:focus-visible{outline:2px solid var(--flag);outline-offset:1px}
+.cld-form small{color:var(--dim);font-size:16px}
+.cld-form .v2btn{align-self:flex-start}
+.cld-err{color:#ffb3a1;margin:0;font-size:17px}
+:root:is([data-td-theme=light],[data-td-theme=paper]) .cld-err{color:#a02c1c}
+.cld-status{margin:8px 0}
+.cld-look{border-color:var(--flag)!important}
+.cld-side{display:flex;flex-direction:column;gap:2px;padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:6px}
+.cld-side span{font-size:18px}.cld-side small{color:var(--dim);font-size:16px}
+.v2save div.v2saveopen{display:flex;flex-direction:column;flex:1;min-width:0;text-align:left}
+.dlg label+.v2row,.dlg .cld-side+.v2row{margin-top:12px}
+.v2shell .cld-form p.cld-err{color:#ffb3a1!important}
+:root:is([data-td-theme=light],[data-td-theme=paper]) .v2shell .cld-form p.cld-err{color:#a02c1c!important}
+@media(max-width:560px){
+ .v2shell .v2foot:has(>.cld-chip)>.v2btn{flex:1 1 20%}
+ .v2shell .v2foot>.v2btn.cld-chip{flex:1 1 100%}
+ .v2saves .pol-save{flex-wrap:wrap}.v2saves .pol-save>.v2saveopen{flex:1 1 60%}.v2saves .pol-save>.v2btn{flex:1 1 40%}
+}
