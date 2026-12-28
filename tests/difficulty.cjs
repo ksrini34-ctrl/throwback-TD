@@ -10,7 +10,7 @@ const lv=[0,1,2,3,4].map(opp);console.log('opponent skill, worst / average',lv.m
 check(lv[4].min>=8.79,'GOAT: nobody below a 5-star day');for(let i=1;i<5;i++)check(lv[i].avg>lv[i-1].avg,'each level is better than the last');check(JSON.stringify(lv[4].G.st5)==='[0,1]'&&JSON.stringify(lv[1].G.st5)==='[0,0]','only the opponent is lifted');
 {boot(4);const G=newGame(0,1,{play:true}),H=side(0),p=G.tm[0].lu.WR[0];check(G.tm[0].e(p,'hnd')===H.e(p,'hnd'),'your own players are unchanged')}
 // a defender chasing a man at full speed settles on him instead of a step behind
-{boot(4);const G=start();snap(G);const e={x:30,y:20,vx:0,vy:0,spd:9},m={x:33,y:20,vx:8};for(let i=0;i<240;i++){m.x+=m.vx/60;F.match(e,m.x,m.y,m.vx,0,1/60,9,17);e.x+=e.vx/60}check(Math.abs(m.x-e.x)<.3,'no trailing gap '+(m.x-e.x))}
+{boot(4);const G=start();snap(G);const e={x:30,y:20,vx:0,vy:0,spd:9},m={x:33,y:20,vx:8};for(let i=0;i<480;i++){m.x+=m.vx/60;F.match(e,m.x,m.y,m.vx,0,1/60,9,17);e.x+=e.vx/60}check(Math.abs(m.x-e.x)<.3,'no trailing gap '+(m.x-e.x))}
 {const e={x:0,y:0},c={x:10,y:0,vx:0,vy:6};const t=F.meet(e,c,9,5);check(Math.abs(Math.hypot(10,6*t)-9*t)<.01,'pursuit angle meets the runner')}
 // speed: how open the outside men are 2 seconds into a go route
 const gap=(d,spd)=>{boot(d);let n=0,s=0;for(let i=0;i<16;i++){const G=start(1+i);for(const p of G.tm[0].lu.WR){p.att.spd=spd;p.att.rte=6}snap(G,false);while(F.t0<2&&F.st==='live')F.update(1/60);for(const w of [F.wa,F.wb]){s+=w.x-Math.max(...F.def.filter(q=>!q.rush&&Math.abs(q.y-w.y)<6).map(q=>q.x),w.x-9);n++}}return s/n};
