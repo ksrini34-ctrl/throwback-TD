@@ -22,7 +22,7 @@ const Game = {
   // why: nothing when the player opens a save, 'back' after the page reloaded by itself, or the text of an error it is recovering from.
   resume(why) {
     const v = JSON.parse(JSON.stringify(L.live)), g = v.star ? { h: 32, a: 33, star: 1 } : myGame();
-    try { if (!g || g.h !== v.h || g.a !== v.a) throw 0; if (v.star) buildStars(); const { star, ab, ...G } = v; G.tm = v.tm.map((s, i) => { const n = side(i ? v.a : v.h, v.ex[i]); Object.assign(n.tr, s.tr); n.adv = s.adv; return n; }); this.start(g, G); }
+    try { if (!g || g.h !== v.h || g.a !== v.a) throw 0; if (v.star) buildStars(); const { star, ab, ...G } = v; G.tm = v.tm.map((s, i) => { const n = side(i ? v.a : v.h, v.ex[i], v.st5?.[i] ?? (v.ex[i] ? DIFF[L.diff].star : 0)); Object.assign(n.tr, s.tr); n.adv = s.adv; return n; }); this.start(g, G); }
     catch (e) { L.live = null; F.stop(); $('#game').hidden = true; document.body.style.overflow = ''; save(); render(); return toast('That game could not be picked up again. You can play it from the start.'); }
     const G = this.G; this.show(clamp(10 + (G.poss === this.mine ? G.yl : 100 - G.yl), 20, 110)); modal(`<h2>${why ? why === 'back' ? 'Right where you were' : 'That play broke, so it starts over' : 'Welcome back'}</h2><p>${why === 'back' ? 'The page reloaded. Only this play starts over. ' : why ? 'Your save is fine. ' : ''}${esc(liveLine(v))}. ${G.poss === this.mine ? 'You have the ball' : 'They have the ball'}.</p>${why && why !== 'back' ? `<p><small>What broke: ${esc(why)}</small></p>` : ''}<div class="row end">${btn('simrest', 'Sim the rest')}${btn('close', 'Keep playing', 'go')}</div>`); UI.onClose = () => this.next();
   },

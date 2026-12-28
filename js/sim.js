@@ -50,12 +50,15 @@ function pickBack(sd, dn, tg, yl) {
   const worn = r.fresh ? clamp(((sd.tr[r.main.id] || 0) - (sd.tr[r.other.id] || 0) - .35) * .6, 0, .3) : 0; // a tired main back takes a breather if you allow it
   return chance(r.split / 100 - worn) ? r.main : r.other;
 }
-function side(tid, extra = 0) {
+// What a 5-star player at his spot brings on a good day. Opponents are pulled toward it by DIFF.star in games you play; ratings on their cards do not change.
+const STAR_DAY = 8.8, starBody = (p, a) => physMid(p, a) + (physLimit(p, a) - physMid(p, a)) * .7;
+function side(tid, extra = 0, star = 0) {
   const lu = allStarTeam(tid) ? lineup(tid) : seated(tid, lineup(tid)), c = T(tid).coach, o = O_SCHEME[c.os], d = D_SCHEME[c.ds], need = allStarTeam(tid) ? 0 : schemeNeed(c.os, lu), edge = lineupEdge(tid, lu);
   const staff = {}; for (const pos of POS) staff[pos] = staffBoost(T(tid), pos);
   const lift = {}, bench = allStarTeam(tid) ? 0 : nextUp(c); if (!allStarTeam(tid)) for (const pos of POS) lu[pos].forEach((p, i) => { if (!p.rand) lift[p.id] = staffLift(T(tid), p, i) + (PLAYBOOK[c.os].key.includes(pos) ? need * NEED_LIFT : 0); });
   const tr = {}; // how tired each player is in this game: 0 is fresh, about 1 is worn out
-  const e = (p, a) => {
+  const e = (p, a) => { const v = own(p, a); if (!star) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
+  const own = (p, a) => {
     // College rating numbers are relative to the college pool. Only match ability takes a tier down.
     const debt=p.nflScaleDebt?.[a]||0, fade=clamp((2.5-(p.att[a]??1))/1.5,0,1), collegeSkill=L?.college ? .85 : ABS_ATTR[a]?0:debt*fade, collegePhysical=L?.college ? 1.15 : ABS_ATTR[a]?debt*fade:0;
     // Untrained, out-of-position skills should not be mistaken for strong attributes.
@@ -101,9 +104,9 @@ const teamRate = tid => (offRate(tid) + defRate(tid)) / 2;
 const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? SIM_LV[L.diff] : CAR_SIM[opt('car')];
 const SIM_LV = [1.4, .3, -.45, -1, -1.65], SIM_REST = [3.9, 2.9, 1.9, 1.1, .8];
 function newGame(h, a, o = {}) {
-  const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? DIFF[L.diff].opp : 0;
-  const G = { h, a, tm: [side(h, h === my ? 0 : ex), side(a, a === my ? 0 : ex)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
-  G.lv = mine && !o.play && !allStarTeam(h) && !L.auto ? 1 : 0; G.ex = [h === my ? 0 : ex, a === my ? 0 : ex]; G.my = mine ? h === my ? 0 : 1 : -1; G.t = G.Q; G.first = G.poss; G.tm[0].adv = allStarTeam(h) || (o.po && L.round === 3) || (!o.po && L.nflSchedule2026 && L.sched?.[L.week]?.some(g=>g.h===h&&g.a===a&&g.neutral)) ? 0 : .12; G.tm[1].adv = 0;
+  const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? DIFF[L.diff].opp : 0, star = ex ? DIFF[L.diff].star : 0;
+  const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
+  G.lv = mine && !o.play && !allStarTeam(h) && !L.auto ? 1 : 0; G.ex = [h === my ? 0 : ex, a === my ? 0 : ex]; G.st5 = [h === my ? 0 : star, a === my ? 0 : star]; G.my = mine ? h === my ? 0 : 1 : -1; G.t = G.Q; G.first = G.poss; G.tm[0].adv = allStarTeam(h) || (o.po && L.round === 3) || (!o.po && L.nflSchedule2026 && L.sched?.[L.week]?.some(g=>g.h===h&&g.a===a&&g.neutral)) ? 0 : .12; G.tm[1].adv = 0;
   return G;
 }
 // How well he wins a ball with a defender on him. Backs have no rating of their own for it, so their hands stand in.

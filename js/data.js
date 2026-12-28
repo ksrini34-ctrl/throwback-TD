@@ -75,14 +75,16 @@ const spotOf = p => p.pos === 'DB' ? p.spot || 'DB' : p.pos, spotName = p => p.s
 
 const D_SCHEME = { 'Pressure Front': { DL: .5, DB: -.2 }, 'Zone Shell': { DB: .5, LB: .1, DL: -.2 }, 'Blitz Happy': { LB: .5, DB: -.1 } };
 // Two separate difficulties share these rows. On the field: spd, react, opp, atk (extra for their offense only), run (how late they read a handoff), iq (how well they read routes, disguise blitzes and learn your jukes; 1 on Legend), hold, soft (text d). As a general manager:
+// star = how far every opponent is pulled up to a 5-star player having a good game, lead = how well defenders run to where the ball or the man will be
+// instead of where he is, shut = how firmly they finish: fewer free yards after a catch and fewer missed angles.
 // trade = how much a rival wants back, ask = what players ask you for, bid = how hard rivals chase free agents and keep
 // their own, eye = how often rivals misjudge a prospect, less is sharper (text g).
 const DIFF = [
-  { iq: 0, n: 'Rookie', d: 'Slower defenders, easy short throws, blitzes in plain sight.', g: 'Friendly trades, cheaper contracts and rivals who miss on draft picks.', spd: .94, react: 1.35, opp: .3, atk: 0, run: 1, hold: 1.2, soft: 1, ring: 2.8, pull: .75, adj: 4.4, read: .1, tight: 1, fight: 1.1, close: 0.9, trade: .94, ask: .95, bid: .75, eye: 1.8 },
-  { iq: .1, n: 'Pro', d: 'A fair fight. Start here. Defenses notice what you keep calling.', g: 'Fair trades and normal contract asks.', spd: .975, react: 1.07, opp: .45, atk: .85, run: 1.12, hold: 1.12, soft: .85, ring: 1.7, pull: .3, adj: 1.9, read: .2, tight: 2, fight: 1.12, close: 0.7, trade: 1.03, ask: 1, bid: 1, eye: 1 },
-  { iq: .65, n: 'All-Pro', d: 'Fast defenses that hide blitzes and start to read your routes.', g: 'Careful rivals, higher asks and more bids on free agents.', spd: 1.01, react: .87, opp: 1.3, atk: .7, run: 1, hold: .93, soft: .5, ring: 1.5, pull: .3, adj: 1.8, read: .21, tight: 1.62, fight: 1.35, close: 0.65, trade: 1.1, ask: 1.04, bid: 1.2, eye: .7 },
-  { iq: 1, n: 'Legend', d: 'They read your routes, fake blitzes and learn your jukes.', g: 'Rivals want a lot, bid hard and rarely miss in the draft.', spd: 1.035, react: .77, opp: 1.65, atk: .5, run: 1, hold: .87, soft: .05, ring: 1.4, pull: .25, adj: 1.65, read: .22, tight: 1.75, fight: 1.5, close: 0.55, trade: 1.18, ask: 1.08, bid: 1.4, eye: .4 },
-  { iq: 1.4, n: 'GOAT', d: 'They know your habits and close every window.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.035, react: .74, opp: 2.1, atk: .7, run: 1, hold: .83, soft: 0, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.25, ask: 1.12, bid: 1.6, eye: .25 },
+  { iq: 0, n: 'Rookie', d: 'Slower defenders, easy short throws, blitzes in plain sight.', g: 'Friendly trades, cheaper contracts and rivals who miss on draft picks.', spd: .94, react: 1.35, opp: .3, atk: 0, run: 1, hold: 1.2, soft: 1, star: 0, lead: .2, shut: 0, ring: 2.8, pull: .75, adj: 4.4, read: .1, tight: 1, fight: 1.1, close: 0.9, trade: .94, ask: .95, bid: .75, eye: 1.8 },
+  { iq: .1, n: 'Pro', d: 'A fair fight. Start here. Defenses notice what you keep calling.', g: 'Fair trades and normal contract asks.', spd: .975, react: 1.07, opp: .45, atk: .85, run: 1.12, hold: 1.12, soft: .85, star: 0, lead: .55, shut: .25, ring: 1.7, pull: .3, adj: 1.9, read: .2, tight: 2, fight: 1.12, close: 0.7, trade: 1.03, ask: 1, bid: 1, eye: 1 },
+  { iq: .65, n: 'All-Pro', d: 'Fast defenses that hide blitzes and start to read your routes.', g: 'Careful rivals, higher asks and more bids on free agents.', spd: 1.01, react: .87, opp: 1.3, atk: .55, run: 1, hold: .93, soft: .5, star: .45, lead: .85, shut: .45, ring: 1.5, pull: .3, adj: 1.8, read: .21, tight: 1.62, fight: 1.35, close: 0.65, trade: 1.1, ask: 1.04, bid: 1.2, eye: .7 },
+  { iq: 1, n: 'Legend', d: 'Loaded opponents who read your routes, fake blitzes and learn your jukes.', g: 'Rivals want a lot, bid hard and rarely miss in the draft.', spd: 1.02, react: .77, opp: 1.6, atk: .5, run: 1, hold: .87, soft: .05, star: .65, lead: .95, shut: .6, ring: 1.4, pull: .25, adj: 1.65, read: .22, tight: 1.75, fight: 1.5, close: 0.55, trade: 1.18, ask: 1.08, bid: 1.4, eye: .4 },
+  { iq: 1.4, n: 'GOAT', d: 'Everybody you face plays like a 5-star on a good day.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.015, react: .74, opp: 1.8, atk: .35, run: 1, hold: .83, soft: 0, star: 1, lead: 1, shut: .72, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.25, ask: 1.12, bid: 1.6, eye: .25 },
 ];
 // Challenge starts, always in Week 1. They set your roster themselves; the difficulty settings still count.
 const CHALS = [
@@ -125,6 +127,9 @@ const positionLevel = (p,k,v=p.att[k]) => ABS_ATTR[k] ? clamp(6.6+(clamp(v??phys
 const feel = v => clamp(v,1,10); // universal physical scale
 const agi01 = v => clamp((v-1)/9,0,1);
 const fieldSpeed = v => 4.45 + clamp(v,1,10)*.475;
+// A receiver's speed in the passing game. Up to 7 it counts in full. Past that, only part of it turns into separation, and good routes turn more of it:
+// a burner who can't run routes is easier to stay on top of than his 40 time says.
+const routeSpeed = (spd, rte) => fieldSpeed(spd > 7 ? 7 + (spd - 7) * clamp(.2 + rte * .045, .35, .62) : spd);
 const FORTY_SCALE = [5.42,5.20,5.04,4.91,4.78,4.66,4.55,4.44,4.33,4.22];
 function fortyFromSpeed(v) { const x=clamp(v,1,10)-1,i=Math.floor(x);return FORTY_SCALE[i]+(FORTY_SCALE[Math.min(9,i+1)]-FORTY_SCALE[i])*(x-i); }
 function speedFromForty(t) { t=+t;if(!Number.isFinite(t)||t<=0)return null;for(let i=0;i<9;i++)if(t>=FORTY_SCALE[i+1])return clamp(i+1+(FORTY_SCALE[i]-t)/(FORTY_SCALE[i]-FORTY_SCALE[i+1]),1,10);return 10; }
