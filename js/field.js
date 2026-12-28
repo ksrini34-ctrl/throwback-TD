@@ -259,7 +259,7 @@ const F = {
         d.y += dir; o.y += dir; d.ttFight=(d.ttFight||0)+dt; o.ttFight=d.ttFight; o.x += ((d.x - .85) - o.x) * .07; o.y += (d.y - o.y) * .07; d.vx = d.vy = o.vx = o.vy = 0;
         const passed = running && this.carrier.x > d.x + 1.2; if (d.et <= 0 || d.stun > 0 || passed || this.dist(d, o) > 2.2) { d.eng = null; o.eng = null; d.free = this.pt; o.stun = passed ? 0 : .75; d.imm = .7; if (!running && this.passing && !this.presser) { this.presser = d; this.beat = o; } d.blk = null; } continue; }
       if (d.imm > 0) { d.imm -= dt; continue; } if (d.stun > 0) continue;
-      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6); if (run) d.et = this.runBlock(o, d, d.et); break; } }
+      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6); if (run) d.et = this.runBlock(o, d, d.et); break; } }
     }
   },
   // True when two others are already closer to the runner, so this man should close off a side.
@@ -318,7 +318,7 @@ const F = {
       if (this.path && e === this.rb && (e.ri || 0) < e.route.length) { this.rail(e, dt, 1); if (e.x > this.los + 3) this.hole = null; } // a handoff follows the blue line exactly
       else if (this.turnA) { // after a catch he carries his speed around the corner and turns it upfield, quicker feet turning tighter
         const A = this.turnA, room = A > 0 ? W - e.y : e.y, w = (6.5 + e.ag * .6) * (Math.sin(A) * A > 0 && room < 1.3 ? 2.5 : 1) * dt, v = Math.hypot(e.vx, e.vy), s = v + clamp(sp * (1 - .4 * Math.abs(Math.sin(A / 2))) - v, -26 * dt, 26 * dt), n = Math.abs(A) <= w ? 0 : A - Math.sign(A) * w; this.turnA = n; e.vx = Math.cos(n) * s; e.vy = Math.sin(n) * s;
-      } else { this.path = 0; this.hole = null; e.vx += clamp(sp - e.vx, -30 * dt, 30 * dt); e.vy += clamp(-e.vy, -60 * dt, 60 * dt); } // then he runs straight at the end zone
+      } else { this.path = 0; this.hole = null; e.vx += clamp(sp - e.vx, -30 * dt, 30 * dt); const vy = e === this.qb && this.slot != null && e.x < this.los + .5 ? clamp((this.slot - e.y) * 4, -5.5, 5.5) : 0; e.vy += clamp(vy - e.vy, -60 * dt, 60 * dt); } // then he runs straight at the end zone
     }
     if (e.x >= 110) return this.dead('td'); if (e.y < .1 || e.y > W - .1) return this.dead('oob');
   },
@@ -340,7 +340,7 @@ const F = {
     if(this.lastMove==='j' && this.pt-(this.lastJ??-9)<(this.jukeDur||JUKE_T)+this.jukeRecovery(d)) return;
     if ((d < 0 ? this.carrier.y : W - this.carrier.y) < 1.1 && this.hurry()) return this.dead('oob'); // late in a half a juke into the sideline steps out and stops the clock
     const c=this.carrier, ag=agi01(c.ag), arc=gameArcade(), again=this.pt-(this.lastJ??-9)<.85 ? (this.chain=(this.chain||0)+1) : (this.chain=0);
-    this.lastJ=this.pt;this.lastMove='j';this.lastJDir=d;this.nextJ=0;this.path=0;this.turnA=0;this.hole=null;
+    this.lastJ=this.pt;this.lastMove='j';this.lastJDir=d;this.nextJ=0;this.path=0;this.slot=null;this.turnA=0;this.hole=null;
     this.jukeDur=(arc?.17:.21)+(1-ag)*(arc?.055:.075);this.jukeT=this.jukeDur;this.jukeDir=d;this.moves++;this.ghosts=[];
     const canFake=this.pt-(this.lastFake??-9)>=(arc?.52:.68);this.cutSlip=canFake;
     if(canFake)this.lastFake=this.pt;
@@ -372,7 +372,10 @@ const F = {
   swipe(d) { if (this.canMove() && this.G.tut) Tut.did[d === 'h' || d === 'f' ? d : 'j'] = 1; if (this.canMove()) d === 'h' ? this.hesi() : d === 'f' ? this.dive() : this.juke(d); else if (d === 'f') return; else if (this.st === 'air' || (this.st === 'live' && !this.passing && !this.handed)) { this.early = d; this.earlyAt = this.pt; } },
   playEarly() { const d = this.early; this.early = 0; if (d && this.pt - this.earlyAt < .8) d === 'h' ? this.hesi() : this.juke(d); },
   canMove() { return !this.dv && this.st === 'live' && this.carrier && !this.carrier.sd && (this.carrier !== this.qb || this.scram); },
-  scramble() { if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) * this.D.react; this.ui.carrying(); } },
+  // The widest opening near the quarterback when he takes off. He drifts to it until he crosses the line or you juke.
+  escape() { let best = this.qb.y, top = -9; for (let y = this.qb.y - 9; y <= this.qb.y + 9; y += .75) { if (y < 2 || y > W - 2) continue; let gap = 3.5; for (const d of this.def) if (d.x < this.los + 6 && !(d.stun > 0)) gap = Math.min(gap, Math.abs(d.y - y) * (d.x < this.qb.x ? 2 : 1)); const v = gap - Math.abs(y - this.qb.y) * .16; if (v > top) { top = v; best = y; } } return best; },
+  // A man in man coverage has his back to the quarterback, so he sees a scramble late.
+  scramble() { if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.slot = this.escape(); this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : (rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) + (e.man ? .4 : .12)) * this.D.react; this.ui.carrying(); } },
   contact(dt, running) {
     const c = this.carrier; for (const d of this.def) {
       if (d.eng || d.stun > 0) continue; const r = this.dist(d, c); if (r > 1.02) continue;
@@ -470,9 +473,9 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-stretch*.04-deep*stretch*.035-deny+(gameArcade()?.02:0),.18,.995);
     if(chance(hands)){
       if(contested)this.wonAt=this.pt;
-      const toe=Math.min(t.y,W-t.y)<(L.college?.9:.7)&&Math.abs(t.vy)>1.2&&(t.y<MID?t.vy<0:t.vy>0);
+      const toe=!b.lay&&Math.min(t.y,W-t.y)<(L.college?1.4:1.2)&&(t.y<MID?-t.vy:t.vy)>.3; // he gets his feet down and his momentum takes him out
       if(toe){this.res.catchStyle='toe-tap';this.caught(t);if(this.st==='live')this.dead('oob');return}
-      if(!b.lay){this.res.catchStyle=b.up?'high point':contested?'contested':b.d>24&&t.vx>3?'over the shoulder':hard?'extended':'clean';return this.caught(t)}
+      if(!b.lay){this.res.catchStyle=b.up&&b.d>14&&contested?'high point':contested?'contested':b.d>24&&t.vx>3?'over the shoulder':hard?'extended':'clean';return this.caught(t)}
       this.res.catchStyle='diving';this.early=0;this.layAt=this.pt;this.wonAt=null;this.caught(t);if(this.st==='live'){this.dead('tackle',dd<1.6?nd:undefined);t.stun=9;}return;
     }
     if(contested){if(dd<1.6&&chance(clamp(.10+(hn-5)*.023+(dd<physical?.05:0),.02,.30)))return this.pick(nd);this.res.pbu=nd.p;return this.incomplete('Contested - broken up');}
@@ -520,7 +523,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     G.running = !(r.k === 'inc' || r.oob || r.td || r.k === 'int' || r.k === 'fum'); const out = applyPlay(G, o); if (out === 'downs') { say(G, 'Turnover on downs'); G.running = false; } if (out === 'safety') { say(G, 'Safety. Two points for the defense', 1); G.running = false; } if (G.newQ) { G.running = false; } G.log.at(-1).sc = [...G.sc]; if(this.ttTimeout&&G.running&&!G.over&&G.to[this.ui.mine]>0){G.to[this.ui.mine]--;G.running=false;SND.play('timeout');toast('Timeout. The clock stops.')} this.ttTimeout=false;this.reset();
   },
   reset0() { this.reset(1); }, // clears a play without moving the game on
-  reset(quiet) { this.dv = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
+  reset(quiet) { this.dv = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
   // ---- kicking: the first tap stops the power bar, the second stops the swinging arrow ----
   kick(kind) {
     const G = this.G, xp = kind === 'xp', d = xp ? (L.college?20:33) : fgDist(G), o = G.tm[G.poss], D = G.tm[1 - G.poss], k = o.lu.K[0], x = 120 - d, ks = this.kit[G.poss], kd = this.kit[1 - G.poss], v = this.wide();

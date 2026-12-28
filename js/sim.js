@@ -220,7 +220,7 @@ function tackler(D, y,kind='run',exclude=null) {
 // What a computer offense does on fourth down: 'fg', 'go' or 'punt'. s: seconds left in a full-length game (9999 before the 4th quarter), pr: the
 // odds of the kick. Late and behind, the score decides. Otherwise it is the distance and where they are, and nobody punts from inside the 38.
 function fourthCall(G, pr, lead, s, last) {
-  const y = G.yl, tg = G.tg; if(G.q===4&&lead<=-4&&s<110&&y>20&&!last)return 'go'; if (last) return lead >= -3 && pr > .4 ? 'fg' : 'go';
+  const y = G.yl, tg = G.tg; if(G.q===4&&lead<=-4&&s<110&&(y>20||s<60)&&!last)return 'go'; if (last) return lead >= -3 && pr > .4 ? 'fg' : 'go';
   if (G.q >= 4 && lead < 0) {
     if (lead >= -3) { if (s < 150) return pr > .4 ? 'fg' : 'go'; if (s < 300 && pr <= .55 && y > 45 && tg <= 4) return 'go'; }
     else if (lead >= -8) { if (s < 170 || (s < 270 && (tg <= 4 || y > 60))) return 'go'; } // a field goal is not enough any more

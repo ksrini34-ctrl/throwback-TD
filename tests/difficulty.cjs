@@ -20,3 +20,15 @@ check(routeSpeed(10,9)>routeSpeed(10,4)&&routeSpeed(10,6)-routeSpeed(8,6)<(field
 {boot(4);const g=myGame();F.stop();F.reset0();Game.bound=true;Game.start(g);Game.keep();check(L.live.st5,'saved with the game');delete L.live.st5;Game.G=null;Game.resume();const o=g.h===me()?1:0,G=Game.G;check(G&&G.tm[o].e(G.tm[o].lu.DB[0],'cov')>=8.79&&G.tm[1-o].e(G.tm[1-o].lu.DB[0],'cov')===side(me()).e(G.tm[1-o].lu.DB[0],'cov'),'older game in progress resumes');F.stop()}
 console.log('PASS difficulty, anticipation and receiver speed');
 `);
+// Gameplay review checks: scrambles, sideline catches, late fourth downs, arcade on the hard levels.
+require('./load.cjs')(`{
+let seed=777;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+const boot=(d,style='realistic')=>{createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style,kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
+let G;const line=(i,play)=>{if(i%15===0){F.stop();F.reset0();G=newGame(0,1+i/15%30,{Q:120,spp:11,play:true});G.my=0;G.first=0;Game.bound=true;Game.start({h:0,a:1+i/15%30},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});Game.mine=F.mine=0;F.reset0();F.setup(play||F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
+const out=()=>{for(let k=0;k<2000&&['live','air'].includes(F.st);k++)F.update(1/60);const r={...F.res};F.st='idle';return r};
+boot(1);let sc=[];for(let i=0;i<60;i++){line(i);F.snap();while(F.st==='live'&&F.t0<1.4)F.update(1/60);F.scramble();sc.push(out().y)}console.log('Pro scramble average',avg(sc).toFixed(1));check(avg(sc)>2&&avg(sc)<11,'a scramble is worth taking');
+let toe=0,oob=0;const p=PLAYS.find(p=>p.n==='speedouts');for(let i=0;i<120;i++){line(i,{...p,side:1,gun:true,r:{...p.r,R:BACKS.arrow},run:'inside'});F.snap();while(F.st==='live'&&F.t0<1)F.update(1/60);if(F.st!=='live')continue;const w=F.where(F.wb,1);F.throwIt(w[0],W-.4,false);const r=out();if(r.catchStyle==='toe-tap'){toe++;if(r.oob&&r.k==='pass')oob++}}console.log('toe-tap catches',toe);check(toe>0&&toe===oob,'sideline catches count and stop the clock');
+{const G=newGame(0,1);Object.assign(G,{q:4,t:35*G.spp/28,yl:15,dn:4,tg:6});check(fourthCall(G,.02,-14,35,false)==='go','no punt when trailing in the last minute')}
+const runs=(d,st)=>{boot(d,st);const a=[];for(let i=0;i<150;i++){line(i);F.snap(true);a.push(out().y)}return avg(a)};const r=[runs(1,'arcade'),runs(4,'arcade')];console.log('Arcade yards a carry, Pro and GOAT',r.map(x=>x.toFixed(1)));check(r[0]>r[1]+1.5,'Arcade still gets harder with the level');
+console.log('PASS scrambles, sideline catches, late fourth downs and Arcade difficulty');
+}`);
