@@ -45,7 +45,14 @@ function liftRookies() {
   const q = v2QB(), want = (ROOKIE_OVR[(L.career.round || 1) - 1] - 35) / 13; if (!L.career.collegeOrigin && q?.pk !== undefined && q.exp < 2 && !isTest(q) && !L.career.done && raw(q) < want - .05) { setSkill(q, want); q.pot = clamp(q.pot, raw(q), 5); v2Note('Extra work paid off. You are further along than people thought.'); }
 }
 const rookiesNow = () => { setRookies(Object.values(L.pl).filter(p => p.exp === 0 && !p.career && p.tid >= 0)); setRookies(prospects()); markStart(); };
-{ const plain = makeClass; makeClass = function () { plain(); if (L.mode === 'player') setRookies(prospects()); }; }
+// Those better rookies would lift the whole league by half a star in ten years, and your own rating would mean less every season.
+// Once a year the veterans of a league that has climbed past its usual level give a little back, never more than an overall point and a half each.
+const LEVEL = 3.08;
+function levelLeague() {
+  const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - LEVEL; if (up <= 0) return;
+  for (const p of a) if (p.exp > 0) { const cut = Math.min(.12, up * .6); setSkill(p, raw(p) - cut); p.pot = clamp(p.pot - cut, raw(p), 5); }
+}
+{ const plain = makeClass; makeClass = function () { plain(); if (L.mode === 'player') { if (L.phase === 'pre' && L.hist.length) levelLeague(); setRookies(prospects()); } }; }
 
 // ---- development: body, technique and football IQ ----
 const DEV_RATE = [{ up: 1.2, down: .7, iq: 1.2 }, { up: 1, down: 1, iq: 1 }, { up: .86, down: 1.2, iq: .9 }], devRate = () => DEV_RATE[opt('real')];

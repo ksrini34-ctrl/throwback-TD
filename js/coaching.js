@@ -166,9 +166,14 @@ const TALK = { // every answer: k 0 agree with the GM, 1 argue, 2 go over his he
 
 // ---- the market, from your side of the table ----
 const ROLE_LV = { qb: 1, rb: 1, wr: 1, oc: 2, hc: 3 }, INTERVIEWS = [4, 3, 2];
+// A season on the job teaches you something by itself, more when it went well. Plans, game plans and the offseason come on top.
+const YEAR_SK = { pos: { teach: .3, scheme: .22, lead: .16 }, oc: { scheme: .32, lead: .34, teach: .1 }, hc: { lead: .2, scheme: .16, teach: .1 } };
+function coachYearSkills(v) { const c = coachReady(), q = clamp((v.s - 35) / 35, .3, 1.5); for (const [k, n] of Object.entries(YEAR_SK[isPosCoach(c.role) ? 'pos' : c.role])) learn(k, n * q); }
+// Teams that promote look at the last three reviews: good years in a row open the next door.
+function trackRecord() { const c = cc(), a = c.history.slice(0, 3).filter(h => h.s !== undefined && ROLE_LV[h.role] >= ROLE_LV[c.role]); return a.length < 2 ? 0 : clamp((avg(a, h => h.s) - 58) * .8, 0, 16) * a.length / 3; }
 function myCase(k) { // what you bring to this job, on the same scale as the men you are up against
   const c = coachReady(), v = c.verdict, s = k === 'hc' ? c.sk.lead * .6 + c.sk.scheme * .4 : k === 'oc' ? c.sk.scheme * .7 + c.sk.teach * .3 : c.sk.teach, now = ROLE_LV[c.role], step = ROLE_LV[k] - now, yrs = c.history.length;
-  return s * 5 + c.grade * .55 + ((v?.s ?? 60) - 60) * .35 + Math.min(yrs, 12) * .5 - (step > 1 ? 34 : step > 0 ? 7 : 0) - (step > 0 ? Math.max(0, (k === 'hc' ? 6 : 3) - yrs) * (k === 'hc' ? 3.2 : 3) : 0) + (step < 0 ? 9 : 0) + (k === 'hc' && c.history.some(h => h.role === 'hc') ? 5 : 0) - (c.fired ? 9 : 0) + [5, 0, -3][opt('car')] + [2, 0, -2][opt('real')];
+  return s * 5 + c.grade * .55 + ((v?.s ?? 60) - 60) * .35 + Math.min(yrs, 12) * .5 - (step > 1 ? 34 : step > 0 ? 7 : 0) - (step > 0 ? Math.max(0, (k === 'hc' ? 6 : 3) - yrs) * (k === 'hc' ? 3.2 : 3) : 0) + (step < 0 ? 9 : 0) + (k === 'hc' && c.history.some(h => h.role === 'hc') ? 5 : 0) - (c.fired ? 9 : 0) + (step === 1 ? trackRecord() : 0) + [5, 0, -3][opt('car')] + [2, 0, -2][opt('real')];
 }
 function openMarket() {
   const c = coachReady(), v = seasonVerdict(), t = T(me()), car = opt('car'), first = c.history.filter(h => h.team === me() && h.role === c.role).length < 2, bar = [0, 44, 50][car] - (first ? 7 : 0) + (ownerType(me()) - 1) * (c.role === 'hc' ? 4 : 0), newBoss = c.role !== 'hc' && !t.coach; let gone = '';
@@ -211,7 +216,7 @@ function fireAide(k) { const t = T(me()), c = seatOf(t, k), x = cc(); if (x.role
 {
   const offers = v2CoachOffers; v2CoachOffers = function () { if (!L.vac || !L.cfree) return offers(); openMarket(); if (L.auto) autoJob(); };
   const accept = v2AcceptJob; v2AcceptJob = function (i) { if (!cc()?.mkt) return accept(i); takeJob(i); closeModal(); save(); render(); };
-  const year = v2CareerYear; v2CareerYear = function () { const c = coachReady(); if (!c) return year(); const v = seasonVerdict(), had = c.history.length; year(); if (c.history.length > had) Object.assign(c.history[0], { ev: v.n, s: v.s, w: T(me()).w, l: T(me()).l, po: (L.seeds || []).flat().includes(me()) ? 1 : 0, coy: c.role === 'hc' && L.aw?.x?.coach?.tid === me() ? 1 : 0 }); coachHall(); };
+  const year = v2CareerYear; v2CareerYear = function () { const c = coachReady(); if (!c) return year(); const v = seasonVerdict(), had = c.history.length; year(); if (c.history.length > had) Object.assign(c.history[0], { ev: v.n, s: v.s, w: T(me()).w, l: T(me()).l, po: (L.seeds || []).flat().includes(me()) ? 1 : 0, coy: c.role === 'hc' && L.aw?.x?.coach?.tid === me() ? 1 : 0 }), coachYearSkills(v); coachHall(); };
   const market = v2RunMarket; v2RunMarket = function () { const c = cc(); if (c?.staff) staffDone(); market(); };
 }
 { // a save made when an expired contract could leave you with no offer at all gets one now
