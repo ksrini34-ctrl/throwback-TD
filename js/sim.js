@@ -253,7 +253,7 @@ const throwSpread = (distance,acc,poi,pressure,wind=1) => {
 // Game-level scouting is by possession, not by the current play or aim.
 // Both simulation and the field engine use these calls. No changes to player ratings.
 function defMemory(G){const a=G.defHab||(G.defHab=[null,null]);return a[G.poss]||(a[G.poss]={r:0,s:0,d:0,n:0,qb:0})}
-function defNote(G,k,qb=false){if(G.tut)return;const h=defMemory(G);for(const q of ['r','s','d','qb'])h[q]=(h[q]||0)*.87;h[k]+=.13;if(qb)h.qb+=.13;h.n++}
+function defNote(G,k,qb=false,wide=false){if(G.tut)return;const h=defMemory(G);for(const q of ['r','s','d','qb','o'])h[q]=(h[q]||0)*.87;h[k]+=.13;if(qb)h.qb+=.13;if(wide)h.o+=.13;h.n++}
 function defTendencies(G){
  const h=G.defHab?.[G.poss]||(!G.defHab&&G.poss===G.my?G.hab:null),total=(h?.r||0)+(h?.s||0)+(h?.d||0)||1,strength=G.tut||!h||h.n<4?0:clamp(.45+(L.diff||0)*.15,0,1.05)*Math.min(1,h.n/7);
  return {run:(h?.r||0)/total,short:(h?.s||0)/total,deep:(h?.d||0)/total,qb:(h?.qb||0)/total,strength,box:clamp(((h?.r||0)/total-.45)*.95*strength,0,.35),tight:clamp(((h?.s||0)/total-.5)*3.5*strength,0,1.25)};
@@ -272,6 +272,7 @@ function defensiveCall(G,O,D,opts={}){
  if(goal){w.man+=25;w.c3+=15;w.blitz+=7;w.c4*=.16;w.c2*=.72;w['2man']+=7}
  if(prevent){w.c4+=68;w.c2+=45;w['2man']+=13;w.blitz*=.12;w.zblitz*=.2;w.man*=.2}
  if(h.strength){w.man+=Math.max(0,h.run-.45)*22*h.strength;w.c3+=Math.max(0,h.short-.45)*30*h.strength;w.zblitz+=Math.max(0,h.short-.55)*19*h.strength;w.c4+=Math.max(0,h.deep-.26)*53*h.strength;w.c2+=Math.max(0,h.deep-.3)*35*h.strength;w.blitz*=1-Math.min(.35,h.qb*.7*h.strength)}
+ const spam=G.tut?0:clamp((h.deep-.35)*2.2,0,1)*Math.min(1,(G.defHab?.[G.poss]?.n||0)/7);if(spam){w.c4+=60*spam;w.c2+=30*spam;w.man*=1-.6*spam;w.blitz*=1-.5*spam;w.zblitz*=1-.4*spam}
  w.man*=clamp(1+manSkill*.09,.73,1.27);w['2man']*=clamp(1+manSkill*.06,.8,1.2);w.zblitz*=clamp(1+rushEdge*.06,.8,1.2);
  const box=!opts.two&&!long&&!prevent&&yl<92&&chance(clamp(.08+(short?.44:0)+h.box+Math.max(0,runEdge)*.025,0,.77));
  if(box){w.man+=26;w.c3+=38;w.c2*=.16;w.c4*=.08;w['2man']*=.25}

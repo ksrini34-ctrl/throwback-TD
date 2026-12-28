@@ -32,3 +32,17 @@ let toe=0,oob=0;const p=PLAYS.find(p=>p.n==='speedouts');for(let i=0;i<120;i++){
 const runs=(d,st)=>{boot(d,st);const a=[];for(let i=0;i<150;i++){line(i);F.snap(true);a.push(out().y)}return avg(a)};const r=[runs(1,'arcade'),runs(4,'arcade')];console.log('Arcade yards a carry, Pro and GOAT',r.map(x=>x.toFixed(1)));check(r[0]>r[1]+1.5,'Arcade still gets harder with the level');
 console.log('PASS scrambles, sideline catches, late fourth downs and Arcade difficulty');
 }`);
+// Two habits that used to beat every level: bouncing each run outside with repeated cuts, and throwing deep on each play.
+require('./load.cjs')(`{
+let seed=31337;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+const boot=d=>{createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
+let G;const line=i=>{if(i%15===0){F.stop();F.reset0();const a=1+i/15%30;G=newGame(0,a,{Q:120,spp:11,play:true});G.my=0;G.first=0;Game.bound=true;Game.start({h:0,a},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});Game.mine=F.mine=0;F.reset0();F.setup(F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
+const live=()=>['live','air'].includes(F.st),end=()=>{const r={...F.res};F.note(r.k==='run'?'r':(r.air??0)>=15?'d':'s');F.st='idle';return r};
+const run=(d,bounce)=>{boot(d);const a=[];for(let i=0;i<150;i++){line(i);F.snap(true);let side=0;for(let k=0;k<2000&&live();k++){F.update(1/60);if(bounce&&k%5===0&&F.canMove()){const c=F.carrier;if(!side)side=c.y<MID?-1:1;if((side<0?c.y:W-c.y)>4)F.swipe(side)}}a.push(end().y)}return avg(a)};
+const deep=d=>{boot(d);let y=0,c=0,n=0;for(let i=0;i<150;i++){line(i);for(const e of [F.wa,F.wb])e.route=F.routePts(e,[[13,0]]);F.snap();for(let k=0;k<3000&&live();k++){F.update(1/60);if(F.st==='live'&&F.passing&&F.carrier===F.qb&&!F.scram&&F.t0>2){const gap=e=>Math.min(...F.def.filter(q=>!q.rush).map(q=>F.dist(q,e))),e=gap(F.wa)>gap(F.wb)?F.wa:F.wb;let T=1.5,w;for(let j=0;j<4;j++){w=F.where(e,T);T=F.airTime(Math.hypot(w[0]-F.qb.x,w[1]-F.qb.y))}F.throwIt(w[0],w[1],false)}}const r=end();n++;if(r.k==='pass'){c++;y+=r.y}}return [y/n,c/n]};
+const rows=[0,1,2,4].map(d=>[DIFF[d].n,run(d,true),...deep(d)]);console.log('every run bounced outside, every play thrown deep: yards a play, completions',rows.map(r=>r[0]+' '+r[1].toFixed(1)+' '+r[2].toFixed(1)+' '+Math.round(r[3]*100)+'%').join('   '));
+const cap={Rookie:[13,18],Pro:[9.5,10],'All-Pro':[6,9],GOAT:[5,9]};for(const [n,b,y] of rows){check(b<cap[n][0],n+': bouncing every run outside pays too much '+b);check(y<cap[n][1],n+': throwing deep every play pays too much '+y)}
+// the habits are remembered, and they fade once you mix it up
+{boot(1);line(0);for(let i=0;i<8;i++)F.note('d');check(F.deepHab()>.9,'deep habit noticed');for(let i=0;i<8;i++)F.note(i%2?'r':'s');check(F.deepHab()<.1,'deep habit forgotten')}
+console.log('PASS outside runs and deep throws are not automatic');
+}`);
