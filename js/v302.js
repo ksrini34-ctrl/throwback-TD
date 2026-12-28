@@ -92,10 +92,10 @@ ACT.polbatchmenu=()=>{if(!c302CanBatch()||POL.batch)return;const regular=L.phase
 let c302Stop=false;
 ACT.c302stop=()=>{c302Stop=true};
 function c302BatchClock(){return L.year+':'+L.phase+':'+L.week+':'+L.round+':'+(L.college?.stage||'')}
-function c302BatchProgress(n){UI.onClose=null;modal('<h2>Simulating calendar</h2><p>'+n+' weeks / rounds completed · '+esc(weekLabel())+'</p>'+polBtn('c302stop','Stop after this week'))}
+function c302BatchProgress(n){UI.onClose=null;modal('<h2>Simulating calendar</h2><p>'+plural(n,L.phase==='post'?'round':'week')+' completed · '+esc(weekLabel())+'</p>'+polBtn('c302stop','Stop after this week'))}
 ACT.polbatch=async k=>{
  if(!C302_BATCH_TARGETS.includes(k)||!c302CanBatch()||POL.batch||(k==='post'&&L.phase!=='reg'))return;
- const start=L,year=L.year,limit=Number(k)||32,all=k==='checkpoint';let n=0,handled=0,reason='Target reached';
+ const start=L,year=L.year,unit=L.phase==='post'?'round':'week',limit=Number(k)||32,all=k==='checkpoint';let n=0,handled=0,reason='Target reached';
  UI.onClose=null;closeModal();POL.batch=1;c302Stop=false;
  try{while(n<limit&&L===start&&L.year===year){
   if(L.phase==='off'||L.college?.stage==='complete'){reason='Season checkpoint';break}
@@ -118,7 +118,7 @@ ACT.polbatch=async k=>{
   c302BatchProgress(n);await new Promise(r=>setTimeout(r,0));
  }}catch(e){console.error(e);reason='Simulation interrupted; progress retained'}finally{
   POL.batch=0;c302Stop=false;UI.onClose=null;closeModal();
-  if(L===start){save();render();toast(n+' weeks / rounds simulated'+(handled?' · '+handled+' routine decisions handled':'')+' · '+reason);if(pendingMoment())scheduleMoment()}
+  if(L===start){save();render();toast(plural(n,unit)+' simulated'+(handled?' · '+plural(handled,'routine decision')+' handled':'')+' · '+reason);if(pendingMoment())scheduleMoment()}
  }
  return n;
 };
