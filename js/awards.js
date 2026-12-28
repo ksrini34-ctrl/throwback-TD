@@ -1,6 +1,6 @@
 // Who wins what. Fifty voters fill in ranked ballots, the way the real awards are decided, and the points add up to a winner.
 // Every man is measured against the other starters at his position that year, so a great season has to be great for its time.
-// Then the voters weigh the rest: his team's record, games missed, categories he led, records he broke and who won last year.
+// Then the voters weigh the rest: categories he led, records he broke, games missed, who won last year and, a little, his team's record.
 const VOTERS = 50, BALLOT = { MVP: [10, 5, 3, 2, 1] }, BALLOT3 = [5, 3, 1];
 const AWARDS = [ // k: the key kept in L.aw, n: the name on screen, art: its trophy. In the order the show hands them out.
   { k: 'Blocker', n: 'Protector of the Year', art: 'block', s: 'Protector' }, { k: 'Comeback player', n: 'Comeback player of the year', art: 'back', s: 'Comeback' },
@@ -26,6 +26,9 @@ function seasonWorth(p, s = p.st) {
 // How far above the average starter the best man at each position usually is. Dividing by it puts every position on one scale: 1 is a normal league leader.
 const BEST = { QB: 2.15, RB: 2.7, TE: 2.5, WR: 2.75, OT: 2.35, IOL: 2.45, DL: 3.3, LB: 2.85, DB: 3.05, K: 2 };
 const LEADS = [['py', 'passing yards', ['QB']], ['ptd', 'touchdown passes', ['QB']], ['ry', 'rushing yards', ['RB', 'QB', 'WR']], ['rtd', 'rushing touchdowns', ['RB', 'QB', 'WR']], ['rcy', 'receiving yards', ['WR', 'TE', 'RB']], ['rctd', 'touchdown catches', ['WR', 'TE', 'RB']], ['sk', 'sacks', DEF_POS], ['int', 'interceptions', DEF_POS], ['tk', 'tackles', DEF_POS]];
+// The season leaders shown on the awards pages, kept with every finished season.
+const LEADERS = [['py', 'Passing yards'], ['ptd', 'Passing TD'], ['ry', 'Rushing yards'], ['rtd', 'Rushing TD'], ['rcy', 'Receiving yards'], ['rctd', 'Receiving TD'], ['rc', 'Catches'], ['sk', 'Sacks'], ['int', 'Interceptions'], ['tk', 'Tackles']];
+const leadersOf = (k, n = 3) => Object.values(L.pl).filter(p => p.tid >= -1 && p.st?.[k] > 0 && !recSkip(p, k)).sort((a, b) => b.st[k] - a.st[k]).slice(0, n);
 const REC0 = { py: 5200, ptd: 40, ry: 1900, rtd: 20, rcy: 1900, rctd: 15, sk: 25, int: 10, tk: 195 }; // a first-season record has to beat these to count for anything
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -39,7 +42,7 @@ function voteRoom() {
   for (const p of all) {
     const t = T(p.tid), [m, sd] = norm[p.pos], sd1 = seeds[t.conf].indexOf(t), miss = Math.max(0, played(t) - p.st.gp), won = (p.aw || []).filter(a => +a.slice(0, 4) === L.year - 1);
     const led = LEADS.filter(([k, , who]) => who.includes(p.pos) && p.st[k] === lead[k]), rec = late ? LEADS.filter(([k, , who]) => who.includes(p.pos) && (p.st[k] || 0) > Math.max(REC0[k], L.recs[k]?.v || 0) && p.st[k] === lead[k]) : [];
-    F[p.id] = { p, t, z: (seasonWorth(p) - m) / sd, d: (seasonWorth(p) - m) / sd / BEST[p.pos], win: (winPct(t) - .5) * 2, seed: sd1, miss, led, rec, rate: p === rater, won, ok: p.st.gp >= need(p) };
+    F[p.id] = { p, t, z: (seasonWorth(p) - m) / sd, d: (seasonWorth(p) - m) / sd / BEST[p.pos], win: (winPct(t) - .5) * 2, seed: sd1, miss, led, rec, rate: p === rater, won, ok: p.st.gp >= need(p) }; F[p.id].v = mvpWorth(F[p.id], norm);
   }
   for (const pos of POS) Object.values(F).filter(f => f.p.pos === pos && f.ok).sort((a, b) => b.d - a.d).forEach((f, i) => f.rank = i + 1); return { F, seeds };
 }
@@ -49,11 +52,17 @@ function lastYearOut(p) {
   if (p.lo?.y === L.year - 1) return p.lo.n; if (p.exp < 2 || L.mg < L.year) return 0; const a = p.car.filter(c => c.y), l = a.at(-1), full2 = c => c && c.s.gp >= 12;
   return !l ? 0 : l.y === L.year - 1 ? full2(a.at(-2)) && l.s.gp <= 9 ? 17 - l.s.gp : 0 : l.y === L.year - 2 && full2(l) ? 17 : 0;
 }
+// MVP. What he did is measured against a normal best season at his position (MVP_TOP), then positions are weighed: quarterbacks first,
+// then running backs, then defensive linemen, then everybody else alike. Only a season well above the usual best makes up for that.
+// The team's record is a tiebreaker: 13-4 against 9-8 is worth less than a tenth of a great season. Check: node tests/mvp.cjs
+const MVP_TOP = { QB: .98, RB: 1, DL: .9, WR: 1.08, DB: 1.05, LB: .97, TE: .68 }, MVP_POS = { QB: 0, RB: .09, DL: .22, WR: .31, DB: .31, LB: .31, TE: .31 };
+// Few tight ends catch many passes, so for this award half of a tight end's case is measured against the receivers.
+const mvpWorth = (f, n) => f.p.pos === 'TE' ? (f.d + (seasonWorth(f.p) - n.WR[0]) / n.WR[1] / BEST.WR) / 2 : f.d;
 // Each award: who can win it, and his case in three parts. d: what he did, w: what his team did, s: the story around him.
 const CASE = {
-  MVP: f => !['K', 'OT', 'IOL'].includes(f.p.pos) && { d: f.d * 1.1 + ({ RB: -.33, WR: -.42, TE: -.72 }[f.p.pos] || 0) - (DEF_POS.includes(f.p.pos) ? .6 : 0) + (f.p.pos !== 'QB' ? 0 : Math.min(0, f.d - .4) * .4), w: f.win * .62 + (f.seed === 0 ? .16 : f.seed < 4 ? .08 : f.seed > 6 ? -.24 : 0), s: f.led.length * .05 + (f.rate ? .05 : 0) + f.rec.length * .12 - f.miss * .055 - (f.won.some(a => a.endsWith('MVP')) ? .07 : 0) },
-  'Offensive player': (f, A) => ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.d * 1.15 - (f.p.pos === 'QB' ? .3 : f.p.pos === 'TE' ? .3 : 0), w: f.win * .1, s: f.led.length * .08 + f.rec.length * .15 - f.miss * .03 - (A.MVP === f.p.id ? .22 : 0) },
-  'Defensive player': f => DEF_POS.includes(f.p.pos) && { d: f.d * 1.15 + (f.p.pos === 'DL' ? .04 : -.03), w: f.win * .14, s: f.led.filter(l => l[0] !== 'tk').length * .09 + f.rec.length * .15 - f.miss * .03 - (f.won.some(a => a.includes('Defensive player')) ? .05 : 0) },
+  MVP: f => f.p.pos in MVP_POS && { d: f.v / MVP_TOP[f.p.pos] * 1.2 - MVP_POS[f.p.pos], w: f.win * .2 + (f.win < 0 ? -.1 : 0) + (f.seed === 0 ? .03 : 0), s: f.led.length * .05 + (f.rate ? .05 : 0) + f.rec.length * .1 - f.miss * .03 - (f.won.some(a => a.endsWith('MVP')) ? .05 : 0) },
+  'Offensive player': (f, A) => ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.d * 1.15 - (f.p.pos === 'QB' ? .3 : f.p.pos === 'TE' ? .3 : 0), w: f.win * .1, s: f.led.length * .08 + f.rec.length * .15 - f.miss * .03 - (A.MVP === f.p.id && f.p.pos === 'QB' ? .22 : 0) },
+  'Defensive player': (f, A) => DEF_POS.includes(f.p.pos) && { d: f.d * 1.15 + (f.p.pos === 'DL' ? .04 : -.03), w: f.win * .14, s: f.led.filter(l => l[0] !== 'tk').length * .09 + f.rec.length * .15 - f.miss * .03 - (f.won.some(a => a.includes('Defensive player')) ? .05 : 0) + (A.MVP === f.p.id ? .5 : 0) },
   'Offensive rookie': f => f.p.exp === 0 && ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.d + (f.p.pos === 'QB' ? .32 : 0), w: f.win * .1, s: f.led.length * .1 - f.miss * .025 },
   'Defensive rookie': f => f.p.exp === 0 && DEF_POS.includes(f.p.pos) && { d: f.d * 1.1, w: f.win * .08, s: f.led.length * .1 - f.miss * .025 },
   'Comeback player': f => { const n = f.out ?? (f.out = lastYearOut(f.p)); return n >= 6 && f.p.pos !== 'K' && f.d > .12 && { d: f.d * .9 + (f.p.pos === 'QB' ? .22 : ['OT', 'IOL'].includes(f.p.pos) ? -.1 : 0), w: f.win * .12, s: Math.min(17, n) * .02 + Math.min(4, stars(f.p)) * .03 - f.miss * .03 }; },
@@ -85,7 +94,7 @@ function runVotes(salt = L.year, R = voteRoom()) {
 }
 
 // ---- telling the story ----
-const statTiles = (p, s = p.st) => { const f = k => (s[k] || 0).toLocaleString('en-US'), y = ((s.ry || 0) + (s.rcy || 0)).toLocaleString('en-US'), td = (s.rtd || 0) + (s.rctd || 0); return { QB: [[f('py'), 'Pass yd'], [f('ptd'), 'TD'], [f('pin'), 'Picks']], RB: [[f('ry'), 'Rush yd'], [y, 'Total yd'], [td, 'TD']], WR: [[f('rcy'), 'Yards'], [f('rc'), 'Catches'], [td, 'TD']], TE: [[f('rcy'), 'Yards'], [f('rc'), 'Catches'], [td, 'TD']], DL: [[f('sk'), 'Sacks'], [f('tfl'), 'For loss'], [f('tk'), 'Tackles']], LB: [[f('tk'), 'Tackles'], [f('sk'), 'Sacks'], [f('int'), 'Picks']], DB: [[f('int'), 'Picks'], [f('pbu'), 'Breakups'], [f('tk'), 'Tackles']], K: [[f('fgm'), 'Field goals'], [f('fgl'), 'Longest'], [f('p20'), 'Punts in 20']] }[p.pos] || [[f('ska'), 'Sacks allowed'], [s.pbs ? (100 - (s.pra || 0) / s.pbs * 100).toFixed(1) + '%' : '—', 'Pass win'], [f('pan'), 'Pancakes']]; };
+const statTiles = (p, s = p.st) => { const f = k => (s[k] || 0).toLocaleString('en-US'); return { QB: [[f('py'), 'Pass yd'], [f('ptd'), 'Pass TD'], [f('pin'), 'Picks']], RB: [[f('ry'), 'Rush yd'], [f('rtd'), 'Rush TD'], [f('rctd'), 'Rec TD']], WR: [[f('rcy'), 'Rec yd'], [f('rc'), 'Catches'], [f('rctd'), 'Rec TD']], TE: [[f('rcy'), 'Rec yd'], [f('rc'), 'Catches'], [f('rctd'), 'Rec TD']], DL: [[f('sk'), 'Sacks'], [f('tfl'), 'For loss'], [f('tk'), 'Tackles']], LB: [[f('tk'), 'Tackles'], [f('sk'), 'Sacks'], [f('int'), 'Picks']], DB: [[f('int'), 'Picks'], [f('pbu'), 'Breakups'], [f('tk'), 'Tackles']], K: [[f('fgm'), 'Field goals'], [f('fgl'), 'Longest'], [f('p20'), 'Punts in 20']] }[p.pos] || [[f('ska'), 'Sacks allowed'], [s.pbs ? (100 - (s.pra || 0) / s.pbs * 100).toFixed(1) + '%' : '—', 'Pass win'], [f('pan'), 'Pancakes']]; };
 const GROUP = { QB: ['quarterback', 'quarterbacks'], RB: ['running back', 'running backs'], TE: ['tight end', 'tight ends'], WR: ['receiver', 'receivers'], OT: ['tackle', 'tackles'], IOL: ['guard or center', 'guards and centers'], DL: ['defensive lineman', 'defensive linemen'], LB: ['linebacker', 'linebackers'], DB: ['defensive back', 'defensive backs'], K: ['kicker', 'kickers'] }, ORD = ['', '', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
 // Why he is in the running, the strongest reason first.
 function reasons(k, f) {

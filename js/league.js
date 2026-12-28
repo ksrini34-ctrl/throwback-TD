@@ -264,7 +264,7 @@ function myMorale(g) {
   if (g && g.hs !== undefined) { L.rep = clamp(L.rep + (d > 0 ? .7 : d < 0 ? -.5 : 0) * (rv ? 2.5 : 1), 0, 100);  }
 }
 function statChase() {
-  if (L.week < 10 || !chance(.35)) return; const cat = pick([['py', 'passing yards', 4800], ['ry', 'rushing yards', 1700], ['rcy', 'receiving yards', 1600], ['sk', 'sacks', 17], ['int', 'interceptions', 8], ['ptd', 'touchdown passes', 42]]);
+  if (L.week < 10 || !chance(.35)) return; const cat = pick([['py', 'passing yards', 4800], ['ry', 'rushing yards', 1700], ['rcy', 'receiving yards', 1600], ['rtd', 'rushing touchdowns', 17], ['rctd', 'touchdown catches', 13], ['sk', 'sacks', 17], ['int', 'interceptions', 8], ['ptd', 'touchdown passes', 42]]);
   const b = Object.values(L.pl).filter(p => p.st[cat[0]]).sort((a, c) => c.st[cat[0]] - a.st[cat[0]])[0]; if (!b) return; const r = Math.max(L.recs[cat[0]]?.v || 0, REC0[cat[0]] || cat[2]), pace = b.st[cat[0]] / Math.max(1, b.st.gp) * Math.min(17, b.st.gp + 18 - L.week); if (pace > r * .92) news(`Stat chase: ${full(b)} (${T(b.tid)?.ab || 'FA'}) is on pace for ${Math.round(pace)} ${cat[1]}. The record is ${r}.`, { p: b.id });
 }
 // ---- playoffs: 7 per conference, top seed rests ----

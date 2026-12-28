@@ -231,7 +231,7 @@ function careerTop(k) {
 function stampYear() { // everything the league history shows about a finished season
   const h = L.hist[0]; if (!h || h.y !== L.year) return; const g = L.po?.[3]?.[0]; if (g && g.hs !== undefined) { const w = g.hs > g.as; h.g = { w: w ? g.h : g.a, l: w ? g.a : g.h, a: Math.max(g.hs, g.as), b: Math.min(g.hs, g.as) }; if (g.mvp) h.tm = g.mvp; }
   const top = [...L.teams].sort((a, b) => winPct(b) - winPct(a) || (b.pf - b.pa) - (a.pf - a.pa))[0], all = Object.values(L.pl).filter(p => p.tid >= -1 && p.st?.gp); h.top = { id: top.id, r: recStr(top) }; h.ld = {};
-  for (const k of ['py', 'ry', 'rcy', 'tk', 'sk', 'int']) { const b = all.reduce((x, y) => (y.st[k] || 0) > (x?.st[k] || 0) && !recSkip(y, k) ? y : x, null); if (b) h.ld[k] = [full(b), b.tid >= 0 ? T(b.tid).ab : 'FA', b.st[k]]; }
+  for (const [k] of LEADERS) { const [b] = leadersOf(k, 1); if (b) h.ld[k] = [full(b), b.tid >= 0 ? T(b.tid).ab : 'FA', b.st[k]]; }
   L.crec = Object.fromEntries(RECK.map(([k]) => [k, careerTop(k)])); if (h.tm) news(`${h.tm.n} (${h.tm.t}) is named the best player of the ${TITLE_GAME}${h.tm.l ? `: ${h.tm.l}` : ''}.`, { p: h.tm.id });
 }
 
