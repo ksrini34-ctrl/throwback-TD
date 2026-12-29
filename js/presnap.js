@@ -23,8 +23,8 @@ Object.assign(F, {
     g.font = '15px "Jersey 15", monospace';
     return names.map(([e, t]) => {
       const w = Math.ceil(g.measureText(t).width) + 4, x = X(e), y = Y(e); let best = null;
-      [[12, -20], [12, -32], [12, -6], [-w / 2, 4], [-w / 2, -48], [-w - 12, -20]].forEach(([dx, dy], i) => {
-        const b = box(x + dx, y + dy, w, 14), c = i * 6 + men.reduce((s, m) => s + over(b, m) * 2, 0) + lines.reduce((s, m) => s + over(b, m), 0) + done.reduce((s, m) => s + over(b, m) * 6, 0) + (b[0] < 2 || b[2] > this.VW - 2 || b[1] < TOP - 6 || b[3] > VH - 2 ? 900 : 0);
+      [[12, -20], [12, -32], [12, -6], [-w / 2, 4], [-w / 2, -48], [-w - 12, -20], [26, -14], [26, -26]].forEach(([dx, dy], i) => {
+        const b = box(x + dx, y + dy, w, 14), c = i * 6 + men.reduce((s, m) => s + over(b, m) * 12, 0) + lines.reduce((s, m) => s + over(b, m), 0) + done.reduce((s, m) => s + over(b, m) * 6, 0) + (b[0] < 2 || b[2] > this.VW - 2 || b[1] < TOP - 6 || b[3] > VH - 2 ? 900 : 0);
         if (!best || c < best.c) best = { c, b, dx, dy };
       }); done.push(best.b); return { e, t, dx: best.dx, dy: best.dy };
     });
@@ -32,7 +32,7 @@ Object.assign(F, {
   // Names before the snap. The target's is gold. While a man has something to say (his new route), that shows in place of his name.
   tags() {
     const main = this.target(), on = typeof POL === 'undefined' || POL.prefs.names, says = e => e.say && this.t - e.say.at < 1.1;
-    const men = this.elig.filter(e => says(e) || on && !e.p.rand && e.r !== 'R').map(e => [e, says(e) ? e.say.t : e.p.ln]);
+    const men = this.elig.filter(e => says(e) || on && !e.p.rand && e.r !== 'R').map(e => [e, says(e) ? e.say.t : this.elig.some(o => o !== e && o.r !== 'R' && o.p.ln === e.p.ln) ? nm(e.p) : e.p.ln]); // two men with the same last name get an initial
     for (const s of this.nameSpots(men)) this.text(s.t, this.sx(s.e.x) + s.dx + 2, this.sy(s.e.y) + s.dy + 12, says(s.e) ? s.e.say.c : s.e === main ? '#ffe14d' : '#ffffff', 15, 'left');
   },
 });
