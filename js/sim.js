@@ -192,7 +192,7 @@ function puntDone(G, k, net, opp, tb, x = tb ? ', touchback' : '') {
 }
 // ---- stats shared by simulated plays and plays you control ----
 function statPlay(G, d) {
-  const o = G.tm[G.poss], q = o.lu.QB[0], y = Math.round(d.y), tt = G.tot[G.poss]; tt.n++; if (d.k === 'pass' || d.k === 'sack') tt.p += y; if (d.k === 'run' || d.k === 'fum') tt.r += y; if (d.k === 'sack') tt.sk++; if (d.k === 'int' || d.k === 'fum') tt.to++;
+  const o = G.tm[G.poss], q = d.thr || o.lu.QB[0], y = Math.round(d.y), tt = G.tot[G.poss]; tt.n++; if (d.k === 'pass' || d.k === 'sack') tt.p += y; if (d.k === 'run' || d.k === 'fum') tt.r += y; if (d.k === 'sack') tt.sk++; if (d.k === 'int' || d.k === 'fum') tt.to++;
   if (['pass', 'inc', 'int', 'sack'].includes(d.k) || d.strip) {
     for (const p of o.ol) rec(G, p, 'pbs');
     if (d.presBy) { rec(G, d.presBy, 'prs'); if (d.beat) rec(G, d.beat, 'pra'); }

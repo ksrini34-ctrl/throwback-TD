@@ -207,7 +207,7 @@ const F = {
     if (set) { e.vx = (e.x - x0) / dt; e.vy = (e.y - y0) / dt; e.x = x0; e.y = y0; }
   },
   // Where a receiver will be in T seconds if he stays on his route. The ring, the target and throw help all use this.
-  where(e, T) { if (!e.route) return [e.x + e.vx * T, e.y + e.vy * T]; const c = { x: e.x, y: e.y, ri: e.ri, rs: e.rs, dir: e.dir, spd: e.spd, ag: e.ag, cut: e.cut, route: e.route }; const wait = e.r === 'R' ? Math.max(0, .12 - (this.t0 || 0)) : 0; for (let s = wait; s < T; s += .05) this.rail(c, Math.min(.05, T - s)); return [c.x, c.y]; },
+  where(e, T) { if (!e.route) return [e.x + e.vx * T, e.y + e.vy * T]; const c = { x: e.x, y: e.y, ri: e.ri, rs: e.rs, dir: e.dir, spd: e.spd, ag: e.ag, cut: e.cut, route: e.route }; const wait = e.wt || e.r === 'R' ? Math.max(0, (e.wt || .12) - (this.t0 || 0)) : 0; for (let s = wait; s < T; s += .05) this.rail(c, Math.min(.05, T - s)); return [c.x, c.y]; },
   ready() { return !this.ret && this.st === 'pre' && this.lineT > .3; },
   snap(give) { if (!this.ready()) return false; const G = this.G; for (const e of this.ents) { e.vx = e.vy = 0; } SND.play('snap'); this.st = 'live'; this.t = 0; this.t0 = 0; G.ro = 0; for (const e of this.def) e.delay = (e.rush ? .05 : this.box && e.r === 'LB' ? .4 : .22) * this.D.react; if (give) this.give(); this.ui.snapped(); return true; },
   // The blue circle: the back can take a handoff until he leaves on his route. Then he runs the blue line; if he had already started his route he gets
@@ -252,7 +252,7 @@ const F = {
     if (this.ir) return this.pickRun(dt); const G = this.G, sec = Math.ceil(G.t); if (!this.two) tick(G, G.t > 0 ? Math.min(dt * 1.15, G.t) : 0); if (Math.ceil(G.t) !== sec) this.ui.hud(); this.pt = (this.pt || 0) + dt; const live = this.st === 'live', q = this.qb, c = this.carrier, running = live && (c !== q || this.scram);
     const T0 = this.t0 = (this.t0 && this.pt > dt * 1.5 ? this.t0 : 0) + dt; // time since snap
     // --- offense ---
-    if (this.passing && c === q && live && !this.scram) { const drop = 6.5; if (T0 < 1.15 && q.x > this.los - drop + .3) this.go(q, this.los - drop, MID, dt, 6.6); else { q.vx *= .85; q.vy *= .85; } }
+    if (this.passing && c === q && live && !this.scram && !this.trk) { const drop = 6.5; if (T0 < 1.15 && q.x > this.los - drop + .3) this.go(q, this.los - drop, MID, dt, 6.6); else { q.vx *= .85; q.vy *= .85; } }
     if (!this.passing && !this.handed) { // handoff: the back starts down his blue line at once and the ball is flipped to him
       q.vx *= .8; q.vy *= .8; if (T0 - this.giveAt > TOSS) this.take(this.rb);
     }
@@ -278,7 +278,7 @@ const F = {
     if (this.passing && !(this.st === 'live' && running)) {
       const r = e.route; if (!r) return;
       if (this.st === 'air' && this.ball.tgt === e) return this.track(e, dt);
-      if (e.r === 'R' && this.t0 < .12) { e.vx = e.vy = 0; return; } return this.rail(e, dt, 1);
+      if ((e.wt || e.r === 'R') && this.t0 < (e.wt || .12)) { e.vx = e.vy = 0; return; } return this.rail(e, dt, 1);
     }
     this.block(e, dt, running);
   },
