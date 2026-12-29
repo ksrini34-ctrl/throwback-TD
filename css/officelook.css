@@ -1,4 +1,4 @@
-/* The front office: "Trades & signings" and "Contracts & draft" (js/officelook.js), with their pop-ups. Colors only come from the theme, from a team or from a position. ":is(.fo,#_)" lets one rule win over the older button and pop-up styles. */
+/* The front office: "Trades", "Free agency" and "Contracts & draft" (js/officelook.js), with their pop-ups. Colors only come from the theme, from a team or from a position. ":is(.fo,#_)" lets one rule win over the older button and pop-up styles. */
 .fo{--f0:15px;--f1:16px;--f2:18px;--f3:20px;--hair:color-mix(in srgb,var(--line) 62%,transparent);--soft:color-mix(in srgb,var(--ink) 9%,var(--bg));color:var(--ink);font:500 var(--f2)/1.25 var(--body);text-align:left}
 [data-td-text=large] .fo{--f0:17px;--f1:18px;--f2:20px;--f3:22px}[data-td-text=xl] .fo{--f0:19px;--f1:20px;--f2:22px;--f3:24px}
 :is(.fo,#_) :is(button,a){color:var(--ink);font:inherit;text-transform:none;letter-spacing:0;text-align:left;box-shadow:none;min-height:0}
@@ -10,16 +10,17 @@
 :is(.fo,#_) select{width:auto;max-width:100%;min-height:42px;padding:5px 10px;font:600 var(--f2)/1.1 var(--body);color:var(--ink);background:var(--deeper);border:1px solid var(--line);border-radius:4px}
 .fo .stars{font-size:15px;flex:none}.fo .fc{height:auto;image-rendering:auto}
 /* ---- the frame ---- */
-.fopage{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:1500px;margin:0 auto;display:grid;grid-template:"id head" auto "nav tools" auto "nav main" minmax(0,1fr) "save foot" auto / 224px minmax(0,1fr);background:var(--bg)}
-.foid,.fonav,.fosave{background:var(--deeper)}
+.fopage{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:1500px;margin:0 auto;display:grid;grid-template:"id head" auto "nav tools" auto "nav main" minmax(0,1fr) "swap main" auto "save foot" auto / 224px minmax(0,1fr);background:var(--bg)}
+.foid,.fonav,.foswaps,.fosave{background:var(--deeper)}
 :is(.fo,#_) .foid{grid-area:id;display:flex;align-items:center;gap:12px;padding:14px 14px 12px;border:0;border-top:5px solid var(--tc);border-radius:0;background:var(--deeper)}
 .foid span{min-width:0}.foid b{display:block;font:400 22px/1 var(--head);overflow:hidden;text-overflow:ellipsis}.foid small{display:block;margin-top:3px}:is(.fo,#_) .foid:hover b{color:var(--flag)}
 .fonav{grid-area:nav;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:10px}
 .fonav h2{margin:4px 14px 8px;font:400 25px/1 var(--head);letter-spacing:0;color:var(--title)}
 .fonav h3{margin:14px 14px 3px;font:600 var(--f0)/1.2 var(--body);text-transform:none;letter-spacing:0;color:var(--dim)}
-:is(.fo,#_) .fonav>button:not(.foswap){flex:none;min-height:37px;padding:4px 14px 4px 15px;border:0;border-left:5px solid transparent;border-radius:0;background:none;font-size:var(--f3)}
-:is(.fo,#_) .fonav>button:not(.foswap):hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}:is(.fo,#_) .fonav>button.foon{color:var(--flag);background:var(--bg);border-left-color:var(--flag)}
-:is(.fo,#_) .foswap{flex:none;display:block;margin:auto 12px 2px;padding:10px 12px;border:0;border-radius:4px;background:var(--soft)}.foswap b{display:block;font:400 21px/1.05 var(--head);color:var(--title)}.foswap small{display:block;margin-top:3px}
+:is(.fo,#_) .fonav>button{flex:none;min-height:37px;padding:4px 14px 4px 15px;border:0;border-left:5px solid transparent;border-radius:0;background:none;font-size:var(--f3)}
+:is(.fo,#_) .fonav>button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}:is(.fo,#_) .fonav>button.foon{color:var(--flag);background:var(--bg);border-left-color:var(--flag)}
+.foswaps{grid-area:swap;display:grid;gap:6px;padding:8px 12px 0}
+:is(.fo,#_) .foswap{display:block;padding:9px 12px;border:0;border-radius:4px;background:var(--soft);text-align:left}:is(.fo,#_) .foswap.foon{display:none}.foswap b{display:block;font:400 21px/1.05 var(--head);color:var(--title)}.foswap small{display:block;margin-top:3px}
 :is(.fo,#_) .foswap:hover{background:color-mix(in srgb,var(--flag) 22%,var(--bg))}
 .fosave{grid-area:save;display:flex;gap:6px;padding:10px 12px 14px}
 :is(.fo,#_) .fosave button{flex:1;min-height:38px;padding:4px 2px;text-align:center;font:600 17px/1 var(--body);background:none;border:1px solid var(--line);border-radius:4px}:is(.fo,#_) .fosave button:hover{border-color:var(--flag)}
@@ -33,9 +34,8 @@
 .fofoot{grid-area:foot;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 28px 14px;border-top:2px solid var(--line);background:var(--bg)}
 .foover{position:absolute;inset:0;max-width:1180px;margin:0 auto;display:grid;grid-template:"head" auto "main" minmax(0,1fr) "foot" auto / minmax(0,1fr);background:var(--bg)}
 .fopage:not(:has(>.fofoot))>.fomain{grid-row:main-start/foot-end}
-.tmpage .c302-menu-grid:has(>:nth-child(5)):not(:has(>:nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr))!important}
-@media(max-width:1080px){.tmpage .c302-menu-grid:has(>:nth-child(5)):not(:has(>:nth-child(6))){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-@media(max-width:560px){.tmpage .c302-menu-grid:has(>:nth-child(5)):not(:has(>:nth-child(6))){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.tmpage .c302-menu-grid:has(>:nth-child(6)):not(:has(>:nth-child(7))){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:560px){.tmpage .c302-menu-grid:has(>:nth-child(6)):not(:has(>:nth-child(7))){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 /* ---- buttons and filters ---- */
 :is(.fo,#_) .fob{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 16px;border:1px solid transparent;border-radius:4px;background:var(--soft);font:600 var(--f2)/1.05 var(--body)}
 :is(.fo,#_) .fob:hover{border-color:var(--flag)}:is(.fo,#_) .fob.foon{color:var(--bg);background:var(--flag)}
@@ -158,11 +158,11 @@
 @media(max-width:1080px){.fopage{grid-template-columns:196px minmax(0,1fr)}.fohead,.fotools,.fofoot{padding-inline:20px}.fo .fomain{padding-inline:20px!important}.fotwo{grid-template-columns:minmax(0,1fr)}.foruny,:is(.fo,#_) .foruns>button{grid-template-columns:190px repeat(4,minmax(0,1fr))}.fogap,:is(.fo,#_) .fodepth>button>u:last-child{display:none}:is(.fo,#_) .forivals>button{grid-template-columns:28px 34px minmax(0,1fr) 104px 150px}:is(.fo,#_) .fodepth>button{grid-template-columns:auto minmax(0,1fr) minmax(50px,1fr) 58px 60px}}
 @media(max-height:560px) and (min-width:701px){.fohead{padding-block:8px 6px}.fohead h1{font-size:28px}.fohead p{display:none}.fofoot{padding-block:7px}.fotools{padding-bottom:6px}.foid{padding-block:6px!important}.fosave{padding-block:6px}.fomain>*+*{margin-top:18px}}
 @media(max-width:700px){
- .fopage{grid-template:"id save" auto "nav nav" auto "head head" auto "tools tools" auto "main main" minmax(0,1fr) "foot foot" auto / minmax(0,1fr) auto}
+ .fopage{grid-template:"id save" auto "swap swap" auto "nav nav" auto "head head" auto "tools tools" auto "main main" minmax(0,1fr) "foot foot" auto / minmax(0,1fr) auto}
  :is(.fo,#_) .foid{padding:7px 10px;gap:9px}.foid img{width:36px;height:auto}.foid b{font-size:20px}.foid small{display:none}.fosave{align-items:center;padding:5px 10px 0 0;border-top:0}:is(.fo,#_) .fosave button{flex:none;min-height:36px;padding:4px 11px}
  .fonav{flex-direction:row;padding:0 6px;overflow:auto hidden;scrollbar-width:none}.fonav :is(h2,h3){display:none}
- :is(.fo,#_) .fonav>button:not(.foswap){min-height:44px;padding:5px 11px 2px;border-left:0;border-bottom:4px solid transparent;font-size:var(--f2);white-space:nowrap}:is(.fo,#_) .fonav>button.foon{background:none;border-bottom-color:var(--flag)}
- :is(.fo,#_) .foswap{order:-1;margin:5px 6px 5px 4px;padding:4px 12px;display:grid;place-items:center;white-space:nowrap}.foswap b{font-size:18px}.foswap small{display:none}
+ :is(.fo,#_) .fonav>button{min-height:44px;padding:5px 11px 2px;border-left:0;border-bottom:4px solid transparent;font-size:var(--f2);white-space:nowrap}:is(.fo,#_) .fonav>button.foon{background:none;border-bottom-color:var(--flag)}
+ .foswaps{grid-template-columns:auto auto minmax(auto,1fr);gap:5px;padding:2px 10px 4px}:is(.fo,#_) .foswap,:is(.fo,#_) .foswap.foon{display:grid;place-items:center;min-height:40px;padding:4px 10px;white-space:nowrap}.foswap b{font-size:19px}.foswap small{display:none}:is(.fo,#_) .foswap.foon{background:var(--flag)}:is(.fo,#_) .foswap.foon b{color:var(--deeper)}
  .fohead{padding:11px 14px 8px;gap:10px}.fohead h1{font-size:29px}.fohead p{font-size:var(--f1);line-height:1.15}:is(.fo,#_) .foback{width:38px;height:38px}.focap b{font-size:25px}
  .fotools{padding:0 14px 8px;gap:8px}.fotabs{width:100%}:is(.fo,#_) .fotabs button{padding-inline:11px}.fosw{width:auto}.fopicksel{margin:0;width:100%}:is(.fo,#_) .fopicksel>*{flex:1;min-width:0}
  .fo .fomain{padding:2px 14px 20px!important}.fomain>*+*{margin-top:22px}.fofoot{padding:9px 12px 10px;gap:7px}:is(.fo,#_) .fofoot .fob{flex:1 1 auto;padding-inline:10px}

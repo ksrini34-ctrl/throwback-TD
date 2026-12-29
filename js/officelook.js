@@ -1,11 +1,14 @@
-// The front office as two tabs: "Trades & signings" (players you can get now) and "Contracts & draft" (money and picks).
+// The front office as three tabs: "Trades", "Free agency", and "Contracts & draft" (money and picks).
 // Only the drawing and the menus live here. Prices, trades, contracts and the draft follow the same rules as before.
 
 const FO = {
-  t: { n: 'Trades & signings', d: 'Trades and free agents', v: 'moves', s: [
-    ['', [['home', 'Overview'], ['needs', 'Team needs']]],
-    ['Trades', [['trade', 'Trade table'], ['block', 'Trade block'], ['help', 'Find a player'], ['stages', 'Every team'], ['past', 'Past trades']]],
-    ['Signings', [['fa', 'Free agents'], ['market', 'Market prices'], ['signed', 'Biggest signings']]]] },
+  t: { n: 'Trades', d: 'Trade table, block, needs', v: 'moves', s: [
+    ['', [['home', 'Overview'], ['trade', 'Trade table'], ['block', 'Trade block']]],
+    ['Who to get', [['needs', 'Team needs'], ['help', 'Find a player']]],
+    ['Around the league', [['stages', 'Every team'], ['past', 'Past trades']]]] },
+  f: { n: 'Free agency', d: 'Free agents and prices', v: 'agency', s: [
+    ['', [['home', 'Overview'], ['fa', 'Free agents']]],
+    ['The market', [['market', 'Market prices'], ['signed', 'Biggest signings']]]] },
   c: { n: 'Contracts & draft', d: 'Salary cap, deals, picks', v: 'deals', s: [
     ['', [['home', 'Overview'], ['calendar', 'Offseason calendar']]],
     ['Contracts', [['future', 'Future cap'], ['deals', 'Your deals'], ['rivals', 'Rival cap room']]],
@@ -26,11 +29,12 @@ const foWhen = () => L.phase === 'off' ? `${L.year} offseason` : L.phase === 're
 const foBar = a => a.filter(Boolean).map(b => b.replace(/class="([^"]*)"/, (m, c) => `class="fob ${/\bgo\b/.test(c) ? 'fogo' : /\bon\b/.test(c) ? 'foon' : ''}"`)); // buttons other files made, in this look
 // o: tab, sec (the page in the menu), t, sub, tools (filters under the title), body, foot, key, up (where Back leads), wide
 function foPage(o) {
-  const F = FO[o.tab], O = FO[o.tab === 't' ? 'c' : 't'], t = T(me()), r = capRoom(me()), up = o.up === undefined ? o.sec === 'home' ? 'view|home' : 'view|' + F.v : o.up; UI.foTab = o.tab;
+  const F = FO[o.tab], t = T(me()), r = capRoom(me()), up = o.up === undefined ? o.sec === 'home' ? 'view|home' : 'view|' + F.v : o.up; UI.foTab = o.tab;
   const item = ([k, n]) => foHidden(k) ? '' : `<button class="${k === o.sec ? 'foon' : ''}" ${k === o.sec ? 'aria-current="page"' : ''} data-a="${k === 'home' ? 'view|' + F.v : 'fogo|' + k}">${n}</button>`, foot = foBar(o.foot || []);
   return `<div class="fo fopage" style="--tc:${t.c1};--tc2:${t.c2}">
     <button class="foid" data-a="c302team" title="Team page">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
-    <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.s.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}<button class="foswap" data-a="view|${O.v}"><b>${O.n}</b><small>${O.d}</small></button></nav>
+    <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.s.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
+    <div class="foswaps" role="group" aria-label="Front office">${Object.values(FO).map(x => `<button class="foswap ${x === F ? 'foon' : ''}" ${x === F ? 'aria-current="true"' : ''} data-a="view|${x.v}"><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
     <div class="fosave"><button data-a="view|home">Home</button>${manualSaveButton()}</div>
     <header class="fohead"><div class="foh1">${up ? `<button class="foback" data-foback data-a="${up}" aria-label="Back">${icon('left', 20)}</button>` : ''}<div><h1>${o.t}</h1><p>${o.sub || foWhen()}</p></div></div><button class="focap" data-a="fogo|future"><small>${r < 0 ? 'Over the cap' : 'Cap room'}</small><b class="${r < 0 ? 'badc' : ''}">${money(Math.abs(r))}</b></button></header>
     ${o.tools ? `<div class="fotools">${o.tools}</div>` : ''}<main class="fomain scr" data-s="fo:${o.key || o.sec}">${o.body}</main>${foot.length ? `<footer class="fofoot">${foot.join('')}</footer>` : ''}</div>`;
@@ -59,22 +63,35 @@ const foYears = n => `${n} year${n === 1 ? '' : 's'}`, foStar = n => `${n} star$
 function foBeats() { const m = {}; return p => { const s = p.pos in m ? m[p.pos] : (m[p.pos] = starterOf(p.pos)); return !s ? 'Would start for you' : raw(p) > raw(s) + .4 ? `Better than ${esc(s.ln)}` : ''; }; }
 
 // ---- tab one: overview ----
-function foNeedRows(n) {
+function foNeedRows(n, act = 'needat') {
   const word = x => x.open > 0 ? ['Open spot', 'badc'] : x.rank <= 8 ? ['Strong', 'good'] : x.rank <= 16 ? ['Fine', ''] : x.rank <= 23 ? ['Thin', ''] : ['Need', 'badc'];
-  return needsBoard().slice(0, n).map(x => { const [w, c] = word(x), more = [x.out ? `${x.out} out` : '', x.up ? `${x.up} deal${x.up > 1 ? 's' : ''} ending` : '', x.age > DECLINE[x.pos] ? 'getting old' : ''].filter(Boolean).join(', '); return `<button class="foneed" data-a="needat|${x.pos}">${foChip(x.pos)}<span class="fon"><b>${POS_NAME[x.pos]}</b><small>${foCaps(more) || `Average age ${x.age ? x.age.toFixed(0) : '-'}`}</small></span><u class="${c}">${w}</u>${tmBar(x.rank, L.teams.length)}<em>${ciOrd(x.rank)}</em><strong>${x.v.toFixed(1)}★</strong></button>`; }).join('');
+  return needsBoard().slice(0, n).map(x => { const [w, c] = word(x), more = [x.out ? `${x.out} out` : '', x.up ? `${x.up} deal${x.up > 1 ? 's' : ''} ending` : '', x.age > DECLINE[x.pos] ? 'getting old' : ''].filter(Boolean).join(', '); return `<button class="foneed" data-a="${act}|${x.pos}">${foChip(x.pos)}<span class="fon"><b>${POS_NAME[x.pos]}</b><small>${foCaps(more) || `Average age ${x.age ? x.age.toFixed(0) : '-'}`}</small></span><u class="${c}">${w}</u>${tmBar(x.rank, L.teams.length)}<em>${ciOrd(x.rank)}</em><strong>${x.v.toFixed(1)}★</strong></button>`; }).join('');
 }
+const foDeals5 = (a, none) => a.length ? a.map(n => `<button class="fonews" ${n.p && P(n.p) ? `data-a="p|${n.p}"` : 'data-a="news"'}>${esc(n.x.replace(/^Trade: /, ''))}</button>`).join('') : foNone(none);
+const foSquad = () => { const r = roster(me()), act = r.filter(p => !p.res).length; return ['Roster', `${act}/${ACTIVE}`, `${r.length - act} of ${MAX_RESERVE} reserves`, 'view|roster']; };
+const foAuto = () => ['view|more|auto', 'Auto settings', Auto.busy() ? `${Auto.count() + Auto.asks()} jobs handed over` : 'Hand jobs to your assistant'], foGod = ['view|more|god', 'God mode', 'Bend the rules'], foReals = () => typeof compLine === 'function' && ['reals', 'Real players', 'Look up any NFL player'];
+const foTeamRow = t => `<button class="foteam ${t.id === me() ? 'fome' : ''}" data-a="${t.id === me() ? 'team' : 'trwith'}|${t.id}">${helmet(t, 30)}<span class="fon"><b>${esc(t.name)}</b><small>${needsOf(t.id).length ? 'Needs ' + needsOf(t.id).join(', ') : 'No big needs'}</small></span><strong>${recStr(t)}</strong></button>`;
 V.moves = () => {
-  refreshBlock(); const shut = tradeClosed(), r = roster(me()), act = r.filter(p => !p.res).length, calls = pendingStories().filter(x => x.k === 'call').length, beats = foBeats(), up = (a, b) => (beats(b) ? 1 : 0) - (beats(a) ? 1 : 0) || raw(b) - raw(a), all = Object.values(L.pl).filter(p => p.blk && p.tid >= 0 && p.tid !== me()).sort(up), pool = faPool(), mine = myBlock().length;
-  const block = all.slice(0, 5), fa = pool.slice(0, 5); UI.list = [...block, ...fa].map(p => p.id); const deals = L.news.filter(n => /^Trade:/.test(n.x)).slice(0, 4);
-  return foPage({ tab: 't', sec: 'home', t: 'Trades & signings', foot: advOff(), body: foFacts([
+  refreshBlock(); const shut = tradeClosed(), calls = pendingStories().filter(x => x.k === 'call').length, beats = foBeats(), up = (a, b) => (beats(b) ? 1 : 0) - (beats(a) ? 1 : 0) || raw(b) - raw(a), all = Object.values(L.pl).filter(p => p.blk && p.tid >= 0 && p.tid !== me()).sort(up), mine = myBlock().length;
+  const block = all.slice(0, 7), sell = L.teams.filter(t => t.id !== me() && stageOf(t.id) === 'sell').sort((x, y) => winPct(x) - winPct(y)).slice(0, 4); UI.list = block.map(p => p.id);
+  return foPage({ tab: 't', sec: 'home', t: 'Trades', foot: advOff(), body: foFacts([
     ['Trades', god('trade') ? 'Any' : shut ? 'Closed' : 'Open', god('trade') ? 'God mode is on' : shut ? 'Until after the season' : L.phase === 'reg' ? 'Deadline is week 12' : 'Until week 12', 'fogo|trade', shut && !god('trade') ? '' : 'good'],
-    ['Offers waiting', calls || 'None', calls ? 'Open them' : 'Other teams call you', calls ? 'mail' : '', calls ? 'flag' : ''], ['Your trade block', mine || 'Empty', mine ? 'See who wants them' : 'List a player', 'blkmine'], ['Roster', `${act}/${ACTIVE}`, `${r.length - act} of ${MAX_RESERVE} reserves`, 'view|roster']])
-    + `<div class="fotwo">${foBox('On the trade block', block.length ? foList(block.map(p => foRow(p, { a: 'want|' + p.id, note: `${esc(T(p.tid).name)}, age ${p.age}`, tag: beats(p) ? 'Upgrade' : '' })), 1) : foNone('Nobody is on the block right now.'), foBtn('fogo|block', `All ${all.length}`))}${foBox('Best free agents', fa.length ? foList(fa.map(p => foRow(p, { note: beats(p) || `Age ${p.age}`, val: money(askFor(p, me()).sal) })), 1) : foNone('Nobody is left.'), foBtn('fogo|fa', `All ${pool.length}`))}${foBox('Where you need help', `<div class="foneeds">${foNeedRows(5)}</div>`, foBtn('fogo|needs', 'Every position'))}${foBox('Trades around the league', deals.length ? deals.map(n => `<button class="fonews" ${n.p && P(n.p) ? `data-a="p|${n.p}"` : 'data-a="news"'}>${esc(n.x.replace(/^Trade: /, ''))}</button>`).join('') : foNone('No trades yet.'), foBtn('fogo|past', 'Your past trades'))}</div>`
-    + foAlso([typeof compLine === 'function' && ['reals', 'Real players', 'Look up any NFL player'], ['view|more|auto', 'Auto settings', Auto.busy() ? `${Auto.count() + Auto.asks()} jobs handed over` : 'Hand jobs to your assistant'], ['view|more|god', 'God mode', 'Bend the rules']]) });
+    ['Offers waiting', calls || 'None', calls ? 'Open them' : 'Other teams call you', calls ? 'mail' : '', calls ? 'flag' : ''], ['Your trade block', mine || 'Empty', mine ? 'See who wants them' : 'List a player', 'blkmine'], foSquad()])
+    + `<div class="fotwo">${foBox('On the trade block', block.length ? foList(block.map(p => foRow(p, { a: 'want|' + p.id, note: `${esc(T(p.tid).name)}, age ${p.age}`, tag: beats(p) ? 'Upgrade' : '' })), 1) : foNone('Nobody is on the block right now.'), foBtn('fogo|block', `All ${all.length}`))}${foBox('Where you need help', `<div class="foneeds">${foNeedRows(7)}</div>`, foBtn('fogo|needs', 'Every position'))}${foBox('Teams that are selling', sell.length ? sell.map(foTeamRow).join('') : foNone('Nobody is selling right now.'), foBtn('fogo|stages', 'Every team'))}${foBox('Trades around the league', foDeals5(L.news.filter(n => /^Trade:/.test(n.x)).slice(0, 4), 'No trades yet.'), foBtn('fogo|past', 'Your past trades'))}</div>`
+    + foAlso([['view|agency', FO.f.n, FO.f.d], foReals(), foAuto(), foGod]) });
 };
-V.office = () => UI.foTab === 'c' ? V.deals() : V.moves();
+// ---- tab two: overview ----
+V.agency = () => {
+  const off = L.phase === 'off', wave = off && /^fa/.test(L.stage) ? +L.stage[2] : 0, beats = foBeats(), pool = faPool(), better = pool.filter(p => beats(p)), best = pool.slice(0, 6), tops = better.filter((p, i) => better.findIndex(x => x.pos === p.pos) === i).slice(0, 6), mine = Object.keys(L.offers || {}).map(P).filter(Boolean), room = capRoom(me()), ask = p => ({ val: money(askFor(p, me()).sal) }); UI.list = [...best, ...tops].map(p => p.id);
+  return foPage({ tab: 'f', sec: 'home', t: 'Free agency', sub: wave ? L.waveDone ? `Wave ${wave} of 3 is over` : `Wave ${wave} of 3. Offers are answered when it ends` : '', foot: advOff(), body: foFacts([
+    ['Free agents', pool.length, wave ? `Wave ${wave} of 3` : 'Without a team', 'fogo|fa'], ['Better than yours', better.length || 'None', 'Would start for you', '', better.length ? 'good' : ''],
+    wave ? ['You have offered', money(offersTotal()), `${mine.length} player${mine.length === 1 ? '' : 's'}`] : ['Cap room', money(Math.abs(room)), room < 0 ? 'Over the cap' : 'Left to spend', 'fogo|future', room < 0 ? 'badc' : 'good'], wave ? ['Visits left', L.hosts || 0, 'A visit shows the best other offer'] : foSquad()])
+    + `<div class="fotwo">${mine.length ? foBox('Your offers', foList(mine.map(p => foRow(p, { tag: 'Your bid', val: money(L.offers[p.id].sal), sub: foYears(L.offers[p.id].yrs) })), 1)) : ''}${foBox('Best free agents', best.length ? foList(best.map(p => foRow(p, { note: `Age ${p.age}`, ...ask(p) })), 1) : foNone('Nobody is left.'), foBtn('fogo|fa', `All ${pool.length}`))}${foBox('Upgrades for you', tops.length ? foList(tops.map(p => foRow(p, { note: beats(p), ...ask(p) })), 1) : foNone('Nobody left is better than your starters.'), foBtn('fogo|market', 'Market prices'))}${foBox('Where you need help', `<div class="foneeds">${foNeedRows(5, 'fapos')}</div>`)}${foBox('Biggest signings', foSigned(5), foBtn('fogo|signed', 'All signings'))}</div>`
+    + foAlso([['view|moves', FO.t.n, FO.t.d], foReals(), foAuto()]) });
+};
+V.office = () => V[(FO[UI.foTab] || FO.t).v]();
 V.foneeds = () => foPage({ tab: 't', sec: 'needs', t: 'Team needs', sub: 'Your starters against the other 31 teams, biggest need first', foot: advOff(), body: `<div class="foneeds">${foNeedRows(POS.length)}</div>${foNote('Press a position to find players who would help.')}` });
-V.fostages = () => foPage({ tab: 't', sec: 'stages', t: 'Every team', sub: 'What each team is after, and where it is weak. Press one to trade', foot: advOff(), body: `<div class="fostages">${Object.keys(STG).map(k => { const a = L.teams.filter(t => stageOf(t.id) === k).sort((x, y) => winPct(y) - winPct(x) || teamRate(y.id) - teamRate(x.id)); return foBox(`${STG[k].n} <i>${a.length}</i>`, foNote(STG[k].d) + a.map(t => `<button class="foteam ${t.id === me() ? 'fome' : ''}" data-a="${t.id === me() ? 'team' : 'trwith'}|${t.id}">${helmet(t, 30)}<span class="fon"><b>${esc(t.name)}</b><small>${needsOf(t.id).length ? 'Needs ' + needsOf(t.id).join(', ') : 'No big needs'}</small></span><strong>${recStr(t)}</strong></button>`).join('')); }).join('')}</div>` });
+V.fostages = () => foPage({ tab: 't', sec: 'stages', t: 'Every team', sub: 'What each team is after, and where it is weak. Press one to trade', foot: advOff(), body: `<div class="fostages">${Object.keys(STG).map(k => { const a = L.teams.filter(t => stageOf(t.id) === k).sort((x, y) => winPct(y) - winPct(x) || teamRate(y.id) - teamRate(x.id)); return foBox(`${STG[k].n} <i>${a.length}</i>`, foNote(STG[k].d) + a.map(foTeamRow).join('')); }).join('')}</div>` });
 { const old = ACT.stages; ACT.stages = () => L && !L.college && v2Franchise() && $('#modal').hidden && $('#app .fopage') ? ACT.fogo('stages') : old(); }
 { const old = ACT.needs; ACT.needs = () => v2Franchise() ? ACT.fogo('needs') : old(); }
 
@@ -141,7 +158,7 @@ const foCall = (it, n) => foOver({ t: 'Trade offer', sub: `From ${esc(theT(it.d.
 V.fa = () => {
   const off = L.phase === 'off', wave = off && /^fa/.test(L.stage) ? +L.stage[2] : 0, pos = UI.sub.fa || 'All', pre = off && ['review', 'retire', 'coach', 'scout', 'tag', 'resign'].includes(L.stage), pool = faPool().filter(p => pos === 'All' || p.pos === pos).slice(0, 150), beats = foBeats(); UI.list = pool.map(p => p.id);
   const row = p => { const o = L.offers[p.id], bids = wave && !L.waveDone ? p.bids?.length || 0 : 0, b = beats(p); return foRow(p, { sel: o ? 1 : undefined, note: b || `Age ${p.age}`, tag: o ? 'Your bid' : p.lastTid === me() ? 'Was yours' : wave && waveOf(p) > wave ? 'Decides later' : bids ? `${bids} bid${bids > 1 ? 's' : ''}` : '', tagc: o ? '' : 'foquiet', val: money(o ? o.sal : askFor(p, me()).sal), sub: b ? `Age ${p.age}` : '' }); };
-  return foPage({ tab: 't', sec: 'fa', key: 'fa' + pos, t: 'Free agents', sub: pre ? 'Opens after re-signing' : wave ? L.waveDone ? 'This wave is over' : `Wave ${wave} of 3. Offers are answered when it ends` : 'Best players first, with the salary each one wants', tools: foPos('fa', pos), foot: [L.final?.length ? btn('wave', `Final offers (${L.final.length})`, 'on') : wave && L.waveDone ? btn('wave', 'Results') : '', ...advOff()],
+  return foPage({ tab: 'f', sec: 'fa', key: 'fa' + pos, t: 'Free agents', sub: pre ? 'Opens after re-signing' : wave ? L.waveDone ? 'This wave is over' : `Wave ${wave} of 3. Offers are answered when it ends` : 'Best players first, with the salary each one wants', tools: foPos('fa', pos), foot: [L.final?.length ? btn('wave', `Final offers (${L.final.length})`, 'on') : wave && L.waveDone ? btn('wave', 'Results') : '', ...advOff()],
     body: (wave ? foFacts([['Wave', `${wave} of 3`, L.waveDone ? 'Finished' : { 1: '3.5 stars and up', 2: '2.5 to 3 stars', 3: 'Everyone left' }[wave]], ['You have offered', money(offersTotal()), `${Object.keys(L.offers).length} player${Object.keys(L.offers).length === 1 ? '' : 's'}`], ['Left to offer', money(capRoom(me()) - offersTotal()), 'Cap room after your offers'], ['Visits left', L.hosts || 0, 'A visit shows the best other offer']]) : '') + (pool.length ? foList(pool.map(row)) : foNone('Nobody here.')) });
 };
 
@@ -176,12 +193,12 @@ function foMarket() { // prices and supply by position
   const who = (p, t) => p ? `<span class="fomp">${face(p)}<span class="fon"><small>${t}</small><b>${esc(nm(p))}</b><span class="fost">${starH(stars(p))}</span></span></span>` : `<span class="fomp"><span class="fon"><small>${t}</small><b>${t === 'Your starter' ? 'Open spot' : 'Nobody'}</b></span></span>`;
   return `<div class="fomarket">${POS.map(pos => { const a = pool.filter(p => p.pos === pos).sort((x, y) => raw(y) - raw(x)), x = L.heat?.[pos] || 1, n = a.filter(p => stars(p) >= 3).length, b = a[0], s = starterOf(pos), up = b && (!s || raw(b) > raw(s) + .4); return `<button data-a="fapos|${pos}"><span class="fomh">${foChip(pos)}<b>${POS_NAME[pos]}</b>${up ? '<u class="fotag">Upgrade</u>' : ''}</span><span class="fomv">${who(b, early ? 'Best on the way' : 'Best available')}${who(s, 'Your starter')}</span><span class="fomf"><span>${n ? `${n} with 3 stars or more` : 'None with 3 stars'}</span>${live ? `<b class="${x > 1.02 ? 'badc' : x < .98 ? 'good' : ''}">${Math.abs(x - 1) < .005 ? 'Normal prices' : `Prices ${pctW(x)}`}</b>` : b ? `<b>${esc(b.ln)} asks ${money(askFor(b, me()).sal)}</b>` : ''}</span></button>`; }).join('')}</div>${foNote(early ? 'A forecast: some of these players will still re-sign with their teams.' : live ? 'Few players and many buyers push prices up.' : 'Prices move once free agency opens. Players signed during the season cost 15% less.')}`;
 }
-function foSigned() {
-  const a = (L.deals || []).filter(x => P(x.p)); UI.list = a.map(x => x.p);
-  return a.length ? foList(a.map((x, i) => { const p = P(x.p); return foRow(p, { no: i + 1, note: `${esc(tname(x.t))}, age ${p.age}`, tag: x.t === me() ? 'Yours' : '', val: money(x.s), sub: foYears(x.y) }); })) : foNone('The biggest free agent signings of the offseason show up here.');
+function foSigned(n) {
+  const a = (L.deals || []).filter(x => P(x.p)).slice(0, n); if (!n) UI.list = a.map(x => x.p);
+  return a.length ? foList(a.map((x, i) => { const p = P(x.p); return foRow(p, { no: i + 1, note: `${esc(tname(x.t))}, age ${p.age}`, tag: x.t === me() ? 'Yours' : '', val: money(x.s), sub: foYears(x.y) }); }), n) : foNone('The biggest free agent signings of the offseason show up here.');
 }
 V.money = () => {
-  const k = UI.sub.mn || 'Future', [tab, sec, t, sub, f] = { Future: ['c', 'future', 'Future cap', 'What is signed, and what that leaves', foFuture], Deals: ['c', 'deals', 'Your deals', 'What you pay, against what each player would cost today', foDeals], Rivals: ['c', 'rivals', 'Rival cap room', 'Who can outspend you', foRivals], Market: ['t', 'market', 'Market prices', 'The best free agent at every position, next to your starter', foMarket], Signed: ['t', 'signed', 'Biggest signings', 'This offseason, across the league', foSigned] }[k];
+  const k = UI.sub.mn || 'Future', [tab, sec, t, sub, f] = { Future: ['c', 'future', 'Future cap', 'What is signed, and what that leaves', foFuture], Deals: ['c', 'deals', 'Your deals', 'What you pay, against what each player would cost today', foDeals], Rivals: ['c', 'rivals', 'Rival cap room', 'Who can outspend you', foRivals], Market: ['f', 'market', 'Market prices', 'The best free agent at every position, next to your starter', foMarket], Signed: ['f', 'signed', 'Biggest signings', 'This offseason, across the league', foSigned] }[k];
   return foPage({ tab, sec, t, sub, foot: advOff(), body: f() });
 };
 // Re-signing and the franchise tag, on Home in those two weeks.
@@ -267,9 +284,9 @@ ACT.drafttracker = () => {
 // ---- getting around ----
 { const old = Menus.back; Menus.back = function () { if (L && $('#modal').hidden && $('#game').hidden) { const b = $('#app .fopage [data-foback]'); if (b) { b.click(); return true; } if ($('#app .fopage')) return false; } return old.call(this); }; }
 document.addEventListener('keydown', e => { // number keys open the pages of the tab
-  if (!/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !$('#modal').hidden || !$('#game').hidden || Menus.typing()) return; document.querySelectorAll('#app .fonav>button:not(.foswap)')[e.key - 1]?.click();
+  if (!/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !$('#modal').hidden || !$('#game').hidden || Menus.typing()) return; document.querySelectorAll('#app .fonav>button')[e.key - 1]?.click();
 });
 // On a phone the menu is one row: keep the page you are on in sight.
 { const old = render; render = function () { old(); const n = $('#app .fonav'), b = n?.querySelector('.foon'); if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }; }
 // The team page opens each tab on its own.
-c302TeamMenu = function () { return v2Shell('Team', L.year + ' · ' + esc(weekLabel()), tmPage(c302Menu([['view|roster', 'Roster', 'Players, depth and health'], ['view|coaching', 'Coaching', 'Goals, schemes and staff'], ['view|moves', FO.t.n, FO.t.d], ['view|deals', FO.c.n, FO.c.d], ['view|dynasty', 'Dynasty', 'Team history and legacy']])), polBtn('close', 'Back')); };
+c302TeamMenu = function () { return v2Shell('Team', L.year + ' · ' + esc(weekLabel()), tmPage(c302Menu([['view|roster', 'Roster', 'Players, depth and health'], ['view|coaching', 'Coaching', 'Goals, schemes and staff'], ...Object.values(FO).map(x => ['view|' + x.v, x.n, x.d]), ['view|dynasty', 'Dynasty', 'Team history and legacy']])), polBtn('close', 'Back')); };
