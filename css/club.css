@@ -1,0 +1,43 @@
+/* Stadium & city (js/clublook.js). It sits in the frame of the franchise pages and borrows the parts of the coaching pages (.cl). Colors only come from the theme and the teams. */
+.bz{--gh:color-mix(in srgb,var(--line) 62%,transparent);--soft:color-mix(in srgb,var(--ink) 9%,var(--bg))}
+.bzpic{height:clamp(170px,24vw,300px)}.bzpic .hspic{height:100%}
+.bzname{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:-12px}:is(.cl,#_) .bzname h2{margin:0 0 4px;font:400 clamp(27px,3.2vw,38px)/1 var(--head);text-transform:uppercase;color:var(--title)}.bzname .v2btn{flex:none}
+.bznote{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;padding:13px 16px;border-left:6px solid var(--flag);background:color-mix(in srgb,var(--flag) 13%,var(--deep))}.bznote b{font-weight:600}
+.bzfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 0}
+#mc.gp .bzfacts>*{display:block;min-width:0;padding:2px 14px;text-align:left;border:0;border-left:1px solid var(--gh);border-radius:0;background:none;box-shadow:none;color:var(--ink)}#mc.gp .bzfacts>:first-child{padding-left:0;border:0}
+:is(.cl,#_) .bzfacts :is(small,em){display:block;font:500 var(--s16)/1.2 var(--body);color:var(--dim)}:is(.cl,#_) .bzfacts b{display:block;margin:5px 0 3px;font:400 clamp(25px,2.7vw,34px)/1 var(--head)}#mc.gp button:hover>b{color:var(--flag)}
+.bz b.good,.bz .good{color:var(--good)}.bz b.badc,.bz .badc{color:var(--bad)}.bz b.flag,.bz .flag{color:var(--flag)}
+.bzbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;margin-bottom:10px}.bzbar .clseg{height:18px}.bzbar b{font:400 34px/1 var(--head)}.bzbar+p{margin-bottom:8px!important}
+.bzdo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:9px}.cltwo .bzdo{grid-template-columns:minmax(0,1fr)}
+#mc.gp .bzdo .v2btn{display:block;width:100%;padding:13px 16px;text-align:left}:is(.cl,#_) .bzdo .v2btn b{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;font:400 23px/1.05 var(--head)}:is(.cl,#_) .bzdo b i{color:var(--flag)}
+/* ---- tickets ---- */
+.bztix{display:grid;gap:22px;padding:22px 24px 24px;background:var(--deep)}#clubtix{display:grid;gap:18px}
+.bzprice{display:flex;align-items:center;gap:20px}:is(.cl,#_) .bzprice strong{min-width:2.3em;font:400 clamp(58px,8vw,92px)/.8 var(--head);color:var(--title)}.bzprice span{font:400 30px/1.05 var(--head)}:is(.cl,#_) .bzprice small{display:block;margin-top:4px}
+.bzstand{display:grid;grid-template-columns:repeat(50,minmax(0,1fr));gap:3px}.bzstand i{aspect-ratio:1;background:color-mix(in srgb,var(--ink) 14%,var(--bg))}.bzstand i.on{background:var(--flag)}
+.bzslide span{display:block;margin-bottom:2px;font:500 var(--s18)/1 var(--body)}.bzslide input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--flag)}
+.bzpick{display:flex;flex-wrap:wrap;gap:8px}#mc.gp .bzpick .v2btn{flex:1 1 110px;min-height:48px;padding:8px 12px;text-align:center}:is(.cl,#_) .bzpick small{display:block;margin-top:3px}#mc.gp .bzpick .v2btn.selected small{color:var(--bg)}
+/* ---- building and moving ---- */
+.bzplan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 36px;align-items:start}.bzplan>div{display:grid;gap:22px;min-width:0}.bzplan .bzpic{height:220px}
+.bz .clbox>.bzpick+h3{margin-top:18px}#mc.gp .bzin{width:100%;min-height:48px;padding:8px 14px;border:0;border-radius:0;box-shadow:0 0 0 2px var(--line);background:var(--deep);color:var(--ink);font:600 20px/1.1 var(--body)}#mc.gp .bzin+.bzpick{margin-top:10px}#mc.gp .bzin:focus{box-shadow:0 0 0 3px var(--flag);outline:0}
+#mc.gp .bzbill>.v2primary{width:100%;min-height:54px;margin-top:16px;font-size:23px}
+.bzwhere{padding:10px 12px 12px;background:var(--deep)}.bzmap{display:block;width:100%;max-height:min(62vh,560px)}
+.bzmap .land{fill:color-mix(in srgb,var(--ink) 11%,var(--deep));stroke:var(--line);stroke-width:3;stroke-linejoin:miter}.bzteam{fill:color-mix(in srgb,var(--ink) 40%,var(--deep))}
+.bzcity{cursor:pointer}.bzcity .hit{fill:transparent}.bzcity rect{fill:var(--flag);stroke:var(--deeper);stroke-width:2}.bzcity text{font:500 18px/1 var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--deep);stroke-width:5px;stroke-linejoin:round}
+.bzcity:hover text{fill:var(--flag)}.bzcity.on rect{fill:var(--ink);stroke:var(--flag);stroke-width:5}.bzcity.on text{fill:var(--flag);font-size:25px;font-weight:600}.bzmap .way{fill:none;stroke:var(--flag);stroke-width:4;stroke-dasharray:4 9}
+.bzhere rect{fill:var(--t1);stroke:var(--ink);stroke-width:3}.bzhere .in{fill:var(--ink);stroke:none}
+.bzkey{display:flex;flex-wrap:wrap;gap:4px 22px;padding:8px 4px 0;font-size:var(--s16);color:var(--dim)}.bzkey span{display:flex;align-items:center;gap:8px}.bzkey i{width:13px;height:13px;background:var(--flag)}.bzkey .k1{background:var(--t1);box-shadow:0 0 0 2px var(--ink)}.bzkey .k3{width:9px;height:9px;background:color-mix(in srgb,var(--ink) 40%,var(--deep))}
+.bzgo{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 24px;padding:20px 24px;border-top:6px solid var(--tc);box-shadow:inset 0 3px var(--tc2);background:color-mix(in srgb,var(--tc) 34%,var(--deep));scroll-margin-top:8px}.bzgo>.hm{width:clamp(84px,11vw,130px);height:auto}:is(.cl,#_) .bzgo h2{margin:5px 0 0;font:400 clamp(31px,4.6vw,56px)/.92 var(--head);text-transform:uppercase;color:var(--ink)}.bzgo>.bzfacts{grid-column:1/-1}:is(.cl,#_) .bzgo :is(small,em){color:var(--ink)}
+#mc.gp .bzcol .v2btn{display:grid;justify-items:center;gap:6px;align-content:center}.bzown{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bzown input{display:block;width:100%;height:46px;margin-top:4px;padding:3px}
+.bzvotes{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:7px;margin-bottom:12px}.bzvotes span{border-bottom:4px solid var(--good);padding-bottom:3px}.bzvotes .no{border-color:var(--bad)}.bzvotes .no img{opacity:.38}.bzvotes img{display:block;width:100%;height:auto}.bzvotes+p{margin-bottom:8px!important}
+.bztowns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:0 34px}
+#mc.gp .bztown{display:grid;grid-template-columns:minmax(0,1.35fr) 84px minmax(0,1.2fr) auto;align-items:center;gap:12px;min-height:62px;padding:6px 8px;border:0;border-bottom:1px solid var(--gh);border-radius:0;background:none;text-align:left;color:var(--ink)!important}
+#mc.gp .bztown:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}:is(.cl,#_) .bztown b{font:400 23px/1 var(--head)}#mc.gp .bztown>span{font:500 var(--s18)/1.15 var(--body)}#mc.gp .bztown:hover b{color:var(--flag)}:is(.cl,#_) .bztown small{display:block;margin-bottom:3px}.bztown .clseg{height:11px}.bztown>:last-child{text-align:right}
+.bz .clseg.flag>i.on{background:var(--flag)}
+/* ---- books ---- */
+.bzyear{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px 14px;padding:9px 0;border-bottom:1px solid var(--gh)}:is(.cl,#_) .bzyear :is(b,strong){font:400 25px/1 var(--head)}.bzyear small{grid-column:1/-1}.bzyear .fometer{height:12px}
+@media(max-width:920px){.bzplan{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ .bzfacts{grid-template-columns:repeat(2,minmax(0,1fr))}#mc.gp .bzfacts>:nth-child(odd){padding-left:0;border:0}.bztix{padding:16px 14px 18px}.bzstand{grid-template-columns:repeat(25,minmax(0,1fr));gap:2px}.bzplan .bzpic{height:180px}
+ .bzwhere{margin-inline:-14px;padding:6px}.bzcity.sm text{display:none}.bzcity text{font-size:25px;stroke-width:7px}.bzcity.on text{font-size:36px}.bzcity .hit{r:32px}.bzteam{display:none}.bzkey{padding:6px 10px}.bzkey span:last-child{display:none}
+ .bzgo{padding:16px 14px}#mc.gp .bztown{grid-template-columns:minmax(0,1fr) 78px auto;gap:4px 12px;padding:9px 6px}.bztown>span:nth-of-type(2){grid-row:2;grid-column:1}.bztown>span:nth-of-type(3){grid-row:1/3;grid-column:3}.bzvotes{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
