@@ -1,5 +1,7 @@
+// Every part runs in calm, clear weather; tests/weather.cjs covers the rest.
+const CALM = "wxOf = () => ({ k: 'clear', w: 0 });";
 // Difficulty, defensive back anticipation and receiver speed, measured on real field snaps.
-require('./load.cjs')(`
+require('./load.cjs')(CALM + `
 let seed=4242;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=d=>{createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 const start=(a=1)=>{F.stop();F.reset0();const G=newGame(0,a,{Q:120,spp:11,play:true});G.poss=G.my=0;G.first=0;G.drive.kr=0;Game.bound=true;Game.start({h:0,a},G);document.querySelector('#modal').hidden=true;return G};
@@ -21,7 +23,7 @@ check(routeSpeed(10,9)>routeSpeed(10,4)&&routeSpeed(10,6)-routeSpeed(8,6)<(field
 console.log('PASS difficulty, anticipation and receiver speed');
 `);
 // Gameplay review checks: scrambles, sideline catches, late fourth downs, arcade on the hard levels.
-require('./load.cjs')(`{
+require('./load.cjs')(CALM + `{
 let seed=777;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=(d,style='realistic')=>{createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style,kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 let G;const line=(i,play)=>{if(i%15===0){F.stop();F.reset0();G=newGame(0,1+i/15%30,{Q:120,spp:11,play:true});G.my=0;G.first=0;Game.bound=true;Game.start({h:0,a:1+i/15%30},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});Game.mine=F.mine=0;F.reset0();F.setup(play||F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
@@ -33,7 +35,7 @@ const runs=(d,st)=>{boot(d,st);const a=[];for(let i=0;i<150;i++){line(i);F.snap(
 console.log('PASS scrambles, sideline catches, late fourth downs and Arcade difficulty');
 }`);
 // Two habits that used to beat every level: bouncing each run outside with repeated cuts, and throwing deep on each play.
-require('./load.cjs')(`{
+require('./load.cjs')(CALM + `{
 let seed=31337;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=d=>{createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 let G;const line=i=>{if(i%15===0){F.stop();F.reset0();const a=1+i/15%30;G=newGame(0,a,{Q:120,spp:11,play:true});G.my=0;G.first=0;Game.bound=true;Game.start({h:0,a},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});Game.mine=F.mine=0;F.reset0();F.setup(F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
@@ -50,7 +52,7 @@ const led=(hands,lead)=>{seed=31337;boot(1);let n=0,dive=0,yards=0;for(let i=0;i
 console.log('PASS outside runs and deep throws are not automatic');
 }`);
 // Quarterback accuracy: the same throws at the same open men, by ratings of 4.5, 7.4 (an average starter) and 9.5. Three leagues, because a few hundred throws in one still swing a lot.
-require('./load.cjs')(`{
+require('./load.cjs')(CALM + `{
 let seed=2468;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=(d,s=2468)=>{seed=s;createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 let G;const line=(i,acc)=>{if(i%15===0){F.stop();F.reset0();const a=1+i/15%30;G=newGame(0,a,{Q:120,spp:11,play:true});G.my=0;G.first=0;Game.bound=true;Game.start({h:0,a},G);document.querySelector('#modal').hidden=true}{const S=G.tm[0];S.e0||=S.e;S.e=(p,a)=>p===S.lu.QB[0]&&a==='acc'?acc:p===S.lu.QB[0]&&a==='poi'?6.5:S.e0(p,a)}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});G.defHab=null;Game.mine=F.mine=0;F.reset0();F.setup(F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
@@ -60,7 +62,7 @@ for(const d of [1,4]){const r=[4.5,7.4,9.5].map(a=>pass(d,a));console.log(DIFF[d
 console.log('PASS quarterback accuracy');
 }`);
 // Coverage: one passer and one set of receivers against defensive backs rated 4.5, 7.3 (an average starter) and 9.5, on the field and simulated.
-require('./load.cjs')(`{
+require('./load.cjs')(CALM + `{
 let seed=1357;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=d=>{seed=1357;createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 const rate=(S,cov)=>{const e0=S.e;S.e=(p,a)=>a==='cov'&&p.pos==='DB'?cov:e0(p,a)};
@@ -74,7 +76,7 @@ const sim=cov=>{boot(1);let a=0,c=0,x=0,b=0;for(let i=0;i<120;i++){L.me=-1;const
 console.log('PASS coverage');
 }`);
 // Arm strength: the same go routes with a weak arm (4.5), an average one (7.1) and a cannon (9.5).
-require('./load.cjs')(`{
+require('./load.cjs')(CALM + `{
 let seed=8642;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const boot=d=>{seed=8642;createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 const rate=(S,arm)=>{const e0=S.e,q=S.lu.QB[0];S.e=(p,a)=>p===q&&a==='arm'?arm:p===q&&(a==='acc'||a==='poi')?7.4:e0(p,a)};

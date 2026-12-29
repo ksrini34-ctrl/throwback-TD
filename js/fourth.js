@@ -67,7 +67,7 @@ function fdMake(G) {
 }
 // The chance to win after each choice: { go, fg, punt }. fg is null out of range.
 function fourthOdds(G) {
-  const k = G.spp / 28, Q = G.Q / k, l = G.sc[G.poss] - G.sc[1 - G.poss], y = G.yl, t = Math.max(0, G.t / k), o = G.tm[G.poss], d = fgDist(G), pr = fgProb(o, d), can = pr > .04, p = fdMake(G), gain = Math.min(97, y + G.tg + 4), td = y + G.tg >= 99.5, miss = Math.max(20, 107 - y);
+  const k = G.spp / 28, Q = G.Q / k, l = G.sc[G.poss] - G.sc[1 - G.poss], y = G.yl, t = Math.max(0, G.t / k), o = G.tm[G.poss], d = fgDist(G), pr = fgProb(o, d, G), can = pr > .04, p = fdMake(G), gain = Math.min(97, y + G.tg + 4), td = y + G.tg >= 99.5, miss = Math.max(20, 107 - y);
   let to = 100 - y - Math.min(99.5 - y, 38 + o.e(o.lu.K[0], 'pnt') * 1.1); to = to < 7 ? 14 : to + 4; // where a punt puts them
   if (G.q > 4 && G.otp >= 1 && l < 0) { // overtime, and only a score keeps it alive
     const S = fdSudden(), tie = 1 - S(FD_KO), three = l > -3 ? 1 : l === -3 ? tie : 0, six = l > -6 ? 1 : l === -6 ? .95 : .47 * tie, D = three ? DRIVES.kick : DRIVES.four;
@@ -92,7 +92,7 @@ function fourthScores(G) {
   const o = fourthOdds(G), l = G.sc[G.poss] - G.sc[1 - G.poss], t = G.t / (G.spp / 28), fg = o.fg ?? -1, kick = fg >= o.punt, safe = kick ? fg : o.punt, end = G.q > 3 && l < 0 && !(G.q > 4 && G.otp < 1);
   if (end && Math.max(o.go, safe) < .004) { const c = l >= -3 && kick && t < 60 ? 'fg' : t < 240 || G.tg <= (G.yl > 35 ? 12 : 4) ? 'go4' : kick ? 'fg' : 'punt'; return { go4: o.go, fg, punt: o.punt, [c]: .01 }; } // all but lost: they play for a score, but not blindly
   // Deep in his own end, on long yardage and with a good kick in hand he wants more of an edge, and he takes the kick that ties it or wins it late.
-  const near = G.yl < 45 ? (45 - G.yl) * .002 + Math.max(0, 25 - G.yl) * .008 : 0, long = Math.max(0, Math.min(G.tg, 12) - 5) * .008 + (kick ? clamp(G.tg - 2, 0, 4) * .01 : 0), points = kick && l <= 0 && l >= -3 && G.q > 3 && t < 240 && fgProb(G.tm[G.poss], fgDist(G)) > .6 ? .04 : 0;
+  const near = G.yl < 45 ? (45 - G.yl) * .002 + Math.max(0, 25 - G.yl) * .008 : 0, long = Math.max(0, Math.min(G.tg, 12) - 5) * .008 + (kick ? clamp(G.tg - 2, 0, 4) * .01 : 0), points = kick && l <= 0 && l >= -3 && G.q > 3 && t < 240 && fgProb(G.tm[G.poss], fgDist(G), G) > .6 ? .04 : 0;
   const care = points + (.02 + near + long) * (end ? clamp(4 * safe * (1 - safe), t > 240 ? .3 : .02, 1) : 1);
   return { go4: o.go - care, fg, punt: o.punt };
 }

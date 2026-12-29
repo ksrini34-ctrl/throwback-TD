@@ -103,7 +103,7 @@ Object.assign(Game, {
   ask(own, list, x) { // list: [call, title, line, how sensible it is]
     this.say = { own, list }; this.choices(list.map(([k, t, n, g]) => ['qbsay|' + k, t, k === own ? n : `${n ? n + '. ' : ''}${pct(heed(g))}`, k === own]), '', `${esc(bossName())} leans toward ${CALLS[own]}. ${x || 'What do you tell him?'}`);
   },
-  run4(c) { const G = this.G; if (c === 'go4') return this.line(); if (c === 'fg' && this.clutch()) return this.sendKick(); if (c === 'fg') { const d = fgDist(G), ok = chance(fgProb(G.tm[G.poss], d)); doFg(G, ok, d); toast(ok ? `Field goal good from ${d}` : `Field goal missed from ${d}`); SND.play(ok ? 'good' : 'miss'); } else toast(doPunt(G)); G.running = false; this.next(); },
+  run4(c) { const G = this.G; if (c === 'go4') return this.line(); if (c === 'fg' && this.clutch()) return this.sendKick(); if (c === 'fg') { const d = fgDist(G), ok = chance(fgProb(G.tm[G.poss], d, G)); doFg(G, ok, d); toast(ok ? `Field goal good from ${d}` : `Field goal missed from ${d}`); SND.play(ok ? 'good' : 'miss'); } else toast(doPunt(G)); G.running = false; this.next(); },
   run6(c) { const G = this.G; if (c === 'two') return this.line(true); simExtraPoint(G); this.next(); },
 });
 {

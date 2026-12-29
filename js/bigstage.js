@@ -41,7 +41,7 @@ function bsStage(l, id, over = {}, home) {
   for (const k of ['big', 'tag', 'sky', 'wx', 'title', 'cold']) if (over[k] !== undefined) S[k] = over[k]; if (over.cat === 'moment') { S.eyebrow = 'Famous finish'; S.tag = over.tag ? over.tag + ' · today’s players' : over.big ? 'Played by today’s teams' : S.tag; }
   if (!S.lvl) Object.assign(S, { c: ['#214941', '#e8ba57'], art: 'star', big: S.big || 'EXHIBITION', tag: S.tag || '', eyebrow: 'Exhibition' });
   if (!S.wx) { const cold = l === 'college' ? BS_COLD : COLD; S.wx = S.cold && cold.includes(home) ? chance(.4) ? 'snow' : 'clear' : chance(.1) ? 'rain' : 'clear'; }
-  S.sky ||= pick(['day', 'dusk', 'night']); return S;
+  S.wind ??= wxRoll(Math.random, 0).w; if (over.wx && Math.abs(S.wind) > 12) S.wind = Math.sign(S.wind) * 12; S.sky ||= pick(['day', 'dusk', 'night']); return S;
 }
 function bsLaunch({ x, occ, ch, run, back }) {
   if (R23.ex) return; const prior = { L, id: NEXT_ID, slot };
@@ -53,7 +53,7 @@ function bsLaunch({ x, occ, ch, run, back }) {
 // The score so far, shared out over the quarters already played, so the box score adds up.
 function bsLine(n, q, ot) { const a = [0, 0, 0, 0], k = Math.min(q, 4) - (q > 4 ? 0 : 1); if (ot) a[4] = ot; let left = n - (ot || 0), i = 0; while (left > 0) { const v = left === 8 ? 8 : left % 7 === 0 || left >= 10 ? 7 : left >= 6 ? 6 : left >= 3 ? 3 : left; a[k > 0 ? i++ % k : 0] += v; left -= v; } return a; }
 function bsSetup(G, m) {
-  const c = BS.cx, S = c.S, at = c.ch?.at; G.bs = S; G.wx = S.wx; G.sky = S.sky; if (S.po || c.ch || c.run) G.po = true; if (S.neutral) G.tm[0].adv = 0;
+  const c = BS.cx, S = c.S, at = c.ch?.at; G.bs = S; G.wx = S.wx; G.wind = S.wind; G.sky = S.sky; if (S.po || c.ch || c.run) G.po = true; if (S.neutral) G.tm[0].adv = 0;
   if (at) {
     const [q, t] = at, [us, them] = c.ch.sc, [yl, dn, tg] = c.ch.ball, o = 1 - m; Object.assign(G, { q, t, poss: m, first: m, yl, dn, tg, phase: 'play', drive: { n: 0, y: yl, kr: 0 }, otp: q > 4 ? c.ch.otp || 0 : 0, toss: 0, newQ: false });
     const late = q > 4 && us !== them ? Math.abs(us - them) : 0; G.sc[m] = us; G.sc[o] = them; G.line[m] = bsLine(us, q, us > them ? late : 0); G.line[o] = bsLine(them, q, them > us ? late : 0); G.to[m] = c.ch.to[0]; G.to[o] = c.ch.to[1];
@@ -147,8 +147,8 @@ function bsSituation(ch) { if (!ch.at) return 'Full game, from the opening kicko
 function bsIntro() {
   const c = BS.cx, S = c.S, g = c.g, num = v => ovrOf(v), card = (tid, mine) => { const t = T(tid); return `<section class="bs-team" style="--tc:${t.c1};--tk:${t.c2}">${helmet(t, 132)}<h2><small>${esc(t.city === t.name ? '' : t.city)}</small>${esc(t.name)}</h2><p>${mine && !c.x.local ? '<b>You</b>' : ''}<span>Offense ${num(offRate(tid))}</span><span>Defense ${num(defRate(tid))}</span></p><ul>${bsKey(tid).map(p => `<li>${face(p)}<span>${esc(nm(p))}<small>${p.pos}</small></span></li>`).join('')}</ul></section>`; };
   const t = BS.toss, foot = polBtn('bsback', 'Back') + (t ? polBtn('bstoss', 'Coin toss', '') : '') + polBtn('bskick', 'Kick off', 'v2primary');
-  const wx = S.wx === 'snow' ? 'Snow' : S.wx === 'rain' ? 'Rain' : { day: 'Clear day', dusk: 'Clear at dusk', night: 'Clear night' }[S.sky];
-  return bsWrap(S, 'bs-intro', `<header><small>${esc(c.run ? 'Playoff run · Round ' + (c.run.round + 1) : S.eyebrow)}</small><h1>${esc(S.big)}</h1><p>${esc([S.tag, wx].filter(Boolean).join(' · '))}</p></header><div class="bs-vs">${card(g.a, g.a === me())}<div class="bs-mid">${bsEmblem(S, 120)}<b>${S.neutral ? 'VS' : 'AT'}</b></div>${card(g.h, g.h === me())}</div>${c.ch ? `<section class="bs-brief"><h3>${esc(c.ch.n)}</h3><p>${esc(c.ch.d)}</p><p class="bs-sit">${bsSituation(c.ch)}</p>${bsGoals(c.ch)}</section>` : ''}`, foot);
+  const wx = S.wx === 'snow' ? 'Snow' : S.wx === 'rain' ? 'Rain' : { day: 'Clear day', dusk: 'Clear at dusk', night: 'Clear night' }[S.sky], wind = Math.abs(S.wind || 0) >= WX_CALM ? `Wind ${Math.abs(S.wind)} mph` : '';
+  return bsWrap(S, 'bs-intro', `<header><small>${esc(c.run ? 'Playoff run · Round ' + (c.run.round + 1) : S.eyebrow)}</small><h1>${esc(S.big)}</h1><p>${esc([S.tag, wx, wind].filter(Boolean).join(' · '))}</p></header><div class="bs-vs">${card(g.a, g.a === me())}<div class="bs-mid">${bsEmblem(S, 120)}<b>${S.neutral ? 'VS' : 'AT'}</b></div>${card(g.h, g.h === me())}</div>${c.ch ? `<section class="bs-brief"><h3>${esc(c.ch.n)}</h3><p>${esc(c.ch.d)}</p><p class="bs-sit">${bsSituation(c.ch)}</p>${bsGoals(c.ch)}</section>` : ''}`, foot);
 }
 function bsTossPage() {
   const c = BS.cx, S = c.S, t = BS.toss, o = T(c.g.h === me() ? c.g.a : c.g.h); let body, foot = '';

@@ -1,0 +1,8 @@
+/* The forecast line on the pages that show your next game. */
+.wxline{display:inline-flex;align-items:center;gap:9px;margin:8px 0 0;text-align:left;color:var(--ink)}
+.wxline .wxi{flex:none;width:28px;height:28px}
+.wxline span{min-width:0}
+:is(.wxline,#_) b{display:block;font-weight:400;font-size:20px;line-height:1.05;color:var(--ink)}
+:is(.wxline,#_) small{display:block;font-size:16px;line-height:1.15;color:var(--ink);text-transform:none;letter-spacing:0}
+.clvs .wxline{max-width:250px}
+@media(max-width:760px){.clvs .wxline{flex-direction:column;gap:3px;text-align:center;max-width:120px}:is(.cl,#_) .clvs .wxline small{display:none}:is(.cl,#_) .clvs .wxline b{font-size:18px}}

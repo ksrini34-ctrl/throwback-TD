@@ -4,7 +4,7 @@ Object.assign(F, {
   // Down the middle he can return it. Near a sideline he can't, but aim past the line and the ball goes out early.
   punt() {
     const G = this.G, o = G.tm[G.poss], D = G.tm[1 - G.poss], k = o.lu.K[0], los = 10 + G.yl, x = Math.max(1.5, los - 13), v = this.wide(), r = o.e(k, 'pnt'), ks = this.kit[G.poss], kd = this.kit[1 - G.poss];
-    this.K = { kind: 'punt', k, x, los, r, max: 39 + r * 1.4 - (this.wx === 'snow' ? 3 : 0), wind: +(gauss(0, kickLv() + 1) * 2).toFixed(0), ph: 0, a: 0, p: 0, t: 0, pt: 0, cam: clamp(x - v * .2, -5, 125 - v) };
+    this.K = { kind: 'punt', k, x, los, r, max: 39 + r * 1.4 - (this.wx === 'snow' ? 3 : 0), wind: wxKick(this.G, kickLv()), ph: 0, a: 0, p: 0, t: 0, pt: 0, cam: clamp(x - v * .2, -5, 125 - v) };
     const M = (p, sd, x, y, r, o) => ({ p, sd, x, y, hx: x, hy: y, vx: 0, vy: 0, fx: rnd(0, 8), stun: 0, r, face: sd ? -1 : 1, spr: manSprites(sd ? kd : ks, p.sk || 0, r === 'OL' || r === 'DL'), ...o });
     this.ents = [...[...o.ol, o.lu.TE[0], ...o.lu.RB].map((p, i) => M(p, 0, los - 1, MID + (i - 3.5) * 1.8, 'OL')), ...[...D.lu.DL, ...D.lu.LB].map((p, i) => M(p, 1, los + 1, MID + (i - 3) * 2, 'DL')), M(o.lu.WR[0], 0, los - .5, 4, 'G'), M(o.lu.WR[1], 0, los - .5, W - 4, 'G'), M(D.lu.DB[0], 1, Math.min(los + 44, 104), MID, 'PR'), M(k, 0, x - 1.6, MID, 'K')]; this.kicker = this.ents.at(-1);
     this.carrier = null; this.play = null; this.ball = null; this.st = 'kick'; this.msg = null; if (Math.abs(this.cam - this.K.cam) > 45) this.cam = this.K.cam; this.ui.hud();
@@ -34,7 +34,7 @@ Object.assign(F, {
     if (K.ph === 2 && K.t >= KICK_T) { const k = Math.min(1, (K.t - KICK_T) / K.dur); if (k < 1) this.drawFlight(k, q => [K.x + (K.ex - K.x) * q, MID + (K.ey - MID) * q, Math.sin(q * Math.PI) * 95 + 8 * (1 - q)], 0, 1, 95); else { const r = this.ents.find(e => e.r === 'PR'); if (K.ret) this.drawBall(this.sx(r.x) - 4, this.sy(r.y) - 10); else this.drawBall(this.sx(K.ex), this.sy(K.ey)); } }
     if (K.ph > 1) return; const w = Math.min(190, this.VW * .5), x = this.VW - w - 16, y = VH - 28, at = q => clamp(((q - K.los) / K.max - .4) / .6, 0, 1), far = at(110), near = Math.min(at(90), .88), box = (c, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x + w * (1 - b)), y, Math.round(w * (b - a)), 12); };
     g.fillStyle = '#0a1030'; g.fillRect(x - 3, y - 3, w + 6, 18); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, w + 4, 16); g.fillStyle = '#0a1030'; g.fillRect(x, y, w, 12); box('#2f8a4e', Math.min(near, far), far); box('#a33a2c', far, 1); g.fillStyle = '#ffd23f'; g.fillRect(x + w * (1 - K.p), y + 3, w * K.p, 6); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x + w * (1 - K.p)) - 1, y - 3, 3, 18);
-    this.text(`PUNT FROM ${spot(this.G.yl).toUpperCase()}`, this.VW / 2, 92, '#fff', 24); this.text(K.wind ? `WIND ${K.wind > 0 ? '↓' : '↑'} ${Math.abs(K.wind)}` : 'NO WIND', this.VW / 2, 112, '#ffd23f', 17); this.text(K.ph ? Math.abs(K.a) > MID ? 'TOO WIDE' : Math.abs(K.a) > MID - 6.5 ? 'NO RETURN HERE' : 'TAP TO AIM' : 'TAP FOR DISTANCE', this.VW / 2, VH - 44, '#fff', 17);
+    this.text(`PUNT FROM ${spot(this.G.yl).toUpperCase()}`, this.VW / 2, 92, '#fff', 24); this.text(K.wind ? `WIND ${K.wind > 0 ? '↓' : '↑'} ${wxMph(K.wind)} MPH` : 'NO WIND', this.VW / 2, 112, '#ffd23f', 17); this.text(K.ph ? Math.abs(K.a) > MID ? 'TOO WIDE' : Math.abs(K.a) > MID - 6.5 ? 'NO RETURN HERE' : 'TAP TO AIM' : 'TAP FOR DISTANCE', this.VW / 2, VH - 44, '#fff', 17);
   },
 });
 const twoAdvice = G => { const d = G.sc[G.poss] - G.sc[1 - G.poss]; return G.q === 4 && [-10, -5, -2, 1, 5, 12].includes(d) ? 'two' : 'xp'; };
@@ -47,7 +47,7 @@ Object.assign(Game, {
   choices(a, x = '', head = '') { this.panel(`<div class="calls">${head && `<p>${head}</p>`}${a.map(([k, t, n, c]) => `<button class="call ${c ? 'cp' : ''}" data-a="${k}"><h3>${t}</h3><small>${n}</small>${c ? '<em>Coach\'s pick</em>' : ''}</button>`).join('')}${x}</div>`); },
   fourth() { const G = this.G; this.clock(); this.paid = 1; if (G.over) return this.next(); this.hud(); this.show(10 + G.yl); F.setup(F.autoPlay()); F.st = 'idle'; F.carrier = null; this.pre(); this.fourthCalls(); },
   fourthCalls() {
-    const G = this.G, d = fgDist(G), pr = fgProb(G.tm[this.mine], d), c = fourthAdvice(G), end = G.q > 4 && G.otp === 1 && G.sc[this.mine] < G.sc[1 - this.mine];
+    const G = this.G, d = fgDist(G), pr = fgProb(G.tm[this.mine], d, G), c = fourthAdvice(G), end = G.q > 4 && G.otp === 1 && G.sc[this.mine] < G.sc[1 - this.mine];
     this.choices([['go4', 'Go for it', `4th and ${100 - G.yl <= G.tg + .05 ? 'goal' : Math.max(1, Math.round(G.tg))}`, c === 'go4'], ...(d <= 68 ? [['fg', `Kick ${d}`, pr > .8 ? 'Good chance' : pr > .5 ? 'A real test' : 'Long shot', c === 'fg']] : []), ...(G.yl>=75?[['simfg', 'Sim field goal', `${d}-yard attempt`]]:[['punt', 'Punt', end ? 'This ends the game' : `From ${spot(G.yl)}`, c === 'punt']])], G.ro > 0 && G.to[this.mine] > 0 && G.t < 90 && (G.q === 2 || G.q > 3) ? this.toBtn(1) : '');
   },
   pat() { const G = this.G, D = G.drive, c = twoAdvice(G); this.show(106); this.choices([['xp', 'Kick extra point', '1 point'], ['simxp', 'Sim extra point', '1 point', c === 'xp'], ['two', 'Go for two', 'One play from the 2', c === 'two']], '', D.n ? `Touchdown drive: ${D.n} play${D.n === 1 ? '' : 's'}, ${100 - D.y} yards` : ''); },
@@ -62,7 +62,7 @@ Object.assign(Game, {
   },
 });
 Object.assign(Game.act, {
-  simfg() { const G=Game.G; if(!G||G.over||G.dn!==4||G.yl<75||G.poss!==Game.mine||F.st!=='idle'||Tut.on)return;const d=fgDist(G),good=chance(fgProb(G.tm[G.poss],d));doFg(G,good,d);toast(good?'Field goal good':'Field goal missed');SND.play(good?'good':'miss');Game.next(); },
+  simfg() { const G=Game.G; if(!G||G.over||G.dn!==4||G.yl<75||G.poss!==Game.mine||F.st!=='idle'||Tut.on)return;const d=fgDist(G),good=chance(fgProb(G.tm[G.poss],d,G));doFg(G,good,d);toast(good?'Field goal good':'Field goal missed');SND.play(good?'good':'miss');Game.next(); },
   simxp() { const G=Game.G; if(!G||G.over||G.phase!=='pat'||G.poss!==Game.mine||F.st!=='idle'||Tut.on)return; const good=simExtraPoint(G); toast(good?'Extra point good':'Extra point missed'); SND.play(good?'good':'miss'); Game.next(); },
   half() { clearTimeout(Game.tm); Game.G.ht = 0; Game.next(); }, toss1() { Game.G.toss = 0; Game.next(); }, toss2() { const G = Game.G; if (G.toss) { G.toss = 0; G.poss = 1 - Game.mine; } Game.next(); },
   livebox() { const G = Game.G; boxCard({ h: G.h, a: G.a, sc: G.sc, line: G.line, x: `${G.q > 4 ? 'Overtime' : 'Quarter ' + G.q}, ${clockStr(G)} left`, live: 1, ...boxLines(G, id => G.tm[POS.some(k => G.tm[1].lu[k].some(p => String(p.id) === String(id))) ? 1 : 0].tid) }); },

@@ -206,7 +206,7 @@ function v2Home(){
   else if(['resign','fa1','fa2','fa3'].includes(L.stage)){name='League free agency';desc='AI management handles signings and negotiations while you prepare for the season.';action='v2market';label='Advance league';}
   else if(['draft','udfa'].includes(L.stage)){name='Draft & training camp';desc='Your AI front office selects prospects. Review the next season after the draft.';action='v2draft';label='Run draft & camp';}
   task='<div class="v2match"><div class="v2calendaricon">'+L.year+'</div><div><small>OFFSEASON</small><h2>'+name+'</h2><p>'+desc+'</p></div>'+v2Button(action,label,'v2primary')+'</div>';
- }else if(g){task='<div class="v2match"><div>'+helmet(opp,80)+'</div><div><small>'+esc(weekLabel().toUpperCase())+(L.mode==='coach'&&!['oc','hc'].includes(c.role)&&featured?' · FEATURED ASSIGNMENT':'')+'</small><h2>'+(g.h===me()?'vs ':'at ')+esc(tname(opp))+'</h2><p>'+recStr(opp)+' · '+(L.mode==='player'&&!featured?(c.bench?'Benched — coach decides the starting lineup':p?.inj&&!p.inj.play?'Injured — medical staff decides availability':p?.res?'Backup — coach decides the starting lineup':'Inactive — not available for this game'):featured?'You can take the field.':'Your assignment is simulated by the coaching staff.')+'</p></div><div class="v2row">'+v2Button('v2advance','Sim')+(featured?v2Button('v2play','Play game','v2primary'):'')+'</div></div>';}
+ }else if(g){task='<div class="v2match"><div>'+helmet(opp,80)+'</div><div><small>'+esc(weekLabel().toUpperCase())+(L.mode==='coach'&&!['oc','hc'].includes(c.role)&&featured?' · FEATURED ASSIGNMENT':'')+'</small><h2>'+(g.h===me()?'vs ':'at ')+esc(tname(opp))+'</h2><p>'+recStr(opp)+' · '+(L.mode==='player'&&!featured?(c.bench?'Benched — coach decides the starting lineup':p?.inj&&!p.inj.play?'Injured — medical staff decides availability':p?.res?'Backup — coach decides the starting lineup':'Inactive — not available for this game'):featured?'You can take the field.':'Your assignment is simulated by the coaching staff.')+'</p>'+wxLine(g)+'</div><div class="v2row">'+v2Button('v2advance','Sim')+(featured?v2Button('v2play','Play game','v2primary'):'')+'</div></div>';}
  else task='<div class="v2match"><span class="v2calendaricon">BYE</span><div><small>'+esc(weekLabel())+'</small><h2>'+ (L.phase==='post'?'League playoffs':'Rest week')+'</h2><p>No scheduled game for your team.</p></div>'+v2Button('v2advance','Advance','v2primary')+'</div>';
  const rec=(c.notes||[]).slice(0,1).map(n=>'<div class="v2newsrow"><small>'+esc(n.w||'')+' · '+n.y+'</small><p>'+esc(n.s)+'</p></div>').join('');
  return task+hero+stats+careerHome()+'<div class="cxtwo">'+ciStandings()+ciLeaders()+'</div><div class="v2dashboardgrid">'+ciNext(4)+(rec?v2Panel('Career update',rec):'')+'</div>';
@@ -289,7 +289,7 @@ for(const k of v2Restricted){if(typeof ACT[k]!=='function')continue;const old=AC
 const v2HeadOnField=()=>L?.mode==='coach'&&L.coachCareer?.role==='hc';
 const v2OnlyOffense=()=>L&&!v2Franchise()&&!v2HeadOnField();
 const v2OldFourth=Game.fourth,v2OldPat=Game.pat,v2OldKickChoice=Game.kickChoice,v2OldToss=Game.toss,v2OldOppDraw=Game.oppDraw,v2OldMenu=Game.act.menu,v2OldTimeout=Game.act.timeout,v2OldFG=Game.act.fg;
-Game.fourth=function(){if(!v2OnlyOffense())return v2OldFourth.call(this);const G=this.G;this.clock();this.paid=1;if(G.over)return this.next();const c=fourthAdvice(G);if(c==='go4')return this.line();if(c==='fg'&&this.clutch())return this.sendKick();if(c==='fg'){const d=fgDist(G);doFg(G,chance(fgProb(G.tm[G.poss],d)),d);}else doPunt(G);G.running=false;this.next();};
+Game.fourth=function(){if(!v2OnlyOffense())return v2OldFourth.call(this);const G=this.G;this.clock();this.paid=1;if(G.over)return this.next();const c=fourthAdvice(G);if(c==='go4')return this.line();if(c==='fg'&&this.clutch())return this.sendKick();if(c==='fg'){const d=fgDist(G);doFg(G,chance(fgProb(G.tm[G.poss],d,G)),d);}else doPunt(G);G.running=false;this.next();};
 Game.pat=function(){if(!v2OnlyOffense())return v2OldPat.call(this);const G=this.G;if(twoAdvice(G)==='two')return this.line(true);const k=G.tm[G.poss].lu.K[0],ok=chance(clamp(.90+G.tm[G.poss].e(k,'kac')*.009,0,.99));rec(G,k,'xpa');if(ok)rec(G,k,'xpm');doPat(G,ok);return this.next();};
 Game.kickChoice=function(){if(!v2OnlyOffense())return v2OldKickChoice.call(this);this.G.on=0;this.next();};
 Game.toss=function(){if(!v2OnlyOffense())return v2OldToss.call(this);this.G.toss=0;this.next();};
@@ -300,7 +300,7 @@ Game.act.timeout=function(){if(v2OnlyOffense()&&Game.G.poss!==Game.mine)return n
 const handsOff=()=>!!L&&!Tut.on&&!R23.ex&&(v2OnlyOffense()||!!(L.college&&L.collegeCareer));
 Object.assign(Game,{
   lead(){const G=this.G;return G.sc[this.mine]-G.sc[1-this.mine];},
-  kickOdds(){const G=this.G;return fgProb(G.tm[this.mine],fgDist(G));},
+  kickOdds(){const G=this.G;return fgProb(G.tm[this.mine],fgDist(G),G);},
   kickOk(){const G=this.G;return (G.q===2||G.q>3&&this.lead()>=-3)&&this.kickOdds()>=.15;},
   // A kick that wins or ties the game at the end is shown on the field.
   clutch(){const G=this.G,d=this.lead();return d<=0&&d>=-3&&(G.q===4&&G.t<60||G.q>4);},
@@ -313,7 +313,7 @@ Game.act.fg=function(){if(v2OnlyOffense()&&!Game.kickOk())return nope('A field g
 {const old=Game.hud;Game.hud=function(){old.call(this);if(!Tut.on&&this.G&&v2OnlyOffense()&&!this.kickOk())for(const b of document.querySelectorAll('#sb [data-a="fg"]'))b.remove();};}
 {const old=Game.line;Game.line=function(two){const G=this.G;if(two||Tut.on||!handsOff()||G.dn>3)return old.call(this,two);this.clock();this.paid=1;if(!this.lastKick()||this.saveTime())return old.call(this,two);if(G.q>3)return this.sendKick();const d=fgDist(G),ok=chance(this.kickOdds());doFg(G,ok,d);toast(ok?`Field goal good from ${d}`:`Field goal missed from ${d}`);SND.play(ok?'good':'miss');G.running=false;this.next();};}
 // The kick plays out by itself, with the same odds as a simulated one.
-{const old=F.kick;F.kick=function(kind){old.call(this,kind);const K=this.K,o=this.G.tm[this.G.poss];if(kind!=='punt'&&handsOff())K.auto={good:chance(kind==='xp'?clamp((L.college?.93:.9)+o.e(K.k,'kac')*.009,0,.99):fgProb(o,K.d))};};}
+{const old=F.kick;F.kick=function(kind){old.call(this,kind);const K=this.K,o=this.G.tm[this.G.poss];if(kind!=='punt'&&handsOff())K.auto={good:chance(kind==='xp'?clamp((L.college?.93:.9)+o.e(K.k,'kac')*.009,0,.99):fgProb(o,K.d,this.G))};};}
 {const old=F.kickTap;F.kickTap=function(){if(!this.K.auto)return old.call(this);};}
 {const old=F.kickUpdate;F.kickUpdate=function(dt){const K=this.K;if(K.auto&&K.ph===0&&K.t>.9){K.ph=2;K.t=0;this.toKicker();K.good=K.auto.good;K.short=!K.good&&K.d>K.rng;K.off=K.good?rnd(-.6,.6)*POST:(chance(.5)?1:-1)*(POST+rnd(.3,2.5));K.dur=.75+K.d*.017;K.end=K.short?120-Math.min(8,K.d-K.rng)-1:122;}return old.call(this,dt);};}
 {const old=Game.act.punt;Game.act.punt=function(){if(!handsOff())return old();const G=Game.G;if(F.st!=='idle')return;SND.play('kick');toast(doPunt(G));G.running=false;Game.next();};}

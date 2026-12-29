@@ -22,7 +22,7 @@ const Prac = {
     catch (e) { this.off(); L = prior.L; NEXT_ID = prior.id; slot = prior.slot; R23.ex = null; $('#game').hidden = true; document.body.style.overflow = ''; nope(e.message || 'Practice could not start.'); }
   },
   field(x) {
-    const G = newGame(x.mine, x.opp, { Q: 900, play: true }); Object.assign(G, { wx: 'clear', sky: 'day' }); Tut.on = 1; Game.g = { h: x.mine, a: x.opp }; Game.G = G; Game.mine = 0; Game.paused = false; clearTimeout(Game.tm); Game.rollEnd();
+    const G = newGame(x.mine, x.opp, { Q: 900, play: true }); Object.assign(G, { wx: 'clear', wind: 0, sky: 'day' }); Tut.on = 1; Game.g = { h: x.mine, a: x.opp }; Game.G = G; Game.mine = 0; Game.paused = false; clearTimeout(Game.tm); Game.rollEnd();
     $('#game').hidden = false; $('#game').classList.add('prac'); document.body.style.overflow = 'hidden'; if (!Game.bound) { bindField($('#cv')); Game.bound = true; } for (const k in ART) if (k.startsWith('m,')) delete ART[k]; F.ents = []; F.cam = 35; F.start(G, $('#cv'), Game); this.go();
   },
   off() { this.on = 0; Tut.on = 0; $('#game').classList.remove('prac'); $('#tip').textContent = ''; $('#pre').innerHTML = ''; },

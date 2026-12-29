@@ -32,7 +32,7 @@ function mcDress(html) {
 // College names the coming game in one line of text. It gets the same band as the NFL: helmet, opponent, buttons.
 function mcCollegeGame(box) {
   const g = myGame(), row = box.querySelector('.v2row:has(button)'), m = document.createElement('div'); m.className = 'v2match'; if (!row) return box; const small = box.querySelector('h2')?.textContent || '', rival = box.querySelector('.c270-rival')?.textContent || '';
-  if (g) { const home = g.h === me(), o = T(home ? g.a : g.h), done = g.hs !== undefined, us = home ? g.hs : g.as, them = home ? g.as : g.hs; m.innerHTML = `<div>${helmet(o, 80)}</div><div><small>${esc(L.college.stage === 'regular' ? weekLabel() : small)}</small><h2>${home ? 'vs' : 'at'} ${esc(o.city)}</h2><p>${done ? `${ciWL(us, them)[0]} ${us}–${them}` : `${recStr(o)} · ${esc(c271Status())}`}${rival ? ' · ' + esc(rival) : ''}</p></div>`; }
+  if (g) { const home = g.h === me(), o = T(home ? g.a : g.h), done = g.hs !== undefined, us = home ? g.hs : g.as, them = home ? g.as : g.hs; m.innerHTML = `<div>${helmet(o, 80)}</div><div><small>${esc(L.college.stage === 'regular' ? weekLabel() : small)}</small><h2>${home ? 'vs' : 'at'} ${esc(o.city)}</h2><p>${done ? `${ciWL(us, them)[0]} ${us}–${them}` : `${recStr(o)} · ${esc(c271Status())}`}${rival ? ' · ' + esc(rival) : ''}</p>${wxLine(g)}</div>`; }
   else m.innerHTML = `<div><small>${L.college.stage === 'regular' ? esc(weekLabel()) : L.year}</small><h2>${esc(small)}</h2><p>${L.college.stage === 'complete' ? 'Your season is over.' : 'No game this round.'}</p></div>`;
   m.append(row); return m;
 }

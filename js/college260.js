@@ -49,7 +49,7 @@ function collegeResolveTie(G){
  G.q=Math.max(5,G.q);G.t=0;G.phase='play';G.over=true;
  while(G.sc[0]===G.sc[1])for(let s=0;s<2;s++){
   const sd=G.tm[s],k=sd.lu.K[0],d=42;rec(G,k,'fga');
-  if(chance(fgProb(sd,d))){rec(G,k,'fgm');rec(G,k,'fgl',d);addScore(G,s,3);G.sum.at(-1).x=nm(k)+' overtime field goal';say(G,nm(k)+' hits an overtime field goal',1);}
+  if(chance(fgProb(sd,d,G))){rec(G,k,'fgm');rec(G,k,'fgl',d);addScore(G,s,3);G.sum.at(-1).x=nm(k)+' overtime field goal';say(G,nm(k)+' hits an overtime field goal',1);}
  }
 }
 function collegeBook(g,G){
