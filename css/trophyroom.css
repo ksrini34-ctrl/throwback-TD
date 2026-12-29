@@ -1,0 +1,50 @@
+/* The trophy room (js/trophyroom.js). The frame is the one of the setup pages; small words sit on the theme's own colors, never on the wall. */
+.trm{--wall:#3b2430;--wall2:#442a37;--wood:#5d3a26;--wood2:#8a5d42}
+#mc.trm>.v2body{gap:34px}
+.trm button{font:inherit;color:var(--ink);text-transform:none;letter-spacing:0;border:0;border-radius:0;box-shadow:none;cursor:pointer}
+.trm em,.trm i{font-style:normal}
+.trmsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#mc .trmsum button{display:grid;gap:6px;padding:16px 18px;text-align:left;background:var(--deep);box-shadow:0 0 0 2px var(--line)}
+#mc .trmsum button:hover{box-shadow:0 0 0 4px var(--flag);filter:none}
+.trmsum b{font:400 clamp(40px,4.4vw,60px)/.8 var(--head);color:var(--title)}.trmsum b small{font:500 19px/1 var(--body);color:var(--dim)}
+.trmsum span{font:500 18px/1.15 var(--body)}
+.trmbusy{margin:0;font:500 18px/1.3 var(--body);color:var(--dim)}
+.trmsec{scroll-margin-top:16px;min-width:0}
+#mc .trmsec>h2{display:flex;align-items:baseline;gap:12px;margin:0 0 16px;padding:0 0 9px;font:400 29px/1 var(--head);text-transform:uppercase;letter-spacing:0;color:var(--title);border-bottom:2px solid var(--line)}
+#mc .trmsec>h2 small{font:500 18px/1 var(--body);text-transform:none;color:var(--dim)}
+/* one shelf: the wall and the board run on from piece to piece, the label hangs under it */
+.trmshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:18px 0;grid-auto-flow:dense}
+.trmrings{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.trmpiece{display:grid;grid-template-rows:auto auto auto 1fr;align-content:start;gap:4px;min-width:0;padding:0 0 4px!important;text-align:left;background:none!important}
+.trmcase{position:relative;display:grid;place-items:end center;height:124px;margin-bottom:7px;padding-bottom:12px;background:linear-gradient(var(--wood2),var(--wood2)) 0 calc(100% - 9px)/100% 3px no-repeat,linear-gradient(var(--wood),var(--wood)) bottom/100% 12px no-repeat,repeating-linear-gradient(90deg,var(--wall) 0 12px,var(--wall2) 12px 24px)}
+.trmcase .tro{width:auto;height:80px;image-rendering:pixelated;display:block}.trmrings .trmcase{height:142px}.trmrings .trmcase .tro{height:90px}
+.trmcase i{position:absolute;top:8px;right:8px;min-width:30px;padding:3px 7px 5px;text-align:center;font:400 24px/.9 var(--head);color:#1b1410;background:#ffd23f}
+.trmpiece>:is(b,em,small){padding-inline:2px 12px;overflow-wrap:anywhere}
+.trmpiece>b{font:600 19px/1.1 var(--body)}.trmpiece>em{font:500 17px/1.15 var(--body)}.trmpiece>small{font:500 16px/1.15 var(--body);color:var(--dim)}
+button.trmpiece:hover .trmcase{--wall:#4c2f3e;--wall2:#573647}button.trmpiece:hover>b{color:var(--flag)}
+button.trmpiece.sel .trmcase{box-shadow:inset 0 0 0 4px var(--flag)}button.trmpiece.sel>b{color:var(--flag)}
+.trmlist{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:3px 14px;padding:14px;background:var(--deeper)}
+.trmlist p{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:0;padding:9px 12px;border-left:8px solid var(--tc);box-shadow:inset 3px 0 var(--tc2);background:var(--deep)}
+.trmlist strong{font:400 26px/1 var(--head);color:var(--title)}.trmlist span{display:grid;gap:2px}.trmlist b{font:600 18px/1.1 var(--body)}.trmlist em{font:500 17px/1.2 var(--body)}.trmlist small{max-width:150px;font:500 16px/1.15 var(--body);color:var(--dim);text-align:right}
+.trmnone{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:center;gap:20px}.trmnone .trmcase{margin:0}.trmnone .tro{opacity:.55}.trmnone p{margin:0;max-width:44ch;font:500 19px/1.3 var(--body)}
+/* exhibition */
+.trmexs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 34px}
+.trmex h3{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px;font:600 21px/1.1 var(--body);text-transform:none;letter-spacing:0;color:var(--ink)}.trmex h3 span{font-weight:500;font-size:18px}.trmex h3 b{font:400 30px/1 var(--head);color:var(--flag)}
+.trmcat{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1fr) 3.4em;align-items:center;gap:14px;margin:0;padding:8px 0;font:500 18px/1.1 var(--body)}
+.trmcat em{text-align:right}.trmex .bar{height:12px;margin:0;border:0;border-radius:0;background:color-mix(in srgb,var(--line) 55%,var(--bg));box-shadow:none}.trmex .bar i{display:block;height:100%;border-radius:0;background:var(--flag)}
+.trmcups{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:14px}.trmcups>span{display:flex;align-items:center;gap:12px}.trmcups .tro{width:auto;height:52px;image-rendering:pixelated}.trmcups span span{display:grid;gap:2px}.trmcups b{font:600 18px/1.1 var(--body)}.trmcups em{font:500 17px/1.1 var(--body)}
+.trmcups0{margin:12px 0 0;font:500 17px/1.2 var(--body);color:var(--dim)}
+/* achievements */
+.trmtabs{display:flex;gap:3px;width:max-content;max-width:100%;margin-bottom:16px;padding:3px;background:var(--deeper)}
+#mc .trmtabs button{min-height:42px;padding:5px 18px;font:600 18px/1.05 var(--body);color:var(--dim);background:none}#mc .trmtabs button:hover{color:var(--ink)}#mc .trmtabs button.on{color:var(--bg);background:var(--flag)}
+.trmachs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.trmachs>div{display:grid;align-content:start;gap:4px;padding:12px 14px;border-left:6px solid var(--line);background:color-mix(in srgb,var(--deep) 60%,var(--bg))}
+.trmachs>.on{border-color:var(--flag);background:var(--deep)}
+.trmachs b{font:600 19px/1.1 var(--body)}.trmachs .on b{color:var(--title)}.trmachs span{font:500 17px/1.2 var(--body)}.trmachs em{font:500 16px/1.1 var(--body);color:var(--dim)}
+@media(max-width:900px){.trmexs{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(max-width:700px){
+ .trmsum{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#mc .trmsum button{padding:12px 14px}
+ .trmshelf,.trmrings{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}.trmcase,.trmrings .trmcase{height:112px}.trmcase .tro,.trmrings .trmcase .tro{height:70px}
+ .trmlist{padding:8px}.trmlist p{grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.trmlist small{grid-column:2;max-width:none;text-align:left}
+ .trmnone{grid-template-columns:120px minmax(0,1fr);gap:14px}
+}

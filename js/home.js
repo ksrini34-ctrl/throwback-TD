@@ -5,6 +5,7 @@ const HS_ICON = { // 11 by 11 pixels, in the color of the text beside them
   paste: '....###.... ....###.... ....###.... ..#######.. ...#####... ....###.... .....#..... ##.......## ##.......## ########### ###########',
   polmanage: '.#########. ########### ##.......## ##.......## ########### ########### ###.....### ###.###.### ###.###.### ###.....### ###########',
   v3clips: '########### #.#.#.#.#.# ########### ###..###### ###....#### ###......## ###....#### ###..###### ########### #.#.#.#.#.# ###########',
+  cup: '..#######.. ########### #.#######.# #.#######.# .#.#####.#. ...#####... ....###.... .....#..... .....#..... ...#####... ..#######..',
   back: '.....#..... ....##..... ...###..... ..######### .########## ########### .########## ..######### ...###..... ....##..... .....#.....',
   go: '..##....... ..###...... ..####..... ..#####.... ..######... ..#######.. ..######... ..#####.... ..####..... ..###...... ..##.......',
   plus: '....###.... ....###.... ....###.... ....###.... ########### ########### ########### ....###.... ....###.... ....###.... ....###....',
@@ -131,7 +132,7 @@ const hsTile = (act, pic, t, d, n = 0) => `<button class="hstile" data-a="${act}
 const hsName = s => s.custom || s.who || savedName(s);
 const hsWhere = s => [hsName(s) === savedName(s) ? '' : savedName(s), v2ModeTitle(s.mode)].filter(Boolean).join(' · ');
 const hsGo = s => s ? `<button class="hsgo" data-a="load|${s.k}" style="--tc:${esc(s.c1)};--tc2:${esc(s.c2)}">${helmet(s, 96)}<span><small>Continue</small><b>${esc(hsName(s))}</b><em>${esc(hsWhere(s))}</em><em>${esc(s.bad ? 'Cannot be opened' : cldWhen(s))}</em></span>${hsIcon('go')}</button>` : '';
-const HS_TOOLS = { paste: 'paste', polmanage: 'polmanage', polsettings: 'settings', v3clips: 'v3clips' };
+const HS_TOOLS = { trm: 'cup', paste: 'paste', polmanage: 'polmanage', polsettings: 'settings', v3clips: 'v3clips' };
 // Buttons other files put at the foot of the old page: the known ones get their icon, the account sits at the top, anything new still shows.
 function hsFrame(old, o) {
   const src = mcParse(old), foot = src?.querySelector?.('.v2foot'); if (!foot) return old; const all = [...foot.querySelectorAll('[data-a]')], acc = all.find(b => b.dataset.a === 'cloud'), away = src.querySelector('.cld-away')?.outerHTML || '', back = o.back;
