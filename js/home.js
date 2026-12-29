@@ -192,8 +192,8 @@ function hsPage(sheet, h1) {
 function hsDress(rootId) {
   if (typeof ResizeObserver !== 'function') return; const root = $(rootId), sh = root?.querySelector?.('.v2shell:not(#hs)'), head = sh?.querySelector(':scope>.v2head'), foot = sh?.querySelector(':scope>.v2foot'), body = sh?.querySelector(':scope>.v2body'); if (!head || !body || sh.classList.contains('hsset')) return;
   const sheet = rootId === '#sheet', h1 = head.querySelector('h1').textContent.replace(/\u2011/g, '-').trim(), tabs = body.querySelector('.s231-settings'), settings = tabs && UI.step !== 'custom' || /^(Uniforms|Keyboard controls)$/.test(h1);
-  if (L && (!settings || sh.classList.contains('mcgrid'))) return; // careers have their own frame
-  const o = settings && tabs ? {} : hsPage(sheet, h1); sh.id = 'mc'; sh.classList.add('mcset', 'hsset'); head.querySelector('.v2eyebrow')?.remove(); head.querySelector('.v2stamp')?.remove(); if (!head.querySelector('p')?.textContent.trim()) head.querySelector('p')?.remove();
+  if (L && (sh.classList.contains('mcgrid') || !settings && (!sheet || !$('#game').hidden || body.querySelector('.fandraft,#fd')))) return; // career menus have their own frame
+  const o = settings && tabs || L && !settings ? {} : hsPage(sheet, h1); sh.id = 'mc'; sh.classList.add('mcset', 'hsset'); head.querySelector('.v2eyebrow')?.remove(); head.querySelector('.v2stamp')?.remove(); if (!head.querySelector('p')?.textContent.trim()) head.querySelector('p')?.remove();
   const back = foot && [...foot.querySelectorAll('[data-a]')].find(b => /^(Back|Done|Cancel|Close|All conferences|Keep)\b/i.test(b.textContent.trim()));
   const home = !back && L && !sheet ? foot?.querySelector('[data-a="view|home"]') || body.querySelector('[data-a="c260tab|home"]') : null;
   if (back || home) { const b = document.createElement('button'); b.className = 'hsback'; b.dataset.a = (back || home).dataset.a; b.setAttribute('aria-label', (back || home).textContent.trim()); b.innerHTML = hsIcon('back'); head.prepend(b); const f = back || home; if (f.closest('.v2foot')) { f.classList.add('hsgone'); f.tabIndex = -1; } }

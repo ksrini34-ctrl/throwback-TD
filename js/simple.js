@@ -12,6 +12,7 @@ const ASIDE = [
 const aboutBtn = a => ASIDE.find(x => x[0].test(a))?.[1], actOf = b => b.match(/data-a="([^"]*)"/)?.[1] || '', wordOf = b => b.replace(/^<button[^>]*>|<\/button>$/g, '');
 const FOLD = { on: 0, 0: [], 1: [] }; // what is behind More on the page (0) and on a screen over it (1), like a player
 function foldFoot(foot) {
+  if (typeof GP === 'object' && GP.on()) return foot; // the new frame has room for them all
   const big = foot.filter(b => !/class="ib"/.test(b)), out = big.filter(b => aboutBtn(actOf(b))); if (big.length < 5 || out.length < 2) return foot;
   const fold = FOLD[FOLD.on] = out.map(b => ({ a: actOf(b), t: wordOf(b), on: /class="on"/.test(b) })); const cur = fold.find(x => x.on), dot = !cur && fold.some(x => /dotr/.test(x.t));
   const keep = foot.filter(b => !out.includes(b)), i = keep.findIndex(b => /data-a="(stage|skipahead|startSeason|autoDraft)"/.test(b)); keep.splice(i < 0 ? keep.length : i, 0, btn('extra', `${cur ? (innerHeight > innerWidth && cur.t.length > 9 ? '' : 'More: ') + cur.t : 'More'}${dot ? ' <i class="dotr"></i>' : ''}`, cur ? 'on more' : 'more')); return keep;

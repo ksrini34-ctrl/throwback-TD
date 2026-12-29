@@ -49,6 +49,7 @@ function space() { const r = $('#probe').getBoundingClientRect(), z = parseFloat
 // o: { t: title, sub, l: left chip, r: right chip, foot: [buttons], body(w, h, port) }
 function manualSaveButton(){return L && !Tut.on ? ((typeof R23!=='undefined'&&R23.ex)?btn('r23exexit','Exit','r232-save'):btn('saveNow','Save','r232-save')+(!F.on?btn('tt303exit','Exit','r232-save'):'')) : ''}
 function page(o) {
+  if (typeof GP === 'object' && GP.on()) return gpPage(o); // js/gamelook.js
   const s = space(), foot = o.foot.filter(Boolean), rows = s.port ? Math.ceil(foot.length / 4) : 1, w = s.w - 1.6, h = s.h - HEAD - rows * ROW - 1.2;
   return `<div class="pg ${s.port ? 'port' : ''}"><header><div class="sl">${o.l || ''}</div><div class="ti"><h1>${o.t}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div><div class="sr">${manualSaveButton()} ${o.r || ''}</div></header><main>${o.body(w, h, s.port)}</main><footer style="grid-template-rows:repeat(${rows},${ROW - .7}rem)" class="n${foot.length}">${foot.join('')}</footer></div>`;
 }

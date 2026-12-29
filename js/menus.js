@@ -29,9 +29,9 @@ const Menus = {
   typing: () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || ''),
   // One step back: out of a player or dialog first, then toward Home, or toward the list of franchises before one is open.
   back() {
-    if (!$('#game').hidden) return false; if (!$('#modal').hidden) { const b = $('#sheet.full .pg>footer>.ib'); b ? b.click() : ACT.close(); return true; }
+    if (!$('#game').hidden) return false; if (!$('#modal').hidden) { const b = $('#sheet.full .pg>:is(footer,header)>.ib'); b ? b.click() : ACT.close(); return true; }
     if (!L) { if (!UI.step) return false; ACT.step(UI.step === 'setup' ? 'team' : ''); return true; }
-    if (UI.view === 'home') return false; const b = $('#app .pg>footer>.ib'); b ? b.click() : ACT.view('home'); return true;
+    if (UI.view === 'home') return false; const b = $('#app .pg>:is(footer,header)>.ib'); b ? b.click() : ACT.view('home'); return true;
   },
   // Redrawing a screen replaces its buttons. Whoever is using the keyboard keeps the button they were on.
   keepFocus(draw) { const a = document.activeElement?.dataset?.a; draw(); if (a && !this.root().contains(document.activeElement)) [...this.root().querySelectorAll('[data-a]')].find(e => e.dataset.a === a)?.focus({ preventScroll: true }); },
@@ -43,7 +43,7 @@ ACT.msize = v => { Menus.setSize(v); redraw(); };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || !$('#game').hidden || Menus.typing()) return;
   if (e.key === 'Escape' && $('#modal').hidden) { if (!e.defaultPrevented) Menus.back(); return; } if (!/^[1-9]$/.test(e.key)) return;
-  const b = [...Menus.root().querySelectorAll('.pg .tiles>button,.pg>footer>button:not(.ib)')][e.key - 1]; if (b && Menus.NAV.test(b.dataset.a)) b.click();
+  const b = [...Menus.root().querySelectorAll('.pg .tiles>button,.pg>.gptabs>button,.pg>footer>button:not(.ib)')][e.key - 1]; if (b && Menus.NAV.test(b.dataset.a)) b.click();
 }, true);
 // The browser's or phone's back button takes one step back in the menus. Leaving the game takes a second press.
 if (window.top === window) {
