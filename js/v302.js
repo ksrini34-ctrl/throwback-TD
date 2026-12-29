@@ -80,15 +80,23 @@ for(const k of ['v2tier','v2attr','v2reset','v2balanced','tqset']){const old=ACT
 
 // Shared calendar menu. League-specific advancement stays in the existing engines.
 function c302CanBatch(){return !!L&&!R23.ex&&!L.live&&!v2Career()?.done&&(!L.college?['reg','post'].includes(L.phase):L.college.stage!=='complete')}
-function c302AdvanceButton(){return c302CanBatch()?polBtn('polbatchmenu','Jump forward'):''}
-{const old=v2Home;v2Home=function(){let h=old().replace(/<div class="v2row"><button[^>]*data-a="polbatchmenu"[^>]*>.*?<\/button><\/div>/,'').replace(/<div class="v2row"><button[^>]*data-a="v3customize"[^>]*>.*?<\/button><\/div>/,'');const b=c302AdvanceButton();if(!b)return h;const at=h.indexOf('data-a="v2advance"');if(at<0)return '<div class="v2row">'+b+'</div>'+h;const prev=h.lastIndexOf('<button',at);return h.slice(0,prev)+b+h.slice(prev)}}
+// One Sim button in every mode. It opens the list of distances; the first one is the single game or week.
+function c302AdvanceButton(main){return c302CanBatch()?polBtn('polbatchmenu','Sim',main?'v2primary':''):''}
+{const old=v2Home;v2Home=function(){let h=old().replace(/<div class="v2row"><button[^>]*data-a="polbatchmenu"[^>]*>.*?<\/button><\/div>/,'').replace(/<div class="v2row"><button[^>]*data-a="v3customize"[^>]*>.*?<\/button><\/div>/,'');const b=c302AdvanceButton();if(!b)return h;const one=/<button[^>]*data-a="v2advance"[^>]*>.*?<\/button>/;return one.test(h)?h.replace(one,m=>c302AdvanceButton(/v2primary/.test(m))):'<div class="v2row">'+b+'</div>'+h}}
 {const old=v2ScheduleRows;v2ScheduleRows=function(limit=18){return (limit===18?'<div class="v2row">'+c302AdvanceButton()+'</div>':'')+old(limit)}}
-{const old=advance;advance=function(){const a=old();if(c302CanBatch()&&!L.college&&UI.view==='home')a.splice(Math.max(0,a.length-1),0,btn('polbatchmenu','Jump forward'));return a}}
+{const old=advance;advance=function(){const a=old();return c302CanBatch()&&!L.college?a.map(b=>/data-a="(simGame|bye)"/.test(b)?btn('polbatchmenu','Sim',b.includes('data-a="bye"')?'go':''):b):a}}
 
-{const old=c270CollegeHome;c270CollegeHome=function(){return old().replace(/<button[^>]*data-a="c270sim4"[^>]*>.*?<\/button>/,c302AdvanceButton()).replace(/(<button[^>]*data-a="c270hub\|scout"[^>]*>)/,(m)=> (L.phase==='post'?c302AdvanceButton():'')+m)}}
+{const old=c270CollegeHome;c270CollegeHome=function(){const h=old();if(!c302CanBatch())return h;let n=0;return h.replace(/<button[^>]*data-a="(c260simmine|c260sim|c270sim4)"[^>]*>.*?<\/button>/g,()=>n++?'':c302AdvanceButton(!h.includes('data-a="c260play"')))}}
 {const old=collegeSchedulePage;collegeSchedulePage=function(){return '<div class="v2row">'+c302AdvanceButton()+'</div>'+old()}}
 const C302_BATCH_TARGETS=['2','4','8','post','checkpoint'];
-ACT.polbatchmenu=()=>{if(!c302CanBatch()||POL.batch)return;const regular=L.phase==='reg',items=[['2','Next 2 weeks'],['4','Next 4 weeks'],['8','Next 8 weeks'],...(regular?[['post',L.college?'To postseason':'To playoffs']]:[]),['checkpoint','To season checkpoint']];modal('<h2>Jump forward</h2><p>Simulates the league using normal development, injuries and statistics. Stops for important decisions, roster issues or the offseason. No contracts or trades are accepted for you.</p><div class="c302-rosters">'+items.map(([k,n])=>polBtn('polbatch|'+k,n)).join('')+'</div>'+polBtn('close','Cancel'))};
+ACT.polbatchmenu=()=>{
+ if(!c302CanBatch()||POL.batch)return;
+ const post=L.phase==='post',g=myGame(),open=g&&g.hs===undefined,unit=post?'round':'week',o=open&&T(g.h===me()?g.a:g.h),today=L.ttToday&&L.year===2026&&L.week===16&&!post&&!open;
+ const items=[...(post?[2,4]:[2,4,8]).map(n=>[n,n+' '+unit+'s']),...(post?[]:[['post',L.college?'To the postseason':'To the playoffs']]),['checkpoint','To the end of the season']];
+ modal('<h2>Sim how far?</h2><button class="v2btn v2primary simone" data-a="polone"><b>'+(today?'Finish week 16':'This '+unit)+'</b><small>'+(o?(g.h===me()?'vs ':'at ')+esc(o.city):'No game for your team')+'</small></button><div class="c302-rosters">'+items.map(([k,n])=>polBtn('polbatch|'+k,n)).join('')+'</div><p>Longer sims stop early for big decisions, roster problems and the offseason. Nobody is signed or traded for you.</p>'+polBtn('close','Cancel'));
+};
+// One game or week, through the same action its own button used to have.
+ACT.polone=()=>{if(!c302CanBatch()||POL.batch)return;UI.onClose=null;closeModal();const g=myGame();if(L.college)return g&&g.hs===undefined?ACT.c260simmine():ACT.c260sim();if(!v2Franchise())return ACT.v2advance();return g?ACT.simGame():ACT.bye()};
 let c302Stop=false;
 ACT.c302stop=()=>{c302Stop=true};
 function c302BatchClock(){return L.year+':'+L.phase+':'+L.week+':'+L.round+':'+(L.college?.stage||'')}

@@ -132,7 +132,7 @@ const hsTile = (act, pic, t, d, n = 0) => `<button class="hstile" data-a="${act}
 const hsName = s => s.custom || s.who || savedName(s);
 const hsWhere = s => [hsName(s) === savedName(s) ? '' : savedName(s), v2ModeTitle(s.mode)].filter(Boolean).join(' · ');
 const hsGo = s => s ? `<button class="hsgo" data-a="load|${s.k}" style="--tc:${esc(s.c1)};--tc2:${esc(s.c2)}">${helmet(s, 96)}<span><small>Continue</small><b>${esc(hsName(s))}</b><em>${esc(hsWhere(s))}</em><em>${esc(s.bad ? 'Cannot be opened' : cldWhen(s))}</em></span>${hsIcon('go')}</button>` : '';
-const HS_TOOLS = { trm: 'cup', paste: 'paste', polmanage: 'polmanage', polsettings: 'settings', v3clips: 'v3clips' };
+const HS_TOOLS = { trm: 'cup', polmanage: 'polmanage', polsettings: 'settings', v3clips: 'v3clips' };
 // Buttons other files put at the foot of the old page: the known ones get their icon, the account sits at the top, anything new still shows.
 function hsFrame(old, o) {
   const src = mcParse(old), foot = src?.querySelector?.('.v2foot'); if (!foot) return old; const all = [...foot.querySelectorAll('[data-a]')], acc = all.find(b => b.dataset.a === 'cloud'), away = src.querySelector('.cld-away')?.outerHTML || '', back = o.back;
@@ -152,7 +152,9 @@ if (typeof lvAsk === 'function') { const old = lvAsk; lvAsk = function () { cons
 polSaveCards = function (a, manage) { return a.length ? `<div class="hssaves">${a.map(s => { const n = x => x === undefined ? 0 : x, facts = s.bad ? 'Cannot be opened' : [cldWhen(s), n(s.seasons) ? s.seasons + (s.seasons === 1 ? ' season' : ' seasons') : '', n(s.titles) ? s.titles + (s.titles === 1 ? ' title' : ' titles') : '', s.gm].filter(Boolean).join(' · '); return `<div class="hssave" style="--tc:${esc(s.c1)};--tc2:${esc(s.c2)}"><button data-a="${manage ? 'polrename|' : 'load|'}${s.k}">${helmet(s, 80)}<span><b>${esc(hsName(s))}</b><em>${esc(hsWhere(s))}</em><em>${esc(facts)}</em>${manage ? `<small>Created ${esc(polDate(s.created))}</small>` : ''}</span>${manage ? '' : hsIcon('go')}</button>${manage ? polBtn('poldelete|' + s.k, 'Delete', 'pol-danger') : ''}</div>`; }).join('')}</div>` : '<p class="v2muted">No saves yet.</p>'; };
 { const old = v2SavePage; v2SavePage = function (mode) { return hsFrame(old(mode), { cl: 'hslist', t: v2ModeTitle(mode) + (mode === 'college' ? '' : ' saves'), back: 'v2hub', side: HS_MODES[mode]?.[0], body: polSaveCards(saves().filter(s => (s.mode || 'franchise') === mode), false) }); }; }
 { const old = ACT.polmanage; ACT.polmanage = () => { old(); const draw = UI.scr; if (!draw) return; screen(() => { // the saves first, the technical part under them
-  const h = draw(), t = mcParse(h), m = t?.querySelector?.('.v2body'), s = m?.querySelector('.hssaves'); if (!s) return h; m.prepend(s); m.parentElement.classList.add('hsmanage'); const o = document.createElement('div'); o.append(t); return o.innerHTML; }); }; }
+  const h = draw(), t = mcParse(h), m = t?.querySelector?.('.v2body'), s = m?.querySelector('.hssaves'); if (!m) return h; const top = document.createElement('div'); top.className = 'hsbackup'; top.innerHTML = `<p>${s ? 'Have a backup from another device or address?' : 'No saves on this device yet. If you have a backup, load it here.'}</p><button class="v2btn ${s ? '' : 'v2primary'}" data-a="hsload">${hsIcon('paste')}<span>Load backup</span></button>`; if (!s) m.querySelector(':scope>.v2muted')?.remove(); m.prepend(...[s, top].filter(Boolean)); m.parentElement.classList.add('hsmanage'); const o = document.createElement('div'); o.append(t); return o.innerHTML; }); }; }
+// Cancel goes back to Manage saves, where the button is.
+ACT.hsload = () => { ACT.paste(); $('#sheet .dlg [data-a="close"]')?.setAttribute('data-a', 'polmanage'); };
 
 
 // ---- the pages after a mode is picked, and settings ----

@@ -10,7 +10,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Code: `js/olchat.js`, `css/olchat.css` and the chat part of `supabase/schema.sql` (it only adds, the version before keeps working with it). Test: `tests/olchat-browser.cjs`, run like `tests/online-browser.cjs`.
 
 ## Move a franchise
-Franchises are saved in the browser, separately for each address and device. In the old copy: Settings, Backup, then copy it or save it as a file. In the new one: Load backup on the title screen.
+Franchises are saved in the browser, separately for each address and device. In the old copy: Settings, Backup, then copy it or save it as a file. In the new one: Manage saves on the title screen, then Load backup.
 
 ## On a phone
 Open the site and choose Share, then Add to Home Screen. It then opens full screen, works without a connection, and the phone is less likely to clear its saves. On an iPhone, do this before you start a franchise: the home screen copy keeps its own saves, apart from Safari's.
@@ -19,6 +19,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 `GAME_TITLE` near the top of `js/data.js` changes it inside the game. The browser tab, home screen name and link preview are in `index.html` and `manifest.webmanifest`.
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
+
+## Next update — One Sim button, and Load backup in Manage saves
+
+- Sim and Jump forward (and Sim game and Sim week in college) are one Sim button that asks how far: this week or round, 2, 4 or 8 weeks, to the playoffs, or to the end of the season.
+- Load backup moved from the title screen to the top of Manage saves, which also works with no saves. It replaces the two import buttons under Storage.
+- Code: `polbatchmenu` and `polone` in `js/v302.js`, `hsload` in `js/home.js`. Test: `node tests/v302-parity.cjs`.
 
 ## Next update — A Retire button in My Career
 
