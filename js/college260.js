@@ -127,7 +127,7 @@ function collegeSetup(){const x=UI.c260setup,t=C260_TEAMS[x.tid];return v2Shell(
 ACT.c260setup=()=>{UI.c260setup={tid:0,diff:1,style:'realistic'};screen(collegeSetup)};
 ACT.c260diff=v=>{UI.c260setup.diff=+v;screen(collegeSetup)};
 ACT.c260style=v=>{UI.c260setup.style=v;screen(collegeSetup)};
-ACT.c260start=()=>{const dest=freeSlot();if(!dest)return nope('No free save slots.');const x=UI.c260setup;collegeCreate(x.tid,x.diff);L.set.style=x.style;slot=dest;UI.c260tab='home';UI.s231Tab='gameplay';if(!save()){L=null;return nope('Not enough browser storage for this dynasty. Free a save slot or space first.')}openGame()};
+ACT.c260start=()=>{const dest=freeSlot();if(!dest)return nope('No free save slots.');const x=UI.c260setup;collegeCreate(x.tid,x.diff);L.set.style=x.style;s231AutoStart();slot=dest;UI.c260tab='home';UI.s231Tab='gameplay';if(!save()){L=null;return nope('Not enough browser storage for this dynasty. Free a save slot or space first.')}openGame()};
 ACT.c260tab=k=>{if(collegeBusy)return;UI.c260tab=k;render()};
 ACT.c260scope=k=>{UI.c260statScope=k;render()};
 ACT.c260player=id=>{const p=P(+id);if(p)screen(()=>collegePlayerPage(p))};

@@ -104,10 +104,10 @@ const teamRate = tid => (offRate(tid) + defRate(tid)) / 2;
 // simulated game is won about as often as a played one. If the on-field game gets easier or harder, tune them again.
 // Not used in an All-Star game you skip, or in the season before you arrive. G.lv marks a game simulated at your level.
 // In a career, games you do not play follow the "Keeping your job" difficulty instead: Easy, Normal, Hard.
-const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? SIM_LV[L.diff] : CAR_SIM[opt('car')];
+const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? dAt(SIM_LV) : CAR_SIM[opt('car')];
 const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
 function newGame(h, a, o = {}) {
-  const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? DIFF[L.diff].opp : 0, star = ex ? DIFF[L.diff].star : 0;
+  const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? dRow().opp : 0, star = ex ? dRow().star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
   G.lv = mine && !o.play && !allStarTeam(h) && !L.auto ? 1 : 0; G.ex = [h === my ? 0 : ex, a === my ? 0 : ex]; G.st5 = [h === my ? 0 : star, a === my ? 0 : star]; G.my = mine ? h === my ? 0 : 1 : -1; G.t = G.Q; G.first = G.poss; G.tm[0].adv = allStarTeam(h) || (o.po && L.round === 3) || (!o.po && L.nflSchedule2026 && L.sched?.[L.week]?.some(g=>g.h===h&&g.a===a&&g.neutral)) ? 0 : .12; G.tm[1].adv = 0;
   return G;
@@ -254,7 +254,7 @@ const throwSpread = (distance,acc,poi,pressure,wind=1) => {
 function defMemory(G){const a=G.defHab||(G.defHab=[null,null]);return a[G.poss]||(a[G.poss]={r:0,s:0,d:0,n:0,qb:0})}
 function defNote(G,k,qb=false,wide=false){if(G.tut)return;const h=defMemory(G);for(const q of ['r','s','d','qb','o'])h[q]=(h[q]||0)*.87;h[k]+=.13;if(qb)h.qb+=.13;if(wide)h.o+=.13;h.n++}
 function defTendencies(G){
- const h=G.defHab?.[G.poss]||(!G.defHab&&G.poss===G.my?G.hab:null),total=(h?.r||0)+(h?.s||0)+(h?.d||0)||1,strength=G.tut||!h||h.n<4?0:clamp(.45+(L.diff||0)*.15,0,1.05)*Math.min(1,h.n/7);
+ const h=G.defHab?.[G.poss]||(!G.defHab&&G.poss===G.my?G.hab:null),total=(h?.r||0)+(h?.s||0)+(h?.d||0)||1,strength=G.tut||!h||h.n<4?0:clamp(.45+(dLv()||0)*.15,0,1.05)*Math.min(1,h.n/7);
  return {run:(h?.r||0)/total,short:(h?.s||0)/total,deep:(h?.d||0)/total,qb:(h?.qb||0)/total,strength,box:clamp(((h?.r||0)/total-.45)*.95*strength,0,.35),tight:clamp(((h?.s||0)/total-.5)*3.5*strength,0,1.25)};
 }
 function defensiveCall(G,O,D,opts={}){
@@ -283,7 +283,7 @@ function simExtraPoint(G) { const o=G.tm[G.poss],kk=o.lu.K[0],good=chance(clamp(
 function simStep(G) {
   if(G.drive?.kr&&G.phase==='play'&&(simKickReturn(G)||G.over))return;
   if (G.pend) { tick(G, G.pend); G.pend = 0; checkClock(G); if (G.over || G.phase !== 'play') return; if (G.poss === G.my) return; }
-  const o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? SIM_REST[L.diff] : DIFF[L.diff].atk : 0), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
+  const o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : 0), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
   if (G.phase === 'pat') {
     const kk = o.lu.K[0];
     if (G.q >= 4 && [-10, -5, -2, 1, 5, 12].includes(lead)) { const g = chance(.47); say(G, g ? 'Two-point try is good' : 'Two-point try fails'); doPat(G, g, true); }

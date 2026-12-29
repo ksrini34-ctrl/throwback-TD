@@ -23,10 +23,10 @@ function c271Offers(profile){const n=clamp(Math.round(+profile.stars||0),0,5),se
 function c271Capture(){const x=UI.c260setup;if(!x?.career)return;for(const [id,k] of [['c271name','name'],['c271school','school'],['c271town','hometown']]){const el=$('#'+id);if(el?.id===id)x.hs[k]=el.value.trim().slice(0,35)}x.name=x.hs.name||'Jordan Mercer'}
 function c271Setup(){const x=UI.c260setup,career=x.career,hs=x.hs;let content='';if(career){content=polPanel('High school player',v2Field('Player name','c271name',hs.name)+v2Field('High school','c271school',hs.school)+v2Field('Hometown / state','c271town',hs.hometown)+s231Row('Recruit rating','',s231Choices('c271stars',[0,1,2,3,4,5].map(n=>[n,c271Stars(n)]),hs.stars))+polRow('Recruit type',C271_STARS[hs.stars])+polRow('Position','QB')+'<p class="c271-note">Higher stars bring stronger starting traits and more offers. Choose a smaller program for a better chance to start early.</p>')}
  if(career)content+=c302CreatePanel('college',x);
- content+=polPanel('Game settings',s231Row('Difficulty','',s231Choices('c271diff',DIFF.map((d,i)=>[i,d.n]),x.diff))+s231Row('Game style','',s231Choices('c271style',[['realistic','Realistic'],['arcade','Arcade']],x.style)));
+ content+=polPanel('Game settings',s231Row('Difficulty','',s231Choices('c271diff',DIFF.map((d,i)=>[i,d.n]),x.diff))+s231Auto(x.diff)+s231Row('Game style','',s231Choices('c271style',[['realistic','Realistic'],['arcade','Arcade']],x.style)));
  return v2Shell(career?'High school profile':'New College Dynasty',career?'Build your recruit, then review the schools offering you a place.':'Set up your dynasty before selecting a school.',content,polBtn('close','Back')+polBtn('c271schools',career?'Build skills':'Choose school','v2primary'))}
-ACT.c260setup=()=>{UI.c260setup={tid:-1,diff:1,style:'realistic'};screen(c271Setup)};
-ACT.c270career=()=>{UI.c260setup={tid:-1,diff:1,style:'realistic',career:true,name:'Jordan Mercer',hs:{name:'Jordan Mercer',school:'',hometown:'',stars:3,archetype:'balanced'}};screen(c271Setup)};
+ACT.c260setup=()=>{UI.adapt=false;UI.c260setup={tid:-1,diff:1,style:'realistic'};screen(c271Setup)};
+ACT.c270career=()=>{UI.adapt=false;UI.c260setup={tid:-1,diff:1,style:'realistic',career:true,name:'Jordan Mercer',hs:{name:'Jordan Mercer',school:'',hometown:'',stars:3,archetype:'balanced'}};screen(c271Setup)};
 ACT.c271stars=v=>{c271Capture();UI.c260setup.hs.stars=clamp(+v,0,5);screen(c271Setup)};
 ACT.c271trait=k=>{if(!C271_PROFILES[k])return;c271Capture();UI.c260setup.hs.archetype=k;screen(c271Setup)};
 ACT.c271diff=v=>{c271Capture();UI.c260setup.diff=+v;screen(c271Setup)};

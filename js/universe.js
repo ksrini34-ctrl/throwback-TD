@@ -123,8 +123,8 @@ const onScale = (x, want, sd, n, full) => clamp(70 + (x - want) / sd * 12 * clam
 const rawAvg = a => avg(a, p => p.rand ? 1.5 : raw(p));
 // Gameplay difficulty tilts your own games, so what is expected of you tilts with it. A hard setting does not cost you your job.
 const EASE = { gap: [22, 3, -14, -22, -33], pts: [10, 1.5, -4.4, -7.3, -11], thr: [.7, .4, 0, -.7, -1.1], win: [.33, .12, -.18, -.28, -.36] };
-const easeOf = (k, G, i) => !L.mode || L.mode === 'franchise' ? 0 : (G.tm[i].tid === me() ? 1 : G.tm[1 - i].tid === me() ? -1 : 0) * (G.played ? EASE[k][L.diff] * .4 : EASE[k][1] * CAR_SIM[opt('car')] / .3);
-const wantPct = () => clamp((T(me()).exp0 ?? .5) + (L.mode === 'player' || L.mode === 'coach' ? EASE.win[1] * CAR_SIM[opt('car')] / .3 : EASE.win[L.diff]), .1, .9);
+const easeOf = (k, G, i) => !L.mode || L.mode === 'franchise' ? 0 : (G.tm[i].tid === me() ? 1 : G.tm[1 - i].tid === me() ? -1 : 0) * (G.played ? dAt(EASE[k]) * .4 : EASE[k][1] * CAR_SIM[opt('car')] / .3);
+const wantPct = () => clamp((T(me()).exp0 ?? .5) + (L.mode === 'player' || L.mode === 'coach' ? EASE.win[1] * CAR_SIM[opt('car')] / .3 : dAt(EASE.win)), .1, .9);
 function gameEval(G, i) {
   const o = G.tm[i], d = G.tm[1 - i], b = G.box, q = o.lu.QB[0], s = b[q.id] || {}, v = k => s[k] || 0, cat = [...o.lu.WR, o.lu.TE[0]], Q = q.rand ? 1.5 : raw(q), R = rawAvg(cat), O = rawAvg(o.ol), C = d.cov - 6, U = d.rush - 6, F = d.runD - 6, drop = v('pa') + v('psk');
   const anya = drop ? (v('py') + 20 * v('ptd') - 45 * v('pin') - 6 * v('psk')) / drop : 0, wantA = .84 + .77 * Q + .56 * R + .39 * O - .66 * C - .24 * U + easeOf('thr', G, i);

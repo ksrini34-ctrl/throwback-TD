@@ -91,7 +91,7 @@ const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defe
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
 const FAN = 1.8; // how far outside the runner the third man and beyond aim, in yards
 const ADAPT = [.3, .6, .9, 1.35, 1.6], SHOW = [.95, .75, .45, .12, .05];
-const kickLv = () => Math.min(L.diff, 3.4); // kicks get only a little harder past Legend, so wind and meters stay playable
+const kickLv = () => Math.min(dLv(), 3.4); // kicks get only a little harder past Legend, so wind and meters stay playable
 // What smarter defenses do, scaled by iq in DIFF (none on Rookie and Pro). They get better by reading the play, not by running faster.
 const IQ = {
   see: .3, // seconds ahead a cover man sees a route's next step, for a perfect cover man
@@ -104,7 +104,7 @@ const IQ = {
 };
 const F = {
   G: null, keys: {}, on: false, st: 'idle', cam: 0, ents: [], ball: null, parts: [], shake: 0, msg: null, t: 0,
-  start(G, cv, ui) { this.G = G; this.cv = cv; this.g = cv.getContext('2d'); this.ui = ui; this.mine = ui.mine; this.kit = kits(G.h, G.a); this.on = true; this.last = 0; this.D = DIFF[L.diff]; const t = T(G.h), wk = L.phase === 'post' ? 19 : L.week; this.wx = G.wx || (COLD.includes(t.ab) && wk > 12 && chance(.45) ? 'snow' : chance(.13) ? 'rain' : 'clear'); G.wx = this.wx; this.field = null; this.size(); if (!this.loop) this.loop = ts => { if (!this.on) { this.raf = 0; return; } let dt = Math.min(.05, (ts - (this.last || ts)) / 1000); this.last = ts; if ($('#modal').hidden) this.update(dt); this.draw(); this.raf = requestAnimationFrame(this.loop); }; if (!this.raf) this.raf = requestAnimationFrame(this.loop); },
+  start(G, cv, ui) { this.G = G; this.cv = cv; this.g = cv.getContext('2d'); this.ui = ui; this.mine = ui.mine; this.kit = kits(G.h, G.a); this.on = true; this.last = 0; this.D = dRow(); const t = T(G.h), wk = L.phase === 'post' ? 19 : L.week; this.wx = G.wx || (COLD.includes(t.ab) && wk > 12 && chance(.45) ? 'snow' : chance(.13) ? 'rain' : 'clear'); G.wx = this.wx; this.field = null; this.size(); if (!this.loop) this.loop = ts => { if (!this.on) { this.raf = 0; return; } let dt = Math.min(.05, (ts - (this.last || ts)) / 1000); this.last = ts; if ($('#modal').hidden) this.update(dt); this.draw(); this.raf = requestAnimationFrame(this.loop); }; if (!this.raf) this.raf = requestAnimationFrame(this.loop); },
   stop() { this.on = false; this.st = 'idle'; },
   // Use a whole number of screen pixels for each game pixel when that leaves a sensible view, so the art stays crisp.
   size() {
@@ -124,7 +124,7 @@ const F = {
   },
   // ---- set up a snap ----
   // Close to the end zone the defense has less room to cover, so it plays faster and sheds blocks sooner. Full effect inside the 5, none outside the 15.
-  goalLine(x) { const k = clamp((x - 95) / 10, 0, 1), d = DIFF[L.diff]; this.gl = k; this.jam = clamp((x - 104) / 4, 0, 1); this.stack = this.jam > .2 && chance(.45) ? 1 : 0; this.ease = this.stack * Math.min(1, d.iq); /* on the hard levels a packed line still leaves a run a chance */ this.surge = gauss(0, .5); this.D = { ...d, react: d.react * (1 - GOAL.react * k), hold: d.hold * (1 - GOAL.hold * k), soft: d.soft * (1 - GOAL.soft * k), spd: d.spd * (1 + GOAL.spd * k) }; },
+  goalLine(x) { const k = clamp((x - 95) / 10, 0, 1), d = dRow(); this.gl = k; this.jam = clamp((x - 104) / 4, 0, 1); this.stack = this.jam > .2 && chance(.45) ? 1 : 0; this.ease = this.stack * Math.min(1, d.iq); /* on the hard levels a packed line still leaves a run a chance */ this.surge = gauss(0, .5); this.D = { ...d, react: d.react * (1 - GOAL.react * k), hold: d.hold * (1 - GOAL.hold * k), soft: d.soft * (1 - GOAL.soft * k), spd: d.spd * (1 + GOAL.spd * k) }; },
   setup(play, two) {
     const G = this.G, Z = W / 28; this.goalLine(10 + (two ? 98 : G.yl)); this.changed = 0; this.gave = 0; this.two = two; this.play = play; const L0 = 10 + (two ? 98 : G.yl); this.los = L0; this.togo = two ? 2 : G.tg; const O = G.tm[G.poss], D = G.tm[1 - G.poss]; this.O = O; this.Dn = D; this.ents = []; this.ball = null; this.res = {}; this.ttTimeout=false; this.t = 0; this.msg = null; this.ret = 0; this.rp = null; this.reel = null; this.presser = null; this.carrier = null; this.giveAt = 0;
     const ks = this.kit[G.poss], kd = this.kit[1 - G.poss], big = p => ['OT', 'IOL', 'DL'].includes(p.pos);
@@ -151,21 +151,21 @@ const F = {
     if (this.stack) { fs.x = fs.hx = L0 + 3.2 + 2.3 * this.ease; fs.y = fs.hy = MID + sd * 1.8; ss.x = ss.hx = L0 + 3 + 2.5 * this.ease; } // both safeties are down on the line: throw over them. When they stay back, run
     const man = (e, t) => e.man = t, zone = (e, x, y, r) => e.zone = { x: Math.min(L0 + x+(call.prevent&&x>=14?3:0), 117), y: MID + y * Z, r: r * Z };
     this.stunt = 0; if (cov === '2man') { this.light = 1; man(cb1, this.wa); man(cb2, this.wb); man(sd < 0 ? lb[2] : lb[0], this.te); man(sd < 0 ? lb[0] : lb[2], this.rb); man(lb[1], this.ws); zone(ss, 18, -7, 9); zone(fs, 18, 7, 9); }
-    else if (press) { man(cb1, this.wa); man(cb2, this.wb); man(sd < 0 ? lb[2] : lb[0], this.te); if (nick) { ss.rush = 1; man(lb[1], this.ws); } else man(ss, this.ws); const free = sd < 0 ? lb[0] : lb[2]; if (cov === 'blitz') { if (!nick) lb[1].rush = 1; if (chance(nick ? .2 : .35)) free.rush = 1; else man(free, this.rb); if (chance(SHOW[L.diff])) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7; } else { man(free, this.rb); zone(lb[1], 6, 0, 7); } if (this.stack) zone(fs, 4, sd * 1.5, 8); else zone(fs, 18, 0, 13); }
+    else if (press) { man(cb1, this.wa); man(cb2, this.wb); man(sd < 0 ? lb[2] : lb[0], this.te); if (nick) { ss.rush = 1; man(lb[1], this.ws); } else man(ss, this.ws); const free = sd < 0 ? lb[0] : lb[2]; if (cov === 'blitz') { if (!nick) lb[1].rush = 1; if (chance(nick ? .2 : .35)) free.rush = 1; else man(free, this.rb); if (chance(dAt(SHOW))) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7; } else { man(free, this.rb); zone(lb[1], 6, 0, 7); } if (this.stack) zone(fs, 4, sd * 1.5, 8); else zone(fs, 18, 0, 13); }
     else if (cov === 'c4') { this.light = 1; zone(cb1, 16, -10.5, 6); zone(ss, 15.5, -3.6, 6); zone(fs, 15.5, 3.6, 6); zone(cb2, 16, 10.5, 6); zone(lb[0], 6, -7.5, 6); zone(lb[1], 7.5, 0, 6); zone(lb[2], 6, 7.5, 6); }
     else if (cov === 'zblitz') { // one end drops into the flat while two linebackers come, so the hot throw is not where it looks
       const [far, near] = str > 0 ? [lb[0], lb[2]] : [lb[2], lb[0]], ends = this.ents.filter(e => e.r === 'DL').sort((a, b) => a.y - b.y), drop = str > 0 ? ends[0] : ends[3];
-      zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); zone(ss, 6, str * 8, 6); drop.rush = 0; zone(drop, 5, str * -7, 6); zone(near, 7.5, 0, 7); far.rush = lb[1].rush = 1; if (chance(SHOW[L.diff])) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7;
+      zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); zone(ss, 6, str * 8, 6); drop.rush = 0; zone(drop, 5, str * -7, 6); zone(near, 7.5, 0, 7); far.rush = lb[1].rush = 1; if (chance(dAt(SHOW))) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7;
     }
     else if (cov === 'c2') { this.light = 1; zone(cb1, 5, -10.5, 6); zone(cb2, 5, 10.5, 6); zone(ss, 18, -7, 9); zone(fs, 18, 7, 9); zone(lb[0], 7, -6, 6); zone(lb[1], 9, 0, 6); zone(lb[2], 7, 6, 6); }
     else { zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); const [l0, l2] = str > 0 ? [lb[2], lb[0]] : [lb[0], lb[2]]; zone(ss, 6, str * 8, 6); zone(l0, 7, str * 2, 6); zone(lb[1], 8, str * -3, 6); zone(l2, 6, str * -9, 6); }
     if (lb[1].zone && !lb[1].rush && !gl && !box && chance(IQ.fake * this.iq())) lb[1].x = lb[1].hx = L0 + 2.7; // a fake: he looks like a blitzer and drops at the snap
     if(call.book)tt304DefAlign(this,call,lb,cb1,cb2,ss,fs,sd,str);
-    this.def = this.ents.filter(e => e.sd); for (const e of this.def) e.ck = e.r === 'DB' && !G.tut ? Math.min(1.9, covEdge(D, e.p) + TOUGH[L.diff]) : 0, e.pk = Math.min(1.2, e.ck - TOUGH[L.diff] * .85); this.jumper();
+    this.def = this.ents.filter(e => e.sd); for (const e of this.def) e.ck = e.r === 'DB' && !G.tut ? Math.min(1.9, covEdge(D, e.p) + dAt(TOUGH)) : 0, e.pk = Math.min(1.2, e.ck - dAt(TOUGH) * .85); this.jumper();
     // Keep going deep and the backs line up off you and stay over the top. That gives you the short throws.
     const dh = this.off = this.gl > .3 || two ? 0 : this.deepHab(); if (dh) for (const e of this.def) if (e.r === 'DB' && !e.rush && (e.man || e.zone?.x > L0 + 13)) e.x = e.hx = Math.min(114.5, e.x + (e.cb ? 5 : 4) * dh);
     // The deep men lean toward the receiver who worries them most: the best one, or whoever is hurting them today. That leaves more room on the other side.
-    const G1 = G.box || {}, worry = e => raw(e.p) + (G1[e.p.id]?.rcy || 0) / 45, W1 = [this.wa, this.wb, this.ws, this.te].sort((a, b) => worry(b) - worry(a)), lean = clamp((worry(W1[0]) - worry(W1[1])) * .45, 0, .6) * ADAPT[L.diff]; this.fear = lean > .2 && !gl ? W1[0] : null;
+    const G1 = G.box || {}, worry = e => raw(e.p) + (G1[e.p.id]?.rcy || 0) / 45, W1 = [this.wa, this.wb, this.ws, this.te].sort((a, b) => worry(b) - worry(a)), lean = clamp((worry(W1[0]) - worry(W1[1])) * .45, 0, .6) * dAt(ADAPT); this.fear = lean > .2 && !gl ? W1[0] : null;
     if (lean && !gl) for (const e of this.def) if (e.zone && e.zone.x > L0 + 13 && Math.abs(W1[0].y - e.zone.y) < e.zone.r + 7) e.zone.y += (W1[0].y - e.zone.y) * lean * .6;
     // A quarterback who can run gets a linebacker who watches only him. On passing downs two linemen may swap lanes.
     if (!gl && lb[1].zone && !lb[1].rush && call.spy) { lb[1].spy = 1; lb[1].zone = { x: L0 + 4, y: MID, r: 4.5 }; }
@@ -489,7 +489,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   seen(p) { const G = this.G, j=G.jmpSides||(G.jmpSides=[null,null]), J = j[G.poss]||(j[G.poss]={n:0,w:{}}); J.n++; for (const k in J.w) J.w[k] *= .86; J.w[p.id] = (J.w[p.id] || 0) + .14; },
   jumper() {
     const J = this.G.jmpSides?.[this.G.poss]||(!this.G.jmpSides&&this.G.poss===this.G.my?this.G.jmp:null); if (!J || J.n < 6 || this.G.tut || this.ret || this.two || this.gl > .3) return; const all = sum(Object.values(J.w), x => x) || 1;
-    for (const m of this.elig) { const s = (J.w[m.p.id] || 0) / all; if (s < .34 || !chance(clamp((s - .28) * 1.3, 0, .45) * (1 - this.deepHab()) * (.5 + .5 * ADAPT[L.diff] + IQ.jump * this.iq()))) continue; const d = this.def.filter(e => e.r === 'DB' && !e.fs && !e.rush && (e.man === m || e.zone && Math.abs(e.y - m.y) < 7)).sort((a, b) => (a.man === m ? -9 : 0) - (b.man === m ? -9 : 0) + this.dist(a, m) - this.dist(b, m))[0]; if (d) d.jump = m; return; }
+    for (const m of this.elig) { const s = (J.w[m.p.id] || 0) / all; if (s < .34 || !chance(clamp((s - .28) * 1.3, 0, .45) * (1 - this.deepHab()) * (.5 + .5 * dAt(ADAPT) + IQ.jump * this.iq()))) continue; const d = this.def.filter(e => e.r === 'DB' && !e.fs && !e.rush && (e.man === m || e.zone && Math.abs(e.y - m.y) < 7)).sort((a, b) => (a.man === m ? -9 : 0) - (b.man === m ? -9 : 0) + this.dist(a, m) - this.dist(b, m))[0]; if (d) d.jump = m; return; }
   },
   // How well a defender catches: his Hands rating for defensive backs, part of his coverage for linebackers.
   hawk(d) { return d.hn ?? (d.hn = this.Dn && !d.p.rand && d.p.att.hnd !== undefined ? this.Dn.e(d.p, 'hnd') : (d.cv || 3.5) * .7); },
@@ -706,7 +706,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   drawKickGround() { const g = this.g, K = this.K; if (K.kind === 'punt') return this.drawPunt(0); if (K.ph === 2) return; const X = this.sx(K.x), Y = this.sy(MID), P = this.sx(120); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(X, Y); g.lineTo(P, this.sy(MID - POST)); g.lineTo(P, this.sy(MID + POST)); g.fill();
     if (K.ph === 1) { const t = Math.atan2(this.sy(MID + K.a) - Y, P - X), l = Math.max(90, X - this.sx(116)), ex = X + Math.cos(t) * l, ey = Y + Math.sin(t) * l; g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.moveTo(X, Y); g.lineTo(ex, ey); g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(ex + Math.cos(t) * 9, ey + Math.sin(t) * 9); g.lineTo(ex + Math.cos(t + 2.2) * 9, ey + Math.sin(t + 2.2) * 9); g.lineTo(ex + Math.cos(t - 2.2) * 9, ey + Math.sin(t - 2.2) * 9); g.fill(); } },
   drawKickAir() {
-    const g = this.g, K = this.K; if (K.kind === 'punt') return this.drawPunt(1); if (K.ph === 1 && K.wind && (L.diff === 0 || this.G.tut)) this.mark(120, MID - K.wind * .2, '#7af095', 4); // Rookie: where to aim in this wind
+    const g = this.g, K = this.K; if (K.kind === 'punt') return this.drawPunt(1); if (K.ph === 1 && K.wind && (dLv() < .5 || this.G.tut)) this.mark(120, MID - K.wind * .2, '#7af095', 4); // Rookie: where to aim in this wind
     if (K.ph < 2 || K.t < KICK_T) this.drawKicked(this.sx(K.x), this.sy(MID) - 5, .25, 0, 0); else { const top = 52 + K.d * .5; this.drawFlight(Math.min(1, (K.t - KICK_T) / K.dur), q => { const x = K.x + (K.end - K.x) * q; return [x, MID + K.off * (x - K.x) / K.d, Math.sin(q * Math.PI * (K.short ? 1 : .78)) * top + 4 * (1 - q)]; }, 3 + K.d * .06, 0, top); }
     if(K.ph===2&&K.said){const x=K.short?K.end:120,y=clamp(MID+K.off*(x-K.x)/K.d,0,W);this.mark(x,y,K.good?'#64e58b':'#ff7669',8);}
     if (K.ph < 2 && !K.auto) { const w = Math.min(190, this.VW * .5), x = this.VW - w - 16, y = VH - 28, need = clamp((K.d / K.rng - .45) / .6, 0, 1); g.fillStyle = '#0a1030'; g.fillRect(x - 3, y - 3, w + 6, 18); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, w + 4, 16); g.fillStyle = '#0a1030'; g.fillRect(x, y, w, 12); g.fillStyle = '#ffd23f'; g.fillRect(x + w * (1 - K.p), y, w * K.p, 12); g.fillStyle = '#ff6b57'; g.fillRect(Math.round(x + w * (1 - need)) - 1, y - 5, 3, 22); }

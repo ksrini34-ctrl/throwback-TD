@@ -2,7 +2,7 @@
 function wrapUp(g, G) {
   const mine = g.h === me() ? 0 : 1, o = T(mine ? g.h : g.a), a = G.sc[mine], b = G.sc[1 - mine]; const facts = gameFacts(g, G); if(typeof v2GameRecord==="function")v2GameRecord(g,G); bookResult(g, G); checkAch('game', facts); const wk = weekLabel();
   const lines = { h: g.h, a: g.a, sc: G.sc, line: G.line, x: `${wk}: ${a > b ? 'beat' : a < b ? 'lost to' : 'tied'} ${theT(o)} ${a}-${b}`, ...boxLines(G) }; L.last = lines; news(`${tname(me())} ${a > b ? does(me(), 'beat') : a < b ? does(me(), 'lose') + ' to' : does(me(), 'tie')} ${tname(o)} ${a}-${b}.`, { big: a > b, bad: a < b });
-  finishWeek(); UI.view = 'home'; save(); render(); if(!(typeof POL!=='undefined'&&POL.batch))boxCard(L.last); if ((!L.mode || L.mode==='franchise') && L.phase === 'off' && L.champ === me()) UI.onClose = () => ACT.parade();
+  finishWeek(); const moved = G.played ? autoAfter(a - b) : ''; UI.view = 'home'; save(); render(); if(!(typeof POL!=='undefined'&&POL.batch))boxCard(L.last); if (moved) toast(moved); if ((!L.mode || L.mode==='franchise') && L.phase === 'off' && L.champ === me()) UI.onClose = () => ACT.parade();
 }
 // One man's day in a few words, for the box score.
 function dayLine(pos, s) {
@@ -22,7 +22,7 @@ const Game = {
   // why: nothing when the player opens a save, 'back' after the page reloaded by itself, or the text of an error it is recovering from.
   resume(why) {
     const v = JSON.parse(JSON.stringify(L.live)), g = v.star ? { h: 32, a: 33, star: 1 } : myGame();
-    try { if (!g || g.h !== v.h || g.a !== v.a) throw 0; if (v.star) buildStars(); const { star, ab, ...G } = v; G.tm = v.tm.map((s, i) => { const n = side(i ? v.a : v.h, v.ex[i], v.st5?.[i] ?? (v.ex[i] ? DIFF[L.diff].star : 0)); Object.assign(n.tr, s.tr); n.adv = s.adv; return n; }); this.start(g, G); }
+    try { if (!g || g.h !== v.h || g.a !== v.a) throw 0; if (v.star) buildStars(); const { star, ab, ...G } = v; G.tm = v.tm.map((s, i) => { const n = side(i ? v.a : v.h, v.ex[i], v.st5?.[i] ?? (v.ex[i] ? dRow().star : 0)); Object.assign(n.tr, s.tr); n.adv = s.adv; return n; }); this.start(g, G); }
     catch (e) { L.live = null; F.stop(); $('#game').hidden = true; document.body.style.overflow = ''; save(); render(); return toast('That game could not be picked up again. You can play it from the start.'); }
     const G = this.G; this.show(clamp(10 + (G.poss === this.mine ? G.yl : 100 - G.yl), 20, 110)); modal(`<h2>${why ? why === 'back' ? 'Right where you were' : 'That play broke, so it starts over' : 'Welcome back'}</h2><p>${why === 'back' ? 'The page reloaded. Only this play starts over. ' : why ? 'Your save is fine. ' : ''}${esc(liveLine(v))}. ${G.poss === this.mine ? 'You have the ball' : 'They have the ball'}.</p>${why && why !== 'back' ? `<p><small>What broke: ${esc(why)}</small></p>` : ''}<div class="row end">${btn('simrest', 'Sim the rest')}${btn('close', 'Keep playing', 'go')}</div>`); UI.onClose = () => this.next();
   },

@@ -29,9 +29,13 @@ function s231Level(k,label,list,mode){let v=+optGet(k);if(!list[v])v=1;return s2
 function s231Preset(){const p=POL.prefs;return Object.keys(S231.presets).find(k=>['names','stadium','cinema'].every(a=>p[a]===S231.presets[k][a]))||'everything'}
 function s231Advanced(title,body){return '<details class="s231-advanced" data-advanced="'+esc(title)+'" '+(UI.s231Open?.[title]?'open':'')+'><summary>'+title+'</summary>'+body+'</details>'}
 function s231Present(){const active=s231Preset();return polPanel('Presentation',s231Row('Detail level',S231.presets[active].detail,s231Choices('s231preset',Object.entries(S231.presets).map(([k,p])=>[k,p.n]),active))+s231Row('Sound','',s231Toggle('r23set|sound',s231Game('sound')))+s231Row('Crowd noise','',s231Toggle('r23set|crowd',s231Game('crowd'))))+s231Themes()+s231Advanced('More presentation options',s231Audio()+polPanel('Playback',s231Row('Animation speed','',s231Choices('r23pref|speed',[[.75,'0.75×'],[1,'1×'],[1.4,'1.4×']],R23.opts.speed))+s231Row('Replay frequency','',s231Choices('s231replay',[['off','Off'],['manual','Manual'],['big','Big plays'],['frequent','Frequent']],R23.opts.replay))))}
-function s231Career(mode){if(mode==='college')return polPanel('Difficulty',s231Row('Games you play','',s231Choices('c260difficulty',DIFF.map((a,i)=>[i,a.n]),L.diff)));const d=L?L.diff:mode==='franchise'?(UI.nw?.diff??1):(UI.cxDiff??1);let html='';
+// Auto difficulty: your choice, off by default, in every mode's settings and setup. The rules are in data.js. Before a save exists the choice waits in UI.adapt.
+function s231Auto(d){const on=L?!!L.adapt?.on:!!UI.adapt;return L?.online?'':s231Row('Auto difficulty',on?'Starts at '+DIFF[d].n+'. Gets harder when you keep winning by '+AUTO_BIG+' or more, easier when you keep losing.':'Off. Games stay on '+DIFF[d].n+'.',s231Toggle('autodiff',on))+(on&&L?polRow('Level right now',autoText()):'')}
+ACT.autodiff=s231Position(v=>{const on=+v===1;if(L){if(L.online)return;if(on!==!!L.adapt?.on){if(on)L.adapt=autoNew();else delete L.adapt}save()}else{if(UI.c260setup)c271Capture();UI.adapt=on}s231Refresh()});
+const s231AutoStart=()=>{if(UI.adapt&&!R23.ex)L.adapt=autoNew()};
+function s231Career(mode){if(mode==='college')return polPanel('Difficulty',s231Row('Games you play','',s231Choices('c260difficulty',DIFF.map((a,i)=>[i,a.n]),L.diff))+s231Auto(L.diff));const d=L?L.diff:mode==='franchise'?(UI.nw?.diff??1):(UI.cxDiff??1);let html='';
 
- html+=polPanel('Difficulty',s231Row('Games you play',DIFF[d].d,s231Choices('cxdiff',DIFF.map((a,i)=>[i,a.n]),d))+
+ html+=polPanel('Difficulty',s231Row('Games you play',DIFF[d].d,s231Choices('cxdiff',DIFF.map((a,i)=>[i,a.n]),d))+s231Auto(d)+
   (mode==='franchise'?s231Row('GM difficulty',DIFF[L?L.gd:UI.nw?.gd??1].g,s231Choices(L?'gd':'nw|gd',DIFF.map((a,i)=>[i,a.n]),L?L.gd:UI.nw?.gd??1)):s231Level('car','Keeping your job',CAR_LV,mode))+
   (mode==='player'?s231Level('real','Player growth',REAL_LV,mode):''));
  html+=s231Advanced('Advanced career options',polPanel('Career experience','<div class="cxsws">'+optList(mode).map(([k,n,d])=>cxSwitch(k,optText(n,mode),optText(d,mode))).join('')+'</div>'));
@@ -57,10 +61,10 @@ ACT.s231replay=k=>{if(!['off','manual','big','frequent'].includes(k))return;R23.
 ACT.r23set=(k,v)=>{if(!Object.hasOwn(S231.game,k))return;v=+v;if(k==='q'?![120,180,240,300].includes(v):![0,1].includes(v))return;if(L){L.set[k]=v;save()}else {s231Draft()[k]=v;if(UI.step!=='custom'){(R23.opts.gameDefaults||={})[k]=v;r23Prefs()}}s231Refresh()};
 ACT.r23roster=k=>{if(L||!['fiction','real'].includes(k))return;UI.nw||={tid:5,diff:1,gd:1,start:1};UI.nw.real=k==='real';if(UI.nw.real){UI.nw.when=0;UI.nw.chal=0;}s231Refresh()};
 {const old=ACT.cxlev;ACT.cxlev=(k,v)=>{if(k==='real'&&(L?.mode||UI.modePick)!=='player')return;return old(k,v)}}
-{const old=ACT.v2mode;ACT.v2mode=k=>{UI.s231Tab='career';UI.s231Game=null;if(k==='franchise'){UI.nw={tid:5,diff:1,gd:1,start:1,when:0,chal:0,real:false}}return old(k)}}
+{const old=ACT.v2mode;ACT.v2mode=k=>{UI.s231Tab='career';UI.s231Game=null;UI.adapt=false;if(k==='franchise'){UI.nw={tid:5,diff:1,gd:1,start:1,when:0,chal:0,real:false}}return old(k)}}
 {const old=ACT.cu;ACT.cu=k=>{if(UI.modePick!==k||!UI.s231Game){UI.s231Tab='career';UI.s231Game={...S231.game,...(R23.opts.gameDefaults||{}),rep:+(R23.opts.replay!=='off')}}if(k!=='player')setupOpt().real=1;if(k==='franchise')UI.nw||={tid:5,diff:1,gd:1,start:1};return old(k)}}
-{const old=createLeague;createLeague=function(...a){const out=old(...a);if(!R23.ex&&UI.modePick==='franchise'&&UI.step==='setup'){Object.assign(L.set,s231Draft());L.opt.real=1}return out}}
-{const old=v2Begin;v2Begin=function(s){const out=old(s);if(UI.modePick===s.mode&&UI.s231Game)Object.assign(L.set,UI.s231Game);if(s.mode!=='player')L.opt.real=1;return out}}
+{const old=createLeague;createLeague=function(...a){const out=old(...a);if(!R23.ex&&UI.modePick==='franchise'&&UI.step==='setup'){Object.assign(L.set,s231Draft());L.opt.real=1;s231AutoStart()}return out}}
+{const old=v2Begin;v2Begin=function(s){const was=L?.adapt?.on,out=old(s);if(UI.modePick===s.mode&&UI.s231Game){Object.assign(L.set,UI.s231Game);s231AutoStart()}else if(was)L.adapt=autoNew();if(s.mode!=='player')L.opt.real=1;return out}}
 {const old=updateLeague;updateLeague=function(...a){const out=old(...a);if(L.mode!=='player')L.opt.real=1;return out}}
 // Keep the same scroll position for actions that redraw the current settings screen.
 // Tabs retain their own scroll positions and use a separate navigation action.

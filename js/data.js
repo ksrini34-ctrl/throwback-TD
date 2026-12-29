@@ -87,6 +87,22 @@ const DIFF = [
   { iq: 1, n: 'Legend', d: 'Loaded opponents who read your routes, fake blitzes and learn your jukes.', g: 'Rivals want a lot, bid hard and rarely miss in the draft.', spd: 1.03, react: 0.731, opp: 1.8, atk: 1, run: 0.9, hold: 0.827, soft: 0.05, star: .65, lead: 0.98, shut: 0.72, heat: 0.707, ring: 1.4, pull: .25, adj: 1.65, read: .22, tight: 1.75, fight: 1.5, close: 0.55, trade: 1.22, ask: 1.1, bid: 1.5, eye: .4 },
   { iq: 1.4, n: 'GOAT', d: 'Everybody you face plays like a 5-star on a good day.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.025, react: 0.703, opp: 2, atk: 0.85, run: 0.9, hold: 0.788, soft: 0, star: 1, lead: 1, shut: 0.82, heat: 0.658, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.29, ask: 1.14, bid: 1.7, eye: .25 },
 ];
+// Auto difficulty, off unless you turn it on (L.adapt, one per save). It slides between the levels in quarter steps, starting from the level you picked:
+// up from the second win in a row by AUTO_BIG or more, down from the second loss in a row. Any other result ends the streak. Only games you play yourself
+// count, and never in an exhibition or an online league. b = the level it started from (picking another one starts over), v = how far it has moved, s = the
+// streak, big wins above 0 and losses below. Ask dLv(), dAt() or dRow() for the level in a game, not L.diff.
+const AUTO_BIG = 14, AUTO_STEP = .25, autoOff = () => !!(L?.online || R23.ex), autoOn = () => !!L?.adapt?.on && !autoOff();
+const dLv = () => autoOn() && L.adapt.b === L.diff ? clamp(L.diff + L.adapt.v, 0, DIFF.length - 1) : L.diff;
+const dMix = (a, b, f) => a + (b - a) * f, dAt = list => { const x = dLv(), i = Math.floor(x); return x === i ? list[i] : dMix(list[i], list[i + 1], x - i); };
+const dRow = () => { const x = dLv(), i = Math.floor(x); if (x === i) return DIFF[i]; const a = DIFF[i], b = DIFF[i + 1]; return Object.fromEntries(Object.keys(a).map(k => [k, typeof a[k] === 'number' ? dMix(a[k], b[k], x - i) : a[k]])); };
+const autoNew = () => ({ on: 1, b: L.diff, v: 0, s: 0 });
+function autoText(x = dLv()) { const i = Math.floor(x), f = x - i; return !f ? DIFF[i].n : f < .4 ? 'A little above ' + DIFF[i].n : f > .6 ? 'Just under ' + DIFF[i + 1].n : `Halfway from ${DIFF[i].n} to ${DIFF[i + 1].n}`; }
+// After a game you played, by = the points you won by. Returns a line to show when the level moved.
+function autoAfter(by) {
+  if (!autoOn()) return ''; if (L.adapt.b !== L.diff) L.adapt = autoNew(); const a = L.adapt, was = dLv(); a.s = by >= AUTO_BIG ? Math.max(0, a.s) + 1 : by < 0 ? Math.min(0, a.s) - 1 : 0;
+  if (Math.abs(a.s) > 1) a.v = clamp(was + Math.sign(a.s) * AUTO_STEP, 0, DIFF.length - 1) - L.diff; const now = dLv();
+  return now === was ? '' : `Auto difficulty: ${now > was ? 'harder' : 'easier'} from the next game. ${autoText()}.`;
+}
 // Challenge starts, always in Week 1. They set your roster themselves; the difficulty settings still count.
 const CHALS = [
   { n: 'None', d: 'A normal franchise.' },
