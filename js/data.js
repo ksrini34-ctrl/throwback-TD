@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.1.0'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.2.0'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const CAP = 185, RANDOM_COST = 1.5, MAX_RESERVE = 5;
 

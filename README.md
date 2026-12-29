@@ -13,14 +13,18 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
-## Next update — Late field goals in the careers
+## Version 3.2.0 — Accounts, online play and a bigger My Career
+
+Careers made in 3.1.0 open as they are, and nothing on one device needs an account. `tests/release-browser.cjs` checks both.
+
+### Late field goals in the careers
 
 - In NFL My Career and as an assistant coach, the Kick button late in a half was refused and the coach only kicked on fourth down, so the clock could run out on a winning kick. Now the button works on any down when a field goal helps, and you aim the kick.
 - With seven seconds or less, tied or down three or less, the coach sends the kicker out himself on any down. Before halftime he takes the points the same way.
 - Fourth down kicks that win or tie the game in the last minute are yours to aim too; others stay automatic.
 - Code: `js/v2.js` (kickOk, clutch, lastKick). Test: `tests/lastkick-browser.cjs`.
 
-## Next update — From quarterback to coach, and playing until 45
+### From quarterback to coach, and playing until 45
 
 - When an NFL My Career ends, the farewell page has a Become a coach button. You go through a hiring cycle (offers, open jobs, interviews) and carry on in the same league as Coach Career. Careers that already ended in an older save get the button too.
 - Starting skills are a sum of what happened in the playing career, and the page lists every part. Teaching: completions and interceptions next to the league, football IQ, seasons, the coaches you had. Scheme: football IQ most, deep passing, the systems you played in. Leadership: how much your teams won, your longest stay, running, rings, your coaches' trust.
@@ -30,44 +34,44 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - The quarterback you play can go on through the season he turns 45. From 38 on he loses more every year and training cannot stop it (`OLD_QB`, `LAST_QB` in `js/universe.js`). Clubs then offer one year at a time, bring in competition every summer and can start the season with him on the bench. Computer players age as before.
 - Code: `js/secondact.js`, plus `js/qblife.js` for the end of a career. Tests: `tests/secondact-skills.cjs` (a few seconds) and `tests/secondact-browser.cjs` (about a minute).
 
-## Next update — Your contract in My Career
+### Your contract in My Career
 
 - NFL My Career has two contract buttons on the home page (Your contract) and on Career > Contract: Request a trade, and Talk about an extension. Each says where things stand and opens right under the buttons.
 - Extension talks open with two years left, or earlier at 70 coach trust. In free agency every offer has a Negotiate button, and your agent can call more clubs once.
 - In talks you name a salary and 1 to 5 years. The club agrees, moves toward you or makes its last offer after about three tries. What a club would pay at most depends on your rating, how much it needs a quarterback, its cap room, your agent, your image and, for your own club, the coach's trust. An extension replaces the old deal, so cheap years you still owe pull the price down.
 - Code: `js/qbdeal.js`. Test: `tests/qbtrade-browser.cjs` goes through trade, extension and free agency.
 
-## Next update — Smarter fourth downs
+### Smarter fourth downs
 
 - Your coach in My Career, the Coach's pick label and every computer team now choose between going for it, kicking and punting by the chance to win after each choice: yards to go, spot, score, time left, timeouts, the kicker and the matchup. Before, your coach went for it on 4th and 4 or shorter from anywhere on the field, and short quarters made it misread the clock.
 - The chances come from tables built backwards from the final whistle out of what drives do in this game's simulator (`DRIVES` in `js/fourth.js`). Times are in seconds of a full-length game, so every quarter length is judged alike. Measure `DRIVES` again after a big change to scoring in `js/sim.js`.
 - Test: `node tests/fourth.cjs`.
 
-## Next update — Asking for a trade
+### Asking for a trade
 
 - NFL My Career, Career > Contract > Request a trade: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.
 - When they agree they look for a deal every week until Week 12 and at each step of the offseason. The offers follow the same trade values and cap rules as Franchise. You hear every offer first and can take it, turn it down or stay. Your contract goes with you, and you start over with a new coach. One trade a season.
 - Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, hurt, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
 
-## Next update — A bigger playbook
+### A bigger playbook
 - 22 new premade pass plays (45 in all) and 3 new runs: up the middle, a cutback and a counter that crosses behind the quarterback. Each offense calls 18 to 35 pass plays, picked to suit it.
 - Two new formations: trips (three receivers on one side) and tight (the outside men closer in). The defense lines up to match, and New play keeps the formation you are in.
 - Recent plays come back less often. New plays pay about the same as the old ones on Pro and GOAT.
 - Plays and formations are at the top of js/field.js, who calls what is in js/schemes.js. Tests: tests/playbook.cjs, tests/playbook-browser.cjs.
 
-## Next update — The clock between plays
+### The clock between plays
 - After a play that keeps the clock moving, the clock counts down in view for a moment and then stands still until the next snap. The seconds that run off are the same as before (7 in a hurry, 11 normally, 14 protecting a late lead), so games are the same length.
 - Your timeout gives those seconds back, during the count or after it.
 - On their drive each play stays up longer, Next play moves on at once, and late in a half there is more time to call a timeout. If the half would run out and you can stop it, the drive waits for your answer.
 - Test: tests/clock-browser.cjs.
 
-## Next update — A say in My Career, and leaving a game
+### A say in My Career, and leaving a game
 
 - NFL My Career: once the head coach trusts you (60, and four starts for a rookie) he asks your opinion on close fourth downs, late two-point tries, onside kicks and the overtime toss. At 70 and 80 he asks about more of them and agrees more often. Between games he asks about the plan, who gets the ball, the lineup, expiring deals and the draft. He makes the final call: every choice shows how likely he is to agree, and good advice raises his trust.
 - Hurt in a game, you leave it and the backup plays. Very bad days while behind bring a warning and then the bench (never with the job setting on Easy). You can watch from the sideline, sim the rest, or, with enough trust, ask to stay in. College My Career has the substitutions too; there you already make the fourth down calls.
 - Code: `js/qbsay.js`. Tests: `node tests/qbsay.cjs` (parts hurt, bench, college, say, cards, seasons) and `tests/qbsay-browser.cjs`.
 
-## Next update — Your stats and your team up front
+### Your stats and your team up front
 
 - My Career and College My Career open on your season (eight numbers with your rank among quarterbacks) and your team (record, place, streak, points and yards with league ranks), then the division, the team leaders and the next games. Coach Career opens on the team in the same way. Before the first game the strips show ratings instead.
 - My stats is a main menu button in My Career and College My Career, for your own player only: every number of this season with its rank, the game log, playoffs, career totals, season by season, best games and seasons, honors. Everything is on one page, and buttons show one part.
@@ -75,7 +79,7 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - Past game logs, playoff numbers by year, best games, a college quarterback's game log and the college teams' yards are kept from this version on.
 - Code: `js/careerinfo.js`, `css/careerinfo.css`. Tests: `node tests/careerinfo.cjs nfl` and `college`; `tests/careerinfo-browser.cjs` opens every career page.
 
-## Next update — Playing online games
+### Playing online games
 
 - NFL Franchise and Exhibition ask "Single or Online" first. Two players on one device is still under Single > Exhibition.
 - League games: each person can play their own game of the week against the computer. When two people meet, both open it and play live. Whatever nobody plays is simmed with the week, and an unfinished game is played out from where it stands. The commissioner sets quarter length and difficulty.
@@ -84,7 +88,7 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - Limits of the free Supabase plan (100 realtime messages a second): about 15 live games at the same moment. A live game sends 5 to 6 messages a second.
 - Code: `js/live.js`, `css/live.css`, and the live part of `supabase/schema.sql` (run the whole file again in the SQL editor; it can be repeated). Test: `tests/live-browser.cjs`, with the stand-in service in `tests/online-service.cjs`.
 
-## Next update — Your own offseason in online leagues
+### Your own offseason in online leagues
 
 - In the offseason every manager can take over from the computer: new contracts, releases, offers to free agents and draft picks. Whoever does nothing leaves it to the computer, for that offseason.
 - Free agency has three rounds. Offers are secret and settled when the commissioner moves on: every player takes the offer he likes best, computer teams included.
@@ -92,14 +96,14 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - Still done by the computer: coaches and undrafted players. A team whose manager took over does not use the franchise tag.
 - Code: `js/olgm.js`, moves of the kind `gm`, and `league_gm`, `league_bid` and `league_market` in `supabase/schema.sql`. Test: `tests/olgm-browser.cjs`, run like `tests/online-browser.cjs`.
 
-## Next update — Online leagues
+### Online leagues
 
 - NFL > Franchise > Online: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.
 - The commissioner sims a week, several weeks, to the deadline, the playoffs or through the offseason. Everybody can trade players and picks with each other (offer, accept, decline, counter) and with computer teams. No storylines.
 - The computer sets lineups and handles injuries for all teams.
 - Code: `js/online.js`, `css/online.css`, and the league part of `supabase/schema.sql`. Tests: `node tests/online.cjs real` and `fiction`; `tests/online-browser.cjs` plays four people against a real Postgres.
 
-## Next update — Fantasy draft
+### Fantasy draft
 
 - A new NFL franchise, with real or fictional players, can start with a fantasy draft: every roster is emptied and all 32 teams draft again in snake order (29 rounds with real players, about 27 with fictional ones). Off by default; a normal start is unchanged. It always begins in Week 1 with traded draft picks returned to their own teams.
 - Players bring their contracts. Every pick leaves at least 1.5M for each later pick and enough picks for all 24 starting spots, so every team ends under the cap with a legal roster.

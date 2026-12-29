@@ -124,3 +124,6 @@ html{font-size:calc(var(--ts)*min(calc((100vw - env(safe-area-inset-left) - env(
 /* Before a team is picked the main button takes the theme's color instead of a fixed red. */
 :root[data-td-team=no]:not([data-td-theme=retro]) :is(.v2shell,.dlg) .v2btn.v2primary{background:var(--flag);color:var(--bg);border-color:var(--flag)}
 :root[data-td-theme=retro] .v2schedulegame.current small{color:#cddac8}
+
+/* The play name moves to the top of the field when the window is too narrow for both the passer's numbers and the name. */
+@media (orientation:landscape) and (min-width:700px) and (max-width:1180px) and (min-height:600px) { #game:not(.tut) #tip { top: 30px; bottom: auto; } }
