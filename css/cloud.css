@@ -20,3 +20,8 @@
  .v2shell .v2foot>.v2btn.cld-chip{flex:1 1 100%}
  .v2saves .pol-save{flex-wrap:wrap}.v2saves .pol-save>.v2saveopen{flex:1 1 60%}.v2saves .pol-save>.v2btn{flex:1 1 40%}
 }
+/* Password with its show button */
+.cld-form [hidden]{display:none}
+.cld-field{display:flex;flex-direction:column;gap:5px}
+.cld-pw{display:flex;gap:8px}.cld-pw input{flex:1;min-width:0}
+.v2shell .cld-form .cld-pw>.cld-eye{align-self:stretch;flex:none;width:78px;min-height:46px;padding:6px 8px}

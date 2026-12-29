@@ -13,6 +13,14 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update
+
+### Sign in with a username or an email
+
+- Create an account or sign in with either one. An email account also asks for the name other players see; a username is that name already. Username accounts have no email, so a forgotten password cannot be reset, and the form says so.
+- Show / Hide button on every password box.
+- The service only knows addresses, so a username is stored as `name@players.throwback-td.invalid`, which can never receive mail. Do not change that ending (`CLD_NAMES` in `js/cloud.js`): username accounts sign in through it. No change to the database.
+
 ## Version 3.2.0 — Accounts, online play and a bigger My Career
 
 Careers made in 3.1.0 open as they are, and nothing on one device needs an account. `tests/release-browser.cjs` checks both.

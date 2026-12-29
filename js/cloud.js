@@ -137,17 +137,28 @@ const cldDate = t => t ? new Date(t).toLocaleString([], { month: 'short', day: '
 const cldSide = (t, m, at) => '<div class="cld-side"><b>' + t + '</b><span>' + esc(cldWhen(m)) + (m.gm ? ' · ' + esc(m.gm) : '') + '</span><small>Last played ' + esc(cldDate(m.at || at)) + '</small></div>';
 const cldCard = (m, small, act, buttons = '') => '<div class="v2save pol-save">' + helmet(m, 54) + (act ? '<button class="v2saveopen" data-a="' + act + '">' : '<div class="v2saveopen">') + '<b>' + esc(cldTitle(m)) + '</b><span>' + esc(savedName(m)) + ' · ' + esc(v2ModeTitle(m.mode || 'franchise')) + ' · ' + esc(cldWhen(m)) + '</span><small>' + small + '</small>' + (act ? '</button>' : '</div>') + buttons + '</div>';
 const cldAway = a => a.map(r => cldCard(r.meta, 'In your account · last played ' + esc(cldDate(r.meta.at || r.at)), 'cldget|' + r.id, polBtn('cldget|' + r.id, 'Play here', 'v2primary'))).join('');
+// An account is an email address or just a username. The service only knows addresses, so a username is kept as one under a name that
+// can never receive mail (.invalid is reserved for that). Never change CLD_NAMES: every username account signs in through it.
+const CLD_NAMES = '@players.throwback-td.invalid';
+const cldAddress = t => t.includes('@') ? t : t.toLowerCase() + CLD_NAMES;
+const cldNameOnly = u => String(u?.email || '').endsWith(CLD_NAMES);
+const cldLogin = u => cldNameOnly(u) ? u.name || u.email.slice(0, -CLD_NAMES.length) : u?.email || '';
+// Signing up: an email also needs a name to show other players, a username is that name already.
+function cldKind() { const f = $('#cld-form[data-mode=up]'); if (!f) return; const mail = f.elements.email.value.includes('@'); f.querySelector('.cld-name').hidden = !mail; f.querySelector('.cld-only').hidden = mail; }
+const cldEye = show => { const i = $('#cld-pw'), b = $('.cld-eye'); if (!i || !b) return; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
 function cldForm(mode) {
   const up = mode === 'up', reset = mode === 'reset', set = mode === 'set';
-  return v2Shell({ up: 'Create account', reset: 'Reset password', set: 'New password' }[mode] || 'Sign in', { up: 'Keep your careers online and pick them up on any device.', reset: 'We will email you a link to choose a new password.', set: esc(Cloud.who()?.email || '') }[mode] || 'Pick up your careers on this device.',
-    '<form id="cld-form" class="v2panel cld-form" data-mode="' + mode + '" novalidate>' + (up ? '<label>Name<input name="name" type="text" maxlength="30" autocomplete="nickname"></label>' : '') + (set ? '' : '<label>Email<input name="email" type="email" maxlength="200" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"></label>') + (reset ? '' : '<label>Password<input name="password" type="password" maxlength="72" autocomplete="' + (up || set ? 'new-password' : 'current-password') + '"></label>') + (up || set ? '<small>At least 8 characters.</small>' : '') +
+  return v2Shell({ up: 'Create account', reset: 'Reset password', set: 'New password' }[mode] || 'Sign in', { up: 'Keep your careers online and pick them up on any device.', reset: 'We will email you a link to choose a new password.', set: esc(cldLogin(Cloud.who())) }[mode] || 'Pick up your careers on this device.',
+    '<form id="cld-form" class="v2panel cld-form" data-mode="' + mode + '" novalidate>' + (set ? '' : '<label>' + (reset ? 'Email' : 'Username or email') + '<input name="email" type="text" maxlength="200" autocomplete="username"' + (reset ? ' inputmode="email"' : '') + ' autocapitalize="none" autocorrect="off" spellcheck="false"></label>') +
+    (up ? '<small class="cld-only">With only a username, a forgotten password can’t be reset. Use an email if you want that.</small><label class="cld-name" hidden>Name other players see<input name="name" type="text" maxlength="30" autocomplete="nickname"></label>' : '') +
+    (reset ? '' : '<div class="cld-field"><label for="cld-pw">Password</label><div class="cld-pw"><input id="cld-pw" name="password" type="password" maxlength="72" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="' + (up || set ? 'new-password' : 'current-password') + '"><button type="button" class="v2btn cld-eye" data-a="cldeye" aria-label="Show password">Show</button></div></div>') + (up || set ? '<small>At least 8 characters.</small>' : '') + (reset ? '<small>An account made with only a username has no email, so it can’t be reset.</small>' : '') +
     '<p class="cld-err" role="alert" hidden></p><button type="submit" class="v2btn v2primary">' + ({ up: 'Create account', reset: 'Send link', set: 'Save password' }[mode] || 'Sign in') + '</button></form>' +
     (set ? '' : '<div class="v2row">' + (mode ? polBtn('cldform|', 'I have an account') : polBtn('cldform|up', 'Create account') + polBtn('cldform|reset', 'Forgot password')) + '</div>') + '<p class="v2muted">You can keep playing without an account. Careers already on this device stay here.</p>', polBtn('cldclose', 'Back'));
 }
 function cldScreen() {
   const u = Cloud.who(), l = Cloud.links(), h = Cloud.held(), a = saves(), away = Cloud.away(), st = Cloud.status;
   const here = a.map(s => { const link = l[s.k], c = Cloud.clash[s.k]; return cldCard(s, c ? 'Two versions. Choose which to keep.' : link ? (link.rev && !Cloud.dirty(s.k) ? 'Saved online' : 'Not online yet') : 'On this device only', '', c ? polBtn('cldclash|' + s.k, 'Choose', 'v2primary') : link ? '' : polBtn('cldadd|' + s.k, 'Add to account', 'v2primary')); }).join('');
-  return v2Shell('Account', '', polPanel(esc(u?.name || u?.email || ''), (u?.name ? polRow('Email', esc(u.email)) : '') + '<p class="cld-status" data-s="' + st + '">' + esc((st === 'err' && Cloud.err && !/^Error \d/.test(Cloud.err) ? 'Could not save online: ' + Cloud.err : CLD_STATUS[st]) || '') + (st === 'ok' && Cloud.last ? ' · ' + esc(cldDate(Cloud.last)) : '') + '</p><div class="v2row">' + (Cloud.signedIn() ? polBtn('cldsync', 'Save now', st === 'sync' ? 'disabled' : '') : polBtn('cldform|', 'Sign in again', 'v2primary')) + polBtn('cldout', 'Sign out') + '</div>') +
+  return v2Shell('Account', '', polPanel(esc(u?.name || cldLogin(u)), (cldNameOnly(u) ? polRow('Username', esc(cldLogin(u))) : u?.name ? polRow('Email', esc(u.email)) : '') + '<p class="cld-status" data-s="' + st + '">' + esc((st === 'err' && Cloud.err && !/^Error \d/.test(Cloud.err) ? 'Could not save online: ' + Cloud.err : CLD_STATUS[st]) || '') + (st === 'ok' && Cloud.last ? ' · ' + esc(cldDate(Cloud.last)) : '') + '</p><div class="v2row">' + (Cloud.signedIn() ? polBtn('cldsync', 'Save now', st === 'sync' ? 'disabled' : '') : polBtn('cldform|', 'Sign in again', 'v2primary')) + polBtn('cldout', 'Sign out') + '</div>') +
     (away.length ? polPanel('In your account', '<div class="v2saves">' + away.map(r => cldCard(r.meta, 'Last played ' + esc(cldDate(r.meta.at || r.at)), '', polBtn('cldget|' + r.id, 'Play here', 'v2primary') + polBtn('cldrm|' + r.id, 'Delete', 'pol-danger'))).join('') + '</div>') : '') +
     polPanel('On this device', here ? '<div class="v2saves">' + here + '</div>' : '<p class="v2muted">No careers here yet. New ones you start are saved to your account.</p>') +
     (Cloud.signedIn() ? '<div class="v2row">' + polBtn('cldform|set', 'Change password') + polBtn('cldkill', 'Delete account') + '</div>' : ''), polBtn('cldclose', 'Back'));
@@ -155,15 +166,16 @@ function cldScreen() {
 const cldOpen = k => { slot = k; try { loadSave(); openGame(); } catch (e) { L = null; ACT.r23damaged(k, e); } };
 const cldSay = t => { const e = $('#sheet .cld-err'); if (e) { e.textContent = t; e.hidden = !t; } else if (t) nope(t); };
 // Errors in words a player can act on.
-function cldWhy(e) {
+function cldWhy(e, name) {
   if (e.offline) return 'Could not reach the account service. Check your connection and try again.'; const c = e.code, m = e.message;
-  if (c === 'invalid_credentials') return 'That email and password do not match.'; if (c === 'user_already_exists' || c === 'email_exists') return 'There is already an account with that email. Sign in instead.';
-  if (c === 'weak_password') return 'Choose a stronger password, at least 8 characters.'; if (c === 'same_password') return 'That is already your password.'; if (/email_address_invalid|validation_failed/.test(c)) return 'That email address does not look right.';
+  if (c === 'invalid_credentials') return name ? 'That username and password do not match. If you signed up with an email, use the email.' : 'That email and password do not match.'; if (c === 'user_already_exists' || c === 'email_exists') return name ? 'That username is taken. Pick another, or sign in if it is yours.' : 'There is already an account with that email. Sign in instead.';
+  if (c === 'weak_password') return 'Choose a stronger password, at least 8 characters.'; if (c === 'same_password') return 'That is already your password.'; if (/email_address_invalid|validation_failed/.test(c)) return name ? 'That username does not look right.' : 'That email address does not look right.';
   if (c === 'email_not_confirmed') return 'Open the link in the email we sent you, then sign in.'; if (c === 'email_address_not_authorized') return 'Password emails are not available for this address yet.'; if (e.status === 429) return 'Too many tries. Wait a few minutes and try again.'; if (e.out) return 'You have been signed out. Sign in again.'; return m;
 }
 Object.assign(ACT, {
   cloud() { if (!Cloud.on) return; if (!Cloud.who()) return ACT.cldform(''); screen(cldScreen); if (Cloud.signedIn() && Date.now() - Cloud.last > 15000) Cloud.sync(); },
   cldform(m = '') { screen(() => cldForm(m)); $('#cld-form input')?.focus({ preventScroll: true }); },
+  cldeye() { const i = $('#cld-pw'); if (!i) return; cldEye(i.type === 'password'); i.focus({ preventScroll: true }); const n = i.value.length; i.setSelectionRange?.(n, n); },
   cldclose() { closeModal(); L ? render() : titleScreen(); },
   async cldsync() { await Cloud.sync(); if (Cloud.status === 'ok') toast('Saved to your account.'); },
   cldaddall() { for (const k of SLOTS) Cloud.setHeld(k); screen(cldScreen); Cloud.sync(); }, cldadd(k) { Cloud.setHeld(k); screen(cldScreen); Cloud.sync(); },
@@ -195,16 +207,19 @@ Object.assign(ACT, {
 });
 document.addEventListener('submit', async e => {
   if (e.target?.id !== 'cld-form') return; e.preventDefault(); const f = e.target, mode = f.dataset.mode, v = n => f.elements[n]?.value || '', email = v('email').trim(), pw = v('password'), b = f.querySelector('[type=submit]'); if (b.disabled) return; cldSay('');
-  if (f.elements.email && !/^\S+@\S+\.\S+$/.test(email)) return cldSay('Enter your email address.'); if (f.elements.password && !pw) return cldSay('Enter your password.'); if ((mode === 'up' || mode === 'set') && pw.length < 8) return cldSay('The password needs at least 8 characters.'); const name = v('name').trim(); if (mode === 'up' && !name) return cldSay('Enter a name.');
-  b.disabled = true; try {
+  const only = !!f.elements.email && !email.includes('@');
+  if (f.elements.email && !email) return cldSay(mode === 'reset' ? 'Enter your email address.' : 'Enter a username or email.'); if (only && mode === 'reset') return cldSay('Enter the email you signed up with. A username account can’t be reset.');
+  if (f.elements.email && !only && !/^\S+@\S+\.\S+$/.test(email)) return cldSay('That email address does not look right.'); if (only && mode === 'up' && !/^[a-z0-9_-]{3,20}$/i.test(email)) return cldSay('A username is 3 to 20 letters, numbers, dashes or underscores, with no spaces.'); if (f.elements.password && !pw) return cldSay('Enter your password.'); if ((mode === 'up' || mode === 'set') && pw.length < 8) return cldSay('The password needs at least 8 characters.'); const name = only ? email : v('name').trim(); if (mode === 'up' && !name) { cldKind(); return cldSay('Enter a name for other players to see.'); }
+  cldEye(false); b.disabled = true; const address = cldAddress(email); try {
     const back = encodeURIComponent(location.origin + location.pathname);
     if (mode === 'reset') { await Cloud.api('/auth/v1/recover?redirect_to=' + back, { auth: false, body: { email } }); ACT.cldform(''); return modal('<h2>Check your email</h2><p>If ' + esc(email) + ' has an account, a link is on its way. It can take a few minutes.</p><div class="v2row">' + polBtn('cldform|', 'OK', 'v2primary') + '</div>'); }
     if (mode === 'set') { await Cloud.api('/auth/v1/user', { method: 'PUT', body: { password: pw } }); ACT.cloud(); return toast('Password saved.'); }
-    const d = mode === 'up' ? await Cloud.api('/auth/v1/signup?redirect_to=' + back, { auth: false, body: { email, password: pw, data: { name } } }) : await Cloud.api('/auth/v1/token?grant_type=password', { auth: false, body: { email, password: pw } });
+    const d = mode === 'up' ? await Cloud.api('/auth/v1/signup?redirect_to=' + back, { auth: false, body: { email: address, password: pw, data: { name } } }) : await Cloud.api('/auth/v1/token?grant_type=password', { auth: false, body: { email: address, password: pw } });
     if (!d?.access_token) { ACT.cldform(''); return modal('<h2>Check your email</h2><p>Open the link we sent to ' + esc(email) + ', then sign in.</p><div class="v2row">' + polBtn('cldform|', 'OK', 'v2primary') + '</div>'); }
     Cloud.keep(d, name); await Cloud.arrive();
-  } catch (x) { cldSay(cldWhy(x)); } finally { b.disabled = false; }
+  } catch (x) { cldSay(cldWhy(x, only)); } finally { b.disabled = false; }
 });
+document.addEventListener('input', e => { if (e.target?.name === 'email' && e.target.form?.id === 'cld-form') cldKind(); });
 
 if (Cloud.on) {
   // Every save counts as a change. During a game the upload waits longer, because the game saves after each play.
@@ -230,7 +245,7 @@ if (Cloud.on) {
   { const old = v2ModePage; v2ModePage = function () { return old().replace('<footer class="v2foot">', () => '<footer class="v2foot">' + chip()).replace('</main>', () => waiting(r => !C271_LEAGUES[UI.c271League] || c271LevelModes(UI.c271League).includes(r.meta.mode || 'franchise')) + '</main>'); }; }
   { const old = v2SavePage; v2SavePage = mode => old(mode).replace('</main>', () => waiting(r => (r.meta.mode || 'franchise') === mode) + '</main>'); }
   { const old = collegeMenu; collegeMenu = function () { return old().replace('</main>', () => waiting(r => r.meta.mode === 'college') + '</main>'); }; }
-  { const old = ACT.polmanage; ACT.polmanage = () => { old(); const draw = UI.scr; if (!draw) return; screen(() => draw().replace('<main class="v2body">', () => '<main class="v2body">' + polPanel('Account', '<p>' + esc(Cloud.signedIn() ? Cloud.who().email + '. ' + (CLD_STATUS[Cloud.status] || '') : 'Sign in to keep your careers online and play them on any device.') + '</p>' + (L ? '' : polBtn('cloud', Cloud.who() ? 'Open account' : 'Sign in'))))); }; }
+  { const old = ACT.polmanage; ACT.polmanage = () => { old(); const draw = UI.scr; if (!draw) return; screen(() => draw().replace('<main class="v2body">', () => '<main class="v2body">' + polPanel('Account', '<p>' + esc(Cloud.signedIn() ? cldLogin(Cloud.who()) + '. ' + (CLD_STATUS[Cloud.status] || '') : 'Sign in to keep your careers online and play them on any device.') + '</p>' + (L ? '' : polBtn('cloud', Cloud.who() ? 'Open account' : 'Sign in'))))); }; }
   // The link in a password email comes back here with a session in the address. Take it out of the address right away.
   const back = new URLSearchParams(location.hash.slice(1)); if (back.get('access_token') || back.get('error_code')) {
     history.replaceState(null, '', location.pathname + location.search); const type = back.get('type'), token = back.get('access_token');
