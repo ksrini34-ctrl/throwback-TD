@@ -10,7 +10,7 @@ const polOverall=p=>ovrOf(raw(p));
 const polData=()=>L.polish||(L.polish={});
 function polSettings(){const p=POL.prefs,sel=(k,opts)=>'<div class="v2row">'+opts.map(([v,n])=>polBtn('polset|'+k+'|'+v,n,p[k]===v?'selected':'')).join('')+'</div>',vol=k=>sel(k,[[0,'Off'],[35,'Low'],[70,'Medium'],[100,'High']]);return polPanel('Presentation & complexity',
  cxRow('Menu theme','Applies to every career.',sel('theme',[['dark','Dark'],['light','Light'],['retro','Classic retro']]))+
- cxRow('Receiver nameplates','Names and numbers before the snap.',sel('names',[[0,'Off'],[1,'On']]))+
+ cxRow('Receiver nameplates','Names before the snap.',sel('names',[[0,'Off'],[1,'On']]))+
  cxRow('Advanced movement','Momentum and controlled acceleration. QB slide is always available.',sel('advanced',[[0,'Classic'],[1,'Advanced']]))+
  cxRow('Stadium atmosphere','Team-specific stands and playoff crowds.',sel('stadium',[[0,'Simple'],[1,'Expanded']]))+
  cxRow('Broadcast presentation','Previous play, celebrations and postseason atmosphere.',sel('cinema',[[0,'Quick'],[1,'Broadcast']]))+
@@ -136,7 +136,7 @@ ACT.polslide=()=>{if(!F.canMove()||!F.scram||F.carrier!==F.qb||F.G.tut||F.rp)ret
 document.addEventListener('keydown',e=>{if(!F.on||!$('#modal').hidden||e.repeat)return;if((typeof r23Key==='function'?r23Key(e.key):e.key.toLowerCase())==='x')ACT.polslide()});
 {const r=F.runWithBall;F.runWithBall=function(e,dt){const spd=e.spd,a=e.ag,arc=gameArcade();const zip=1-.6*(F.D?.shut||0);e.spd*=arc?1.04+.13*zip:1.04;if(arc)e.ag=clamp(e.ag+1.65*zip,1,10);try{return r.call(this,e,dt)}finally{e.spd=spd;e.ag=a}}}
 MOVES.slide={n:12,k:[[0,stride(1,{...TUCK,q:2})],[.25,{...TUCK,rot:-28,l1:[3,1,5,2],l2:[3,2,6,3]}],[.5,{...TUCK,rot:-60,l1:[3,0,7,1],l2:[3,2,6,3]}],[1,{...TUCK,rot:-77,l1:[4,0,8,1],l2:[3,1,7,2]}]]};
-{const f=F.badge;F.badge=function(e){f.call(this,e);if(!POL.prefs.names||e.p.rand)return;const x=this.sx(e.x),y=this.sy(e.y)+14;this.text('#'+(e.p.num??'')+' '+e.p.ln,x,y,'#ffffff',13);};const r=F.draw;F.draw=function(){if(!POL.prefs.motion)this.shake=0;r.call(this)};const watch=F.watch;F.watch=function(e,has,live){const old=e.thw||0;watch.call(this,e,has,live);if(POL.prefs.cinema&&e.thr>old+.01&&this.passing&&e.an?.n==='throw')e.an.T=this.ball?.d>18?.43:.25;}}
+{const r=F.draw;F.draw=function(){if(!POL.prefs.motion)this.shake=0;r.call(this)};const watch=F.watch;F.watch=function(e,has,live){const old=e.thw||0;watch.call(this,e,has,live);if(POL.prefs.cinema&&e.thr>old+.01&&this.passing&&e.an?.n==='throw')e.an.T=this.ball?.d>18?.43:.25;}}
 // Separate sound channels; stadium identity and postseason crowd intensity.
 {const f=SND.bed;SND.bed=function(level,wx){if(!POL.prefs.crowd)return;const hype=POL.prefs.stadium&&L?.phase==='post'?1.18:1;f.call(this,clamp(level*hype*POL.prefs.crowd/100,0,1),wx)};const voice=SND.voice;SND.voice=function(src,d,v,at,up,mid){return voice.call(this,src,d,Math.max(.0005,v*(POL.channel==='menu'?POL.prefs.menu:POL.channel==='crowd'?POL.prefs.crowd:POL.prefs.effects)/100),at,up,mid)};const press=SND.press;SND.press=function(a,f){const n=this.n;f();if(this.n===n){POL.channel='menu';try{this.play(UISND[a]||'tap')}finally{POL.channel=null}}};const crowd=SND.crowd;SND.crowd=function(...a){if(!POL.prefs.crowd)return;POL.channel='crowd';try{crowd.apply(this,a)}finally{POL.channel=null}}}
 

@@ -187,7 +187,7 @@ const F = {
     if (this.st !== 'pre' || !e || e.r === 'R') return false; if (!this.calls(e.p)) { this.say(e, 'None left', '#ff9a8a'); SND.play('no'); return false; }
     const list = AUDIBLES[e.r === 'A' || e.r === 'B' ? 'wide' : 'inside'], now = JSON.stringify(e.route); let i = e.au ?? ri(0, list.length - 1), r;
     for (let n = 0; n < list.length; n++) { i = (i + 1) % list.length; r = this.routePts(e, list[i][1]); if (JSON.stringify(r) !== now) break; }
-    this.changed = 1; e.au = i; e.route = r; this.spend(e.p); this.say(e, list[i][0]); SND.play('audible'); buzz(12); return true;
+    this.changed = 1; e.au = i; e.route = r; this.spend(e.p); this.say(e, `${list[i][0]}, ${this.calls(e.p)} left`); SND.play('audible'); buzz(12); return true;
   },
   changePlay() { // a new play from the same formation, so nobody has to move
     if (this.st !== 'pre') return false; const q = this.qb.p; if (!this.calls(q)) return false; const now = this.play, n = this.autoPlay(this.two, p => p.n !== now.n && formationOf(p) === formationOf(now) && (!p.split || now.split));
@@ -622,7 +622,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const who = this.st === 'air' ? null : this.st === 'kick' ? this.kicker : this.st === 'idle' ? null : this.carrier; if (who && !who.sd && this.st === 'live') this.ring(who, '#ffffff');
     for (const e of [...this.ents].sort((a, b) => (a.zy ?? a.y) - (b.zy ?? b.y))) this.drawMan(e, pre);
     if (who && !who.sd && this.canMove()) { const X = this.sx(who.x), Y = this.sy(who.y) - 28; for (let i = 0; i < 6; i++) { g.fillStyle = '#0a1030'; g.fillRect(X - 6 + i, Y + i - 1, 13 - i * 2, 3); } for (let i = 0; i < 5; i++) { g.fillStyle = '#ffd23f'; g.fillRect(X - 4 + i, Y + i, 9 - i * 2, 1); } } // a small arrow over the runner, on top of any pile
-    if (set) for (const e of this.elig) if (e.r !== 'R') this.badge(e); if (set) for (const e of [this.qb, ...this.elig]) if (e.say && this.t - e.say.at < 1.1) e === this.qb ? this.text(e.say.t, this.sx(e.x), this.sy(e.y) - 32, e.say.c, 19) : this.text(e.say.t, this.sx(e.x) + 31, this.sy(e.y) - 5, e.say.c, 19, 'left'); // the route's name shows behind him
+    if (set) { this.tags(); const e = this.qb; if (e.say && this.t - e.say.at < 1.1) this.text(e.say.t, this.sx(e.x), this.sy(e.y) - 32, e.say.c, 19); } // names, and the new route's name after a tap: see js/presnap.js
     if (set || this.st === 'live' || this.st === 'air') for (const e of this.def) if (!e.p.rand && stars(e.p) >= 4 && !(e.stun > .45) && !(e.bite > 0)) this.elite(e);
     if (set) { for (const e of [this.qb, ...this.elig]) if (stars(e.p) >= 4 && !(e.say && this.t - e.say.at < 1.1)) this.star(this.sx(e.x), this.sy(e.y) - 29); if (this.lineT < 1.3 && !this.two && !this.ret) this.pill(`${['', '1st', '2nd', '3rd', '4th'][this.G.dn]} & ${110 - this.los <= this.togo + .05 ? 'Goal' : Math.max(1, Math.round(this.togo))}`); }
     if (who && !who.sd && !(set && this.lineT < 1.3)) this.named(who.p, who); if (who && !who.sd && this.O && this.st !== 'kick' && !who.p.rand && !(set && this.lineT < 1.3)) this.gas(who.p);
@@ -687,17 +687,16 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   },
   // A cut leaves a fading trail of the last few frames behind him.
   trail(e, f) { const g = this.g, G = this.ghosts; G.push([e.x, e.y, f]); if (G.length > 14) G.shift(); G.forEach((q, i) => { if (i % 3) return; g.globalAlpha = .2 + i / G.length * .35; g.drawImage(q[2], this.sx(q[0]) - 23, this.sy(q[1]) - 34); }); g.globalAlpha = 1; },
-  // The number behind a receiver: how many route audibles he has left this half.
-  badge(e) { const g = this.g, n = this.calls(e.p), x = this.sx(e.x) + 12, y = this.sy(e.y) - 19; g.fillStyle = '#0a1030'; g.fillRect(x, y + 1, 15, 15); g.fillRect(x + 1, y, 13, 17); g.fillStyle = n ? '#ffe3a3' : '#5d6a72'; g.fillRect(x + 1, y + 1, 13, 15); g.font = '17px "Jersey 15", monospace'; g.textAlign = 'center'; g.fillStyle = '#0a1030'; g.fillText(n, x + 8, y + 14); },
   star(x, y) { const g = this.g; ['....#....', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.#.....#.'].forEach((s, j) => { for (let i = 0; i < 9; i++) if (s[i] === '#') { g.fillStyle = j < 3 ? '#ffe14d' : '#e0b21f'; g.fillRect(x - 4 + i, y - 4 + j, 1, 1); } }); },
   pill(t) { const g = this.g, w = 92, x = Math.round(14), y = VH - 40; g.fillStyle = 'rgba(8,12,24,.88)'; g.fillRect(x + 2, y, w - 4, 24); g.fillRect(x, y + 2, w, 20); this.text(t, x + w / 2, y + 18, '#fff', 19); },
   drawBall(x, y) { const g = this.g; g.fillStyle = '#2a1408'; g.fillRect(x - 4, y - 3, 9, 6); g.fillRect(x - 5, y - 2, 11, 4); g.fillStyle = '#b8612e'; g.fillRect(x - 3, y - 2, 7, 4); g.fillRect(x - 4, y - 1, 9, 2); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 3, 1); },
-  // Yellow lines are pass routes, orange is the back's. The blue one is where the back runs with a handoff.
+  // Pale lines are pass routes, orange is the back's, and the thick gold one is the play's main target (see js/presnap.js). The blue one is where the back runs with a handoff.
   drawRoutes(who) {
-    const g = this.g; for (const [e, r, c] of who ? who.map(e => [e, e.route, '#7fb2ff']) : [...this.elig.map(e => [e, e.route, e === this.rb ? '#ffb066' : '#ffe3a3']), [this.rb, this.rb.run, '#7fb2ff']]) {
-      const P = [e.from || [e.hx, e.hy], ...r.map(q => [Math.min(q[0], 118), q[1]])].map(q => [this.sx(q[0]), this.sy(q[1])]), dk = 'rgba(6,20,10,.5)', [a, b] = P.slice(-2), t = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      const tip = (o, k) => { for (const s of [2.4, -2.4]) this.line(b[0], b[1] + o, b[0] + Math.cos(t + s) * 8, b[1] + o + Math.sin(t + s) * 8, k, 3); };
-      for (const [k, o] of [[dk, 2], [c, 0]]) { for (let i = 1; i < P.length; i++) this.line(P[i - 1][0], P[i - 1][1] + o, P[i][0], P[i][1] + o, k, 3); tip(o, k); }
+    const g = this.g, main = who ? null : this.target(), all = who ? who.map(e => [e, e.route, '#7fb2ff']) : [[this.rb, this.rb.run, '#7fb2ff'], ...this.elig.map(e => [e, e.route, e === main ? '#ffe14d' : e === this.rb ? '#d69a62' : '#cfd3a6'])].sort((a, b) => (a[1] === main?.route) - (b[1] === main?.route)); // the target's goes on top
+    for (const [e, r, c] of all) {
+      const P = [e.from || [e.hx, e.hy], ...r.map(q => [Math.min(q[0], 118), q[1]])].map(q => [this.sx(q[0]), this.sy(q[1])]), hot = !!main && r === main.route, w = hot ? 5 : 3, z = hot ? 12 : 8, dk = hot ? 'rgba(6,20,10,.8)' : 'rgba(6,20,10,.5)', [a, b] = P.slice(-2), t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const tip = (o, k) => { for (const s of [2.4, -2.4]) this.line(b[0], b[1] + o, b[0] + Math.cos(t + s) * z, b[1] + o + Math.sin(t + s) * z, k, w); };
+      for (const [k, o] of [[dk, 2], [c, 0]]) { for (let i = 1; i < P.length; i++) this.line(P[i - 1][0], P[i - 1][1] + o, P[i][0], P[i][1] + o, k, w); tip(o, k); }
     }
   },
   drawAim(low) {

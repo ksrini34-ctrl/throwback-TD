@@ -243,7 +243,7 @@ const lvOldHalf = Game.halftime;
 { const old = F.update; F.update = function (dt) { if (LV.watching) return LV.play(dt); old.call(this, dt); if (LV.on && LV.live && !LV.watching && !LV.over) LV.film(dt); }; }
 { const old = SND.play; SND.play = function (k, x) { if (LV.on && LV.live && !LV.watching && !LV.over && LV_SND.has(k)) LV.emit({ k: 's', n: k, x: typeof x === 'number' ? x : undefined }); return old.call(this, k, x); }; }
 for (const k of ['canMove', 'canGive', 'ready']) { const old = F[k]; F[k] = function () { return LV.watching ? false : old.call(this); }; }
-for (const k of ['drawRoutes', 'badge']) { const old = F[k]; F[k] = function (...a) { if (!LV.watching) return old.apply(this, a); }; }
+for (const k of ['drawRoutes', 'tags']) { const old = F[k]; F[k] = function (...a) { if (!LV.watching) return old.apply(this, a); }; }
 { const old = F.text; F.text = function (s, ...a) { if (LV.watching && /^TAP /.test(s)) return; return old.call(this, s, ...a); }; }
 { const old = F.confetti; F.confetti = function () { if (!LV.on) return old.call(this); const was = L.me; L.me = Game.G.poss ? Game.G.a : Game.G.h; try { old.call(this); } finally { L.me = was; } }; }
 { const old = F.replayCut; F.replayCut = function () { return LV.live ? null : old.call(this); }; }
