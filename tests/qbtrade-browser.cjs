@@ -1,0 +1,24 @@
+// Real browser: asking for a trade from the Contract page, hearing no, going public, the offer, and the move.
+// Run: node tests/qbtrade-browser.cjs [desktop|phone|upright]   (needs playwright; CHROMIUM_PATH picks the browser). Pictures go to SHOTS or /tmp/qbtrade.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.env.SHOTS || '/tmp/qbtrade';
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' }, SIZE = { desktop: { width: 1200, height: 800 }, phone: { width: 780, height: 360 }, upright: { width: 390, height: 844 } };
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const srv = http.createServer((q, r) => { let p = path.normalize(q.url.split('?')[0]); if (p === '/') p = '/index.html'; fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[p.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }); await new Promise(k => srv.listen(0, '127.0.0.1', k));
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
+  for (const key of process.argv[2] ? [process.argv[2]] : Object.keys(SIZE)) {
+    const errs = [], page = await browser.newPage({ viewport: SIZE[key] }); page.setDefaultTimeout(15000); page.on('pageerror', e => errs.push(String(e))); await page.goto('http://localhost:' + srv.address().port + '/');
+    const shot = async n => { await page.waitForTimeout(250); await page.screenshot({ path: `${out}/${key}-${n}.png` }); const wide = await page.evaluate(() => [...document.querySelectorAll('#app *,#sheet *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 2 && !e.closest('svg,.v2art'); }).length); assert.equal(wide, 0, n + ' fits the screen'); }, luck = v => page.evaluate(v => { window.hash0 ||= compHash; compHash = x => String(x).startsWith('qt:') ? v : hash0(x); }, v);
+    await page.evaluate(() => { UI.opt = { ...OPT_BASE, stories: 0, life: 0 }; v2NewSetup('player'); UI.v2.tier = 'great'; UI.v2.atts = v2SeedBuild(v2Tier()); ACT.v2begin(); L.career.rookieSigned = true; closeModal(); let n = 0; while ((L.phase !== 'reg' || L.week < 4) && n++ < 20) { qc().event = null; ACT.v2advance(); UI.onClose = null; closeModal(); } qc().event = null; UI.onClose = null; closeModal(); v2ChangeTab('contracts'); });
+    // name two clubs, ask, hear no
+    await page.locator('.qtlist .v2offer').first().scrollIntoViewIfNeeded(); await page.locator('.qtlist .v2offer').nth(0).click(); await page.locator('.qtlist .v2offer').nth(1).click(); assert.equal(await page.locator('.qtlist .on').count(), 2); await shot('1-panel'); await luck(.99); await page.click('[data-a="qtask|0"]'); await page.locator('#sheet [data-a="qtgo|0"]').waitFor(); await shot('2-ask'); await page.click('#sheet [data-a="qtgo|0"]');
+    // go public, and they give in
+    await page.locator('[data-a="qtask|1"]').scrollIntoViewIfNeeded(); await shot('3-no'); await luck(0); await page.click('[data-a="qtask|1"]'); await page.click('#sheet [data-a="qtgo|1"]'); await page.evaluate(() => { qc().event = null; UI.onClose = null; closeModal(); render(); }); await page.locator('[data-a="qtback"]').scrollIntoViewIfNeeded(); await shot('4-search');
+    // the call, a reload on it, and the move
+    const was = await page.evaluate(() => { let n = 0; while (!qc().event && n++ < 500) { qc().treq.k = ''; qtLook(); } save(); showMoment(); return me(); }); await page.locator('.v2event h2').waitFor(); await shot('5-offer'); await page.reload(); await page.evaluate(() => { if (!L) { slot = saves()[0].k; loadSave(); render(); } showMoment(); }); await page.locator('[data-a="v2answer|0"]').click(); await page.waitForTimeout(300);
+    assert(await page.evaluate(was => me() !== was && v2QB().tid === me() && lineup(me()).QB[0] === v2QB(), was), 'he moved and starts'); await page.evaluate(() => v2ChangeTab('contracts')); await shot('6-new-club'); await page.evaluate(() => v2ChangeTab('home')); await shot('7-home');
+    // and he plays for them
+    await page.evaluate(() => { let n = 0; while (!myGame() && n++ < 3) { qc().event = null; ACT.v2advance(); UI.onClose = null; closeModal(); } qc().event = null; v2Play(); }); await page.waitForFunction(() => !$('#game').hidden && Game.G); assert(await page.evaluate(() => Game.G.tm[Game.mine].lu.QB[0] === v2QB() && [Game.G.h, Game.G.a][Game.mine] === me()), 'on the field for the new club');
+    assert.deepEqual(errs, []); console.log('PASS ' + key); await page.close();
+  }
+  await browser.close(); srv.close();
+})().catch(e => { console.error(e); process.exit(1); });

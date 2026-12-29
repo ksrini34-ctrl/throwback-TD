@@ -13,6 +13,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Asking for a trade
+
+- NFL My Career, My QB > Contract: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.
+- When they agree they look for a deal every week until Week 12 and at each step of the offseason. The offers follow the same trade values and cap rules as Franchise. You hear every offer first and can take it, turn it down or stay. Your contract goes with you, and you start over with a new coach. One trade a season.
+- Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
+
 ## Next update — The clock between plays
 - After a play that keeps the clock moving, the clock counts down in view for a moment and then stands still until the next snap. The seconds that run off are the same as before (7 in a hurry, 11 normally, 14 protecting a late lead), so games are the same length.
 - Your timeout gives those seconds back, during the count or after it.
