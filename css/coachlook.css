@@ -97,7 +97,7 @@
 @media(max-width:1080px){#mc.clgrid .clid .clface{width:46px;height:46px}#mc.clgrid .clid b{font-size:18px}#mc.clgrid .clid small{font-size:15px}#mc.clgrid .clid small:last-child{display:none}}
 @media(max-width:920px){.cltwo,.clhall,.clhalves{grid-template-columns:minmax(0,1fr)}.clcoach{grid-template-columns:auto minmax(0,1fr)}.clcoach .clfacts{grid-column:1/-1;padding:0 0 14px 14px}}
 @media(max-width:700px){
- #mc>.clside{display:none}#mc>.clbar{display:flex}#mc.clgrid .cltabs{display:flex}#mc.clgrid .cltabs>.v2btn{padding-inline:9px}#mc.clgrid .v2body :is(.cilinks,.s231-tabbar){flex-wrap:wrap}#mc.clgrid .clid{padding:0 12px 0 0}#mc.clgrid .clid .clface{width:54px;height:54px}#mc.clgrid .clid small:last-child{display:none}
+ #mc>.clside{display:none}#mc>.clbar{display:flex}#mc.clgrid .cltabs{display:flex}#mc.clgrid .cltabs>.v2btn{padding-inline:9px}#mc.clgrid .v2body :is(.cilinks,.s231-tabbar,.cxsub){flex-wrap:wrap;overflow:visible}#mc.clgrid .clid{padding:0 12px 0 0}#mc.clgrid .clid .clface{width:54px;height:54px}#mc.clgrid .clid small:last-child{display:none}
  .clf{gap:22px}.clstage{padding:16px 14px 14px;gap:12px 8px}.clteam,.clteam+.clvs+.clteam{flex-direction:column;align-items:center;text-align:center;gap:6px}.clteam>.hm{width:78px}:is(.cl,#_) .clteam b{font-size:23px}:is(.cl,#_) .clteam small{font-size:21px;margin-top:3px}.clvs{min-width:62px}:is(.cl,#_) .clvs h2{font-size:36px}#mc .clgo .v2btn{flex:1 1 90px;min-width:0}#mc .clgo .v2btn.v2primary{flex:1 0 100%}
  .clstage.solo{grid-template-columns:auto minmax(0,1fr)}.clstage.solo .clgo{grid-column:1/-1}
  .clstand,.clstand.job:not(:has(>:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}.clscout{grid-template-columns:minmax(0,1.2fr) minmax(60px,1fr) 60px;gap:10px}
