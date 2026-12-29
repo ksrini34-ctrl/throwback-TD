@@ -247,9 +247,13 @@ function sideline(G, d, hurry) {
 // Rating 1 ≈ 42 yards; rating 10 ≈ 74 yards in favorable conditions.
 const armDistance = arm => 38 + 3.6 * clamp(arm,1,10);
 const depthLoss = (yards,poise) => (Math.max(0,yards)*.008 + Math.max(0,yards-15)**1.35*.00225) * (1.22-.045*clamp(poise,1,10));
+const accMid = () => L?.college ? 6.1 : 7.4; // the average starter's accuracy
+// How far off a quarterback is against an average NFL starter (1): about .45 for the best, 2 for a poor one, 3 for one who can't throw.
+// Every accuracy effect on the field runs through this. College skill numbers sit lower, so they get their own average.
+const aimMiss = acc => clamp(Math.exp((accMid() - clamp(acc,1,10)) * .31), .4, 3.4);
 const throwSpread = (distance,acc,poi,pressure,wind=1) => {
  const d=Math.max(0,distance),a=clamp(acc,1,10),p=clamp(poi,1,10),deep=Math.max(0,d-10);
- return Math.max(.09,((.18+d*.012)*(1.7-a*.115)+(.013*deep+.0009*deep*deep)*(1.25-.065*p)*(1.25-.06*a))*(pressure?1.64-.055*p:1)*wind);
+ return Math.max(.09,((.3+d*.031)+(.013*deep+.0009*deep*deep)*(1.25-.065*p)*.5)*aimMiss(a)*(pressure?1.64-.055*p:1)*wind);
 };
 // Game-level scouting is by possession, not by the current play or aim.
 // Both simulation and the field engine use these calls. No changes to player ratings.
@@ -324,13 +328,13 @@ function simStep(G) {
       const deep = Math.random(), arm = o.e(q, 'arm'), back = tg.pos === 'RB';
       const long = ((L.college?.065:.051) + arm * .009 + (act ? .05 : 0) + adv * .012 + (L.college?.027:0)) * bs.deep * (o.deep || 1), reach=Math.max(20,Math.floor(armDistance(arm)-6)); const deepY = chance(.09) ? ri(38,Math.max(38,Math.min(63,reach))) : ri(19,Math.min(reach,32+Math.round(arm*.6))); const air = Math.min(max, scr ? ri(-3, 0) : back ? ri(-2, 7) : tg.pos === 'TE' && deep < .52 ? ri(3, 13) : deep < long ? deepY : deep < .36 * bs.mid + (bs.deep - 1) * .1 ? ri(10, L.college?19:18) : ri(L.college?1:0,L.college?10:9));
       d.air=air;d.cov = back ? pick(D.lu.LB) : chance(.6) ? tg.pos === 'TE' && chance(.7) ? D.lu.LB[0] : on(tg) : wpick([...D.lu.DB, D.lu.LB[0]], p => p.pos === 'LB' ? (tg.pos === 'TE' ? 2 : .3) : 1);
-      const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (o.e(q, 'acc') - 6.6) * .022 + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0), .12, .93);
+      const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (accMid() - 6.6) * .022 + (o.e(q, 'acc') - accMid()) * .042 + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0), .12, .93);
       if (chance(pc)) {
         d.k = 'pass'; let yac = expo(2.25 + o.e(tg, 'spd') * .105 + o.e(tg, 'agi') * .105 + (L.college?.22:0)) * (scr ? 1.9 : back ? 1.35 : 1) * bs.yac * (1 + adv * .22) * (call.blitz ? 1.12 : call.shell ? .92 : 1) * clamp(1 - D.chase * .09, .7, 1.3); if (chance(.011 + o.e(tg, 'spd') * .0026)) yac += expo(16);
         d.y = Math.min(max, Math.round(air + yac*(gameArcade()?1.18:1))); d.yac = Math.max(0,d.y-air); if (chance(.12)) { d.brk = 1; d.miss = [tackler(D, d.y)]; }
         d.tack = tackler(D, d.y,'pass'); d.td = d.y >= max; txt = scr ? `Screen to ${nm(tg)} for ${d.y}` : act && d.y > 7 ? `Play action, ${nm(q)} to ${nm(tg)} for ${d.y}` : `${nm(q)} to ${nm(tg)} for ${d.y}`;
       } else {
-        const r = Math.random(), ip = clamp(.049 + (D.cov - 6) * .007 + (hawkOf(D, d.cov) - 5.5) * .01 - (o.e(q, 'acc') + o.e(q, 'poi') - 12) * .003 + (press ? .02 : 0) + (desperate ? .028 : 0) + (air>20?.012:0) - adv * .008, .021, .12);
+        const r = Math.random(), ip = clamp(.049 + (D.cov - 6) * .007 + (hawkOf(D, d.cov) - 5.5) * .01 - (accMid() + o.e(q, 'poi') - 12) * .003 - (o.e(q, 'acc') - accMid()) * .007 + (press ? .02 : 0) + (desperate ? .028 : 0) + (air>20?.012:0) - adv * .008, .021, .12);
         if (r < ip) { d.k = 'int'; d.by = chance(.75) ? d.cov : wpick(D.lu.DB, p => hawkOf(D, p) ** 2); d.y = air; d.ret = Math.round(expo(9)); d.dtd = chance(.08); txt = `${nm(q)} is picked off by ${nm(d.by)}${d.dtd ? ', returned for a touchdown' : ''}`; }
         else { d.k = 'inc'; d.secs = 9 * k; if (r < .145 + (6 - o.e(tg, 'hnd')) * .018 && !press) { d.drop = 1; txt = `${nm(tg)} drops it`; } else if (r < .45) { d.pbu = d.cov; txt = `${nm(d.cov)} breaks up the pass to ${nm(tg)}`; } else txt = `${nm(q)} ${air>15?'overthrows':chance(.5)?'misses':'throws behind'} ${nm(tg)}`; }
       }

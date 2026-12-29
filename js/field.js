@@ -417,13 +417,13 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   hintFor(tx, ty, T1) { if (ty < 0 || ty > W || tx > 120) return null; let b = null, bd = this.aid().ring + (tx < this.los + SHORT ? 1 : 0); for (const e of this.elig) { const [wx, wy] = this.where(e, T1), d = Math.hypot(wx - tx, wy - ty); if (d < bd) { bd = d; b = e; } } return b; },
   aid() { return this.G.tut ? DIFF[0] : this.D; }, // how forgiving throws are: ring = yards from his path that still count, pull = share of the miss fixed, adj = yards a second he can leave his path for the ball, tight = how much a defender on him hurts a longer throw
   throwIt(tx, ty, bullet) {
-    bullet=false; tx=clamp(tx,0,120);ty=clamp(ty,0,W); const q=this.qb,reach=this.maxArm(),dist=Math.hypot(tx-q.x,ty-q.y);if(dist>reach){tx=q.x+(tx-q.x)*reach/dist;ty=q.y+(ty-q.y)*reach/dist}const d=Math.hypot(tx-q.x,ty-q.y), acc = this.O.e(q.p, 'acc'), poi = this.O.e(q.p, 'poi'), near = Math.min(...this.def.filter(e => !e.eng && !e.stun).map(e => this.dist(e, q)), 9), press = near < 3.2; const sd = throwSpread(d,acc,poi,press,this.wx==='rain'?1.15:this.wx==='snow'?1.07:1)*(gameArcade()?.82:1)*(1+clamp((d-23)/29,0,1)*(.55-.026*poi)); const T1 = this.airTime(d, bullet); const short = tx < this.los + SHORT, A = this.aid(), pull = Math.min(.9, (A.pull + (short ? .25 : 0))*(1-clamp((d-20)/55,0,.68))), h = L.set.assist && this.hintFor(tx, ty, T1); if (h) { const [wx, wy] = this.where(h, T1); tx += (wx - tx) * pull; ty += (clamp(wy, 1, W - 1) - ty) * pull; } // with throw help on, a yellow ring pulls the ball toward him
-    const wob = short ? sd * (1 - .35 * this.D.soft) : sd; tx += gauss(0, wob); ty += gauss(0, wob * .8); let tgt = null, bs = 1e9; for (const e of this.elig) { const need = Math.max(0, Math.hypot(tx - e.x, ty - e.y) - e.spd * T1), [wx, wy] = this.where(e, T1), pr = Math.hypot(wx - tx, wy - ty), s = need * 3 + pr; if (s < bs) { bs = s; tgt = e; } }
+    bullet=false; tx=clamp(tx,0,120);ty=clamp(ty,0,W); const q=this.qb,reach=this.maxArm(),dist=Math.hypot(tx-q.x,ty-q.y);if(dist>reach){tx=q.x+(tx-q.x)*reach/dist;ty=q.y+(ty-q.y)*reach/dist}const d=Math.hypot(tx-q.x,ty-q.y), acc = this.G.tut ? 9 : this.O.e(q.p, 'acc'), poi = this.O.e(q.p, 'poi'), near = Math.min(...this.def.filter(e => !e.eng && !e.stun).map(e => this.dist(e, q)), 9), press = near < 3.2; const sd = throwSpread(d,acc,poi,press,this.wx==='rain'?1.15:this.wx==='snow'?1.07:1)*(gameArcade()?.82:1)*(1+clamp((d-23)/29,0,1)*(.55-.026*poi)); const T1 = this.airTime(d, bullet); const short = tx < this.los + SHORT, A = this.aid(), pull = Math.min(.9, (A.pull + (short ? .25 : 0))*(1-clamp((d-20)/55,0,.68))), h = L.set.assist && this.hintFor(tx, ty, T1); if (h) { const [wx, wy] = this.where(h, T1); tx += (wx - tx) * pull; ty += (clamp(wy, 1, W - 1) - ty) * pull; } // with throw help on, a yellow ring pulls the ball toward him
+    const wob = short ? sd * (1 - .25 * this.D.soft) : sd, wx0 = gauss(0, wob), wy0 = gauss(0, wob * .8); tx += wx0; ty += wy0; let tgt = null, bs = 1e9; for (const e of this.elig) { const need = Math.max(0, Math.hypot(tx - e.x, ty - e.y) - e.spd * T1), [wx, wy] = this.where(e, T1), pr = Math.hypot(wx - tx, wy - ty), s = need * 3 + pr; if (s < bs) { bs = s; tgt = e; } }
     // A receiver with good hands and routes turns a throw that is close into one he catches at full speed.
-    if (tgt) { const [wx, wy] = this.where(tgt, T1), k = this.touch(tgt), off = Math.hypot(wx - tx, wy - ty); if (off < 1.4 + 1.8 * k) { const f = (.35 + .5 * k) * A.pull * (1-clamp((d-20)/45,0,.78)); tx += (wx - tx) * f; ty += (clamp(wy, 1, W - 1) - ty) * f; } }
+    if (tgt) { const [wx, wy] = this.where(tgt, T1), k = this.touch(tgt), off = Math.hypot(wx - tx, wy - ty); if (off < 1.4 + 1.8 * k) { const f = (.35 + .5 * k) * A.pull * (1-clamp((d-20)/45,0,.78)) * clamp(1.35 - .5 * aimMiss(acc), .15, 1); tx += (wx - tx) * f; ty += (clamp(wy, 1, W - 1) - ty) * f; } }
     // A throw near his path: he bends his route onto it at full speed. A throw past that: he breaks the route off and goes and gets it (see track).
     tx=clamp(tx,0,120);ty=clamp(ty,0,W);let gx = tx, gy = ty, off = null; if (tgt) { const [wx, wy] = this.where(tgt, T1), miss = Math.hypot(tx - wx, ty - wy), far = A.adj * T1 * (.75 + .5 * this.touch(tgt)) * (short ? 1.6 : 1) + (tx > wx - .5 && this.free(tx, ty, .35 * T1) > this.room(tgt) - 1.2 ? this.glide(tgt, d) : 0); off = [tx - wx, ty - wy, miss > far]; }
-    if (tgt) this.seen(tgt.p); this.ball = { x: q.x, y: q.y - .4, sx: q.x, sy: q.y, tx, ty, gx, gy, t: 0, T: T1, h: 1, d, bullet, tgt, short, peak: this.arc(d, bullet), ...this.plan(tgt, tx, ty, gx, gy, T1, off) }; this.res.press = press; q.thr = .35; q.face = 1; this.ui.thrown(); this.st = 'air'; this.aim = null; this.carrier = null; SND.play(bullet ? 'bullet' : 'throw');
+    if (tgt) this.seen(tgt.p); this.ball = { x: q.x, y: q.y - .4, sx: q.x, sy: q.y, tx, ty, gx, gy, t: 0, T: T1, h: 1, d, bullet, tgt, short, peak: this.arc(d, bullet), wild: Math.hypot(wx0, wy0), touch: aimMiss(acc), ...this.plan(tgt, tx, ty, gx, gy, T1, off) }; this.res.press = press; q.thr = .35; q.face = 1; this.ui.thrown(); this.st = 'air'; this.aim = null; this.carrier = null; SND.play(bullet ? 'bullet' : 'throw');
   },
   // Nearest defender to a spot, less the ground he covers in t seconds.
   free(x, y, t = 0) { let q = 99; for (const d of this.def) if (!d.eng && !(d.stun > 0)) q = Math.min(q, Math.hypot(d.x - x, d.y - y) - d.spd * t); return q; },
@@ -462,7 +462,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   touch(e) { const h = this.O.e(e.p, 'hnd'); return clamp(((e.p.att.rte ? h * .5 + this.O.e(e.p, 'rte') * .5 : h - .8) - 3) / 6, 0, 1); },
   flight(dt) {
     const b = this.ball; b.t += dt; const k = Math.min(1, b.t / b.T); b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k; b.h = this.lift(k);
-    if (k > .12 && k < .93) for (const d of this.def) if (!d.eng && d.stun <= 0 && !d.bat && b.h < 2.5 && Math.hypot(d.x - b.x, d.y - b.y) < .85) { d.bat = 1; if (chance(.2 + (d.cv || 3) * .025)) { if (chance((.015 + this.hawk(d) * .009) * (d.jump === b.tgt && b.tgt ? 5 : 1))) { b.tx = b.x; b.ty = b.y; return this.pick(d); } this.res.pbu = d.p; return this.incomplete('Batted down'); } }
+    if (k > .12 && k < .93) for (const d of this.def) if (!d.eng && d.stun <= 0 && !d.bat && b.h < 2.5 && Math.hypot(d.x - b.x, d.y - b.y) < .85) { d.bat = 1; if (chance(.2 + (d.cv || 3) * .025)) { if (chance((.015 + this.hawk(d) * .009) * clamp(.5 + .5 * (b.touch ?? 1), .7, 1.6) * (d.jump === b.tgt && b.tgt ? 5 : 1))) { b.tx = b.x; b.ty = b.y; return this.pick(d); } this.res.pbu = d.p; return this.incomplete('Batted down'); } }
     const met = b.tgt && !b.slide && k > .6 && k < 1 && b.h < 2.3 && !(b.tgt.stun > 0) && Math.hypot(b.tgt.x - b.x, b.tgt.y - b.y) < .6; if (met) { b.tx = b.x; b.ty = b.y; } // he came back and met the ball early
     // With a defender on him he does not wait for it to come down: he goes up and takes it at its highest point he can reach.
     const high = !met && b.tgt && !b.lay && k > .82 && k < 1 && b.h < 2.7 && !(b.tgt.stun > 0) && Math.hypot(b.tgt.x - b.x, b.tgt.y - b.y) < 1.15 && this.def.some(d => !(d.stun > 0) && Math.hypot(d.x - b.tx, d.y - b.ty) < 2); if (high) { b.tx = b.x; b.ty = b.y; b.up = 1; } // the defender goes up with him
@@ -476,7 +476,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const contested=dd<(b.up?2.55:2.12),ballReach=valid&&physical<=reach;
     const miss=()=>!t?'No receiver in range':t.stun>0?'Unable to get free':b.tx-t.x>reach*.65?'Overthrown':t.x-b.tx>reach*.65?'Behind receiver':'Out of reach';
     if(!ballReach){
-      if(dd<1.4&&chance(clamp(.12+(hn-5)*.025+(dd<.5?.06:0),.025,.31)))return this.pick(nd);
+      if(dd<1.4&&chance(clamp(.12+(hn-5)*.025+(dd<.5?.06:0)+.08*clamp((b.touch??1)-1,0,1.5),.025,.4)))return this.pick(nd);
       return this.incomplete(miss());
     }
     const stretch=clamp((physical-.42)/Math.max(.5,reach-.42),0,1),hard=b.lay||b.up||stretch>.52+(dd>this.room(t)?.12*this.glide(t,b.d):0);
@@ -488,11 +488,13 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
       if(contested&&dd<physical&&chance(.09+hn*.009))return this.pick(nd);
       return this.incomplete(miss());
     }
-    const contest=contested?(b.up?2.55:2.12)-dd:0,deny=contest*1.10*(.041+cv*.007+hn*.022)*(2-this.D.react*.75)*(b.short?1-.35*this.D.soft:this.aid().tight)*(this.aid().fight??1.2)*clamp(1.18-ct*.105,.15,.9);
+    const contest=contested?(b.up?2.55:2.12)-dd:0,deny=contest*1.10*(.041+cv*.007+hn*.022)*(2-this.D.react*.75)*(b.short?1-.35*this.D.soft:this.aid().tight)*(this.aid().fight??1.2)*clamp(1.18-ct*.105,.15,.9)*clamp(.25+.75*(b.touch??1),.5,1.9); // an accurate man puts it where only his receiver can get it
     // Down the field a defender who got to the spot is playing the ball too, and a second man makes it a jump ball in a crowd.
     const jump=contested?clamp((b.d-20)/12,0,1)*(.16*clamp(contest/1.2,0,1)+(ds[1]&&ds[1][1]<2.2?.12:0)+.24*this.deepHab()):0;
-    const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-stretch*.04-deep*stretch*.035-deny-jump+(gameArcade()?.02:0),.18,.995);
-    b.off=stretch;
+    // A ball that missed its spot is behind him, low or high: harder to hold, and he loses his stride for it.
+    const errant=clamp(((b.wild||0)-.7)*(.27-.016*hnd),0,.5);
+    const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-errant-stretch*.04-deep*stretch*.035-deny-jump+(gameArcade()?.02:0),.18,.995);
+    b.off=Math.max(stretch,clamp(((b.wild||0)-.5)/2,0,.8));
     if(chance(hands)){
       if(contested)this.wonAt=this.pt;
       const toe=!b.lay&&Math.min(t.y,W-t.y)<(L.college?1.4:1.2)&&(t.y<MID?-t.vy:t.vy)>.3; // he gets his feet down and his momentum takes him out
@@ -500,7 +502,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
       if(!b.lay){this.res.catchStyle=b.up&&b.d>14&&contested?'high point':contested?'contested':b.d>24&&t.vx>3?'over the shoulder':hard?'extended':'clean';return this.caught(t)}
       this.res.catchStyle='diving';this.early=0;this.layAt=this.pt;this.wonAt=null;this.caught(t);if(this.st==='live'){this.dead('tackle',dd<1.6?nd:undefined);t.stun=9;}return;
     }
-    if(contested){if(dd<1.6&&chance(clamp(.10+(hn-5)*.023+(dd<physical?.05:0),.02,.30)))return this.pick(nd);this.res.pbu=nd.p;return this.incomplete('Contested - broken up');}
+    if(contested){if(dd<1.6&&chance(clamp(.10+(hn-5)*.023+(dd<physical?.05:0),.02,.30)*clamp(.5+.5*(b.touch??1),.7,1.6)))return this.pick(nd);this.res.pbu=nd.p;return this.incomplete('Contested - broken up');}
     if(hard)return this.incomplete('Could not secure catch');
     this.res.drop=1;return this.incomplete('Dropped');
   },
