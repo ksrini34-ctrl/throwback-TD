@@ -50,9 +50,18 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - A college quarterback's game log and the college teams' yards are kept from this version on; a college season already under way starts counting at its next game.
 - Code: `js/careerinfo.js`, `css/careerinfo.css`. Tests: `node tests/careerinfo.cjs nfl` and `college`; `tests/careerinfo-browser.cjs` opens every career page.
 
+## Next update — Playing online games
+
+- NFL Franchise and Exhibition ask "Single or Online" first. Two players on one device is still under Single > Exhibition.
+- League games: each person can play their own game of the week against the computer. When two people meet, both open it and play live. Whatever nobody plays is simmed with the week, and an unfinished game is played out from where it stands. The commissioner sets quarter length and difficulty.
+- Online exhibition: host a game, share the code, the other person joins from their own device.
+- Live games: you play your offense, your friend watches it live and can call timeouts, then you trade places. After every play the device with the ball stores the whole game on the service (`live_put`), and that copy counts. The moving picture goes over a private Supabase realtime channel and is only for show; without it the result of each play still arrives. A reload or a lost connection goes on from the last stored play. If the other side is gone for a minute, you can finish against the computer. There is a 40 second play clock.
+- Limits of the free Supabase plan (100 realtime messages a second): about 15 live games at the same moment. A live game sends 5 to 6 messages a second.
+- Code: `js/live.js`, `css/live.css`, and the live part of `supabase/schema.sql` (run the whole file again in the SQL editor; it can be repeated). Test: `tests/live-browser.cjs`, with the stand-in service in `tests/online-service.cjs`.
+
 ## Next update — Online leagues
 
-- NFL > Online League: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.
+- NFL > Franchise > Online: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.
 - The commissioner sims a week, several weeks, to the deadline, the playoffs or through the offseason. Everybody can trade players and picks with each other (offer, accept, decline, counter) and with computer teams. No storylines.
 - In this first version every game is simulated, and the computer sets lineups and handles re-signings, free agency and the draft for all teams.
 - Code: `js/online.js`, `css/online.css`, and the league part of `supabase/schema.sql`. Tests: `node tests/online.cjs real` and `fiction`; `tests/online-browser.cjs` plays four people against a real Postgres.
