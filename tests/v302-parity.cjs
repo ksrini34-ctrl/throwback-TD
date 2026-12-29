@@ -20,7 +20,7 @@ require('./load.cjs')(`
  // Required rookie deal must not be auto-signed.
  L.career.rookieSigned=false;const w=L.week;check(await ACT.polbatch('2')===0&&L.week===w&&!L.career.rookieSigned,'required contract checkpoint preserved');L.career.rookieSigned=true;
  // Franchise home groups team menus without hiding calendar.
- createLeague(5,1,1);L.mode='franchise';L.qa=1;kickoffSeason();slot='parityFranchise';UI.view='home';check(V.home().includes('data-a="c302team"')&&V.home().includes('Jump forward'),'franchise team hub and calendar');check(c302TeamMenu().includes('view|roster')&&c302TeamMenu().includes('view|office'),'team submenu');
+ createLeague(5,1,1);L.mode='franchise';L.qa=1;kickoffSeason();slot='parityFranchise';UI.view='home';check(V.home().includes('data-a="c302team"')&&V.home().includes('Jump forward'),'franchise team hub and calendar');check(c302TeamMenu().includes('view|roster')&&c302TeamMenu().includes('view|moves')&&c302TeamMenu().includes('view|deals'),'team submenu');
  // NFL Coach career has the same calendar and reference.
  v2Begin({mode:'coach',role:'oc',name:'Test Coach',team:5,life:false,diff:1});L.qa=1;v2PrepRoster();kickoffSeason();slot='parityCoach';check(v2Home().includes('Jump forward'),'coach calendar');check(await ACT.polbatch('2')===2&&L.week===3,'coach actual two weeks');
  // Full FBS week simulation, actual stats and box scores. Grouped navigation reachable.
