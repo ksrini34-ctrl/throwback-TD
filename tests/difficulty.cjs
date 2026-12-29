@@ -73,3 +73,16 @@ const sim=cov=>{boot(1);let a=0,c=0,x=0,b=0;for(let i=0;i<120;i++){L.me=-1;const
 {boot(4);const G=newGame(0,1,{play:true}),s=G.tm[1],k=s.lu.DB.map(p=>covEdge(s,p));check(Math.abs(avg(k))<.45,'an average GOAT secondary is the baseline there '+avg(k))}
 console.log('PASS coverage');
 }`);
+// Arm strength: the same go routes with a weak arm (4.5), an average one (7.1) and a cannon (9.5).
+require('./load.cjs')(`{
+let seed=8642;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+const boot=d=>{seed=8642;createLeague(0,1,1);L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
+const rate=(S,arm)=>{const e0=S.e,q=S.lu.QB[0];S.e=(p,a)=>p===q&&a==='arm'?arm:p===q&&(a==='acc'||a==='poi')?7.4:e0(p,a)};
+let G;const live=()=>['live','air'].includes(F.st);
+const deep=(d,arm)=>{boot(d);let n=0,c=0,y=0;for(let i=0;i<240;i++){if(i%15===0){F.stop();F.reset0();const a=1+i/15%30;G=newGame(0,a,{Q:120,spp:11,play:true});G.my=0;G.first=0;rate(G.tm[0],arm);Game.bound=true;Game.start({h:0,a},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});G.defHab=G.jmpSides=null;Game.mine=F.mine=0;F.reset0();F.setup(F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60);for(const e of [F.wa,F.wb])e.route=F.routePts(e,[[13,0]]);F.snap();let thrown=0;for(let k=0;k<3000&&live();k++){F.update(1/60);if(F.st==='live'&&F.passing&&F.carrier===F.qb&&!F.scram&&F.t0>2){let best=null,gap=-1;for(const e of [F.wa,F.wb]){let T=1.4,w;for(let j=0;j<5;j++){w=F.where(e,T);T=F.airTime(Math.hypot(w[0]-F.qb.x,w[1]-F.qb.y))}const s=Math.min(...F.def.filter(q=>!q.rush).map(q=>Math.hypot(q.x-w[0],q.y-w[1])));if(s>gap){gap=s;best=w}}F.throwIt(best[0],best[1],false);thrown=1}}if(thrown){n++;if(F.res.k==='pass'){c++;y+=F.res.y}}F.st='idle'}return {c:c/n,y:y/n}};
+const r=[4.5,7.1,9.5].map(a=>deep(1,a));console.log('Pro deep balls by arm 4.5 / 7.1 / 9.5: completions',r.map(x=>Math.round(x.c*100)+'%').join(' / '),' yards a throw',r.map(x=>x.y.toFixed(1)).join(' / '));check(r[2].c>r[0].c*1.7&&r[2].y>r[0].y*1.4,'arm strength decides deep balls '+r[0].c+' '+r[2].c);check(r[1].c<.3,'an average arm rarely hits the deep ball '+r[1].c);
+check(armDistance(9.5)-armDistance(4.5)>20&&armDeep(9.5,8)===0&&armDeep(9.5,30)>.9,'range grows with the arm, short throws do not need it');
+const sim=arm=>{boot(1);let a=0,c=0,y=0;for(let i=0;i<150;i++){L.me=-1;const h=i%32,o=(h+1+i*7%31)%32,G=newGame(h,o);rate(G.tm[0],arm);const id=G.tm[0].lu.QB[0].id;simOut(G);const s=G.box[id]||{};a+=s.pa||0;c+=s.pc||0;y+=s.py||0}return [c/a,y/a]};
+{const r=[4.5,7.1,9.5].map(sim);console.log('simulated yards an attempt',r.map(x=>x[1].toFixed(2)).join(' / '),' completions',r.map(x=>(x[0]*100).toFixed(1)+'%').join(' / '));check(r[2][1]>r[0][1]+.7,'arm strength shows in simulated yards')}
+console.log('PASS arm strength');
+}`);
