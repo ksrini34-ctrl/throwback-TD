@@ -294,20 +294,31 @@ Game.pat=function(){if(!v2OnlyOffense())return v2OldPat.call(this);const G=this.
 Game.kickChoice=function(){if(!v2OnlyOffense())return v2OldKickChoice.call(this);this.G.on=0;this.next();};
 Game.toss=function(){if(!v2OnlyOffense())return v2OldToss.call(this);this.G.toss=0;this.next();};
 Game.act.timeout=function(){if(v2OnlyOffense()&&Game.G.poss!==Game.mine)return nope('The head coach manages defensive timeouts.');return v2OldTimeout();};
-// Late kicks when you only run the offense. The Kick button is there when the coach would allow it, on any down, and you aim the kick.
-// With time for no more than one play he sends the kicker out himself, whatever the down. Seconds are those on the game clock.
+// Late kicks when you only run the offense. The Kick button is there when the coach would allow it, on any down: you choose, the kicker kicks.
+// With time for no more than one play the coach sends him out himself, whatever the down. Seconds are those on the game clock.
+// handsOff: a career where the player never kicks. That is every one but head coach, and My Career in college, where he still makes the calls.
+const handsOff=()=>!!L&&!Tut.on&&!R23.ex&&(v2OnlyOffense()||!!(L.college&&L.collegeCareer));
 Object.assign(Game,{
   lead(){const G=this.G;return G.sc[this.mine]-G.sc[1-this.mine];},
   kickOdds(){const G=this.G;return fgProb(G.tm[this.mine],fgDist(G));},
   kickOk(){const G=this.G;return (G.q===2||G.q>3&&this.lead()>=-3)&&this.kickOdds()>=.15;},
-  // A kick that wins or ties the game at the end is always yours to aim.
+  // A kick that wins or ties the game at the end is shown on the field.
   clutch(){const G=this.G,d=this.lead();return d<=0&&d>=-3&&(G.q===4&&G.t<60||G.q>4);},
+  // Down three, or with a hard kick, a timeout buys another play. He keeps it when the kick wins the game: then the clock may run.
+  saveTime(){const G=this.G;if(!(G.ro>0&&G.t+G.ro>=9&&G.to[this.mine]>0&&(G.q===2||this.lead()===-3||this.kickOdds()<.6)))return false;G.to[this.mine]--;tick(G,-G.ro);G.ro=0;this.rollEnd();SND.play('timeout');toast(`The coach uses a timeout. ${G.to[this.mine]||'None'} left.`);return true;},
   lastKick(){const G=this.G,d=this.lead();return G.phase==='play'&&G.poss===this.mine&&G.dn<4&&G.t<=7&&(G.q===2||(G.q===4||G.q>4&&!G.po)&&d<=0&&d>=-3)&&this.kickOdds()>=.2;},
-  sendKick(){const G=this.G,d=this.lead();this.hud();this.show(10+G.yl);F.setup(F.autoPlay());F.st='idle';F.carrier=null;this.pre();if(d<=0&&G.q>3)toast(d<-2?'This kick ties it.':'This kick is for the lead.');v2OldFG();},
+  sendKick(){const G=this.G,d=this.lead();this.hud();this.show(10+G.yl);F.setup(F.autoPlay());F.st='idle';F.carrier=null;this.pre();if(d<=0&&G.q>3)toast(d<-2?'The coach sends out the kicker to tie it.':'The coach sends out the kicker for the lead.');v2OldFG();},
 });
 Game.act.fg=function(){if(v2OnlyOffense()&&!Game.kickOk())return nope('A field goal does not help enough here.');return v2OldFG();};
 {const old=Game.hud;Game.hud=function(){old.call(this);if(!Tut.on&&this.G&&v2OnlyOffense()&&!this.kickOk())for(const b of document.querySelectorAll('#sb [data-a="fg"]'))b.remove();};}
-{const old=Game.line;Game.line=function(two){const G=this.G;if(two||Tut.on||!v2OnlyOffense()||G.dn>3)return old.call(this,two);this.clock();this.paid=1;if(!this.lastKick())return old.call(this,two);if(G.q>3)return this.sendKick();const d=fgDist(G),ok=chance(this.kickOdds());doFg(G,ok,d);toast(ok?`Field goal good from ${d}`:`Field goal missed from ${d}`);SND.play(ok?'good':'miss');G.running=false;this.next();};}
+{const old=Game.line;Game.line=function(two){const G=this.G;if(two||Tut.on||!handsOff()||G.dn>3)return old.call(this,two);this.clock();this.paid=1;if(!this.lastKick()||this.saveTime())return old.call(this,two);if(G.q>3)return this.sendKick();const d=fgDist(G),ok=chance(this.kickOdds());doFg(G,ok,d);toast(ok?`Field goal good from ${d}`:`Field goal missed from ${d}`);SND.play(ok?'good':'miss');G.running=false;this.next();};}
+// The kick plays out by itself, with the same odds as a simulated one.
+{const old=F.kick;F.kick=function(kind){old.call(this,kind);const K=this.K,o=this.G.tm[this.G.poss];if(kind!=='punt'&&handsOff())K.auto={good:chance(kind==='xp'?clamp((L.college?.93:.9)+o.e(K.k,'kac')*.009,0,.99):fgProb(o,K.d))};};}
+{const old=F.kickTap;F.kickTap=function(){if(!this.K.auto)return old.call(this);};}
+{const old=F.kickUpdate;F.kickUpdate=function(dt){const K=this.K;if(K.auto&&K.ph===0&&K.t>.9){K.ph=2;K.t=0;this.toKicker();K.good=K.auto.good;K.short=!K.good&&K.d>K.rng;K.off=K.good?rnd(-.6,.6)*POST:(chance(.5)?1:-1)*(POST+rnd(.3,2.5));K.dur=.75+K.d*.017;K.end=K.short?120-Math.min(8,K.d-K.rng)-1:122;}return old.call(this,dt);};}
+{const old=Game.act.punt;Game.act.punt=function(){if(!handsOff())return old();const G=Game.G;if(F.st!=='idle')return;SND.play('kick');toast(doPunt(G));G.running=false;Game.next();};}
+// Kick and Sim kick would be the same button.
+{const old=Game.choices;Game.choices=function(a,...x){if(!handsOff())return old.call(this,a,...x);const xp=a.some(c=>c[0]==='simxp'&&c[3]);return old.call(this,a.filter(c=>c[0]!=='simfg'&&c[0]!=='simxp').map(c=>c[0]==='xp'&&xp?[c[0],c[1],c[2],true]:c),...x);};}
 Game.act.menu=function(){if(v2Franchise())return v2OldMenu();if(Game.G.poss!==Game.mine&&!Game.G.over&&F.st==='idle') {Game.paused=true;clearTimeout(Game.tm);Game.oppDraw();}modal('<h2>Game menu</h2><div class="gmn">'+btn('close','Back to game','go')+btn('livebox','Box score')+(L.mode==='coach'&&L.coachCareer.role==='rb'?btn('backs','Running backs'):'')+btn('howto','How to play')+btn('mute',L.set.sound?'Sound off':'Sound on')+btn('simrest','Sim rest of game')+btn('quitgame','Save and leave')+'</div>');};
 function v2DefenseScheme(n){if(!v2HeadOnField()||!D_SCHEME[n]||Game.G.poss===Game.mine||Game.G.over)return;const G=Game.G,o=G.tm[Game.mine],t=T(me()),prior=t.coach.ds;t.coach.ds=n;const s=side(me(),G.ex[Game.mine]);t.coach.ds=prior;Object.assign(s.tr,o.tr);s.adv=o.adv;G.tm[Game.mine]=s;G.v2Def=n;Game.keep();Game.oppDraw();}
 ACT.v2def=v2DefenseScheme;

@@ -13,6 +13,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — The kicker kicks
+
+- In every career except head coach, and in College My Career, you never aim a kick. You can send the kicker out with the Kick button late in a half (and choose on fourth down in college); the kick then plays out by itself with the odds of that kicker and distance.
+- As time runs out the coach decides: tied or behind one or two he lets the clock run and kicks with seven seconds or less; down three, or with a hard kick, he first uses a timeout for another play.
+- Code: `js/v2.js` (handsOff, lastKick, saveTime). Test: `tests/lastkick-browser.cjs`.
+
 ## Next update
 
 ### Sign in with a username or an email
