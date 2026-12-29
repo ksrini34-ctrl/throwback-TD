@@ -13,6 +13,13 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Your stats and your team up front
+
+- My Career and College My Career open on your season (eight numbers with your rank among quarterbacks) and your team (record, place, streak, points and yards with league ranks), then the division, the team leaders and the next games. Coach Career opens on the team in the same way. Before the first game the strips show ratings instead.
+- New pages: My stats (every number, game log, career totals, season by season) and a team overview (team stats, standings, leaders, position strength, injuries, coaches). In My Career they sit under My QB and Team; Schedule and Roster moved from League to Team.
+- A college quarterback's game log and the college teams' yards are kept from this version on; a college season already under way starts counting at its next game.
+- Code: `js/careerinfo.js`, `css/careerinfo.css`. Tests: `node tests/careerinfo.cjs nfl` and `college`; `tests/careerinfo-browser.cjs` opens every career page.
+
 ## Next update — Online leagues
 
 - NFL > Online League: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.

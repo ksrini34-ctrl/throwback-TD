@@ -1,0 +1,16 @@
+/* Your season and your team up front in the career modes (js/careerinfo.js). */
+.citiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.v2stat.ci{padding:8px 9px}.v2stat.ci small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}.v2stat.ci strong{display:block;font-size:clamp(20px,2.2vw,29px);white-space:nowrap}
+.v2stat.ci em{display:block;margin-top:3px;font:600 14px/1.2 var(--body);font-style:normal;color:var(--dim,#b8c9b0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cinote{margin:9px 0 0}.cihead{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}.cihead h2{margin:0}.cihead .v2row{margin:0;gap:8px}.v2shell .cihead .v2btn{min-height:36px;padding:5px 12px}
+.cilead>b{min-width:112px;font-weight:500}
+.cifull{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px}.cifull .cxres b{font-weight:600}.cifull .cirk{min-width:44px;text-align:right}
+.cilog small{display:block;text-align:left;margin-top:3px;text-transform:none;letter-spacing:0!important;line-height:1.25!important}.cilog>b{min-width:46px}.cilog i{font-style:normal;font-weight:600;white-space:nowrap}.cilog>strong{min-width:34px;text-align:right}
+.ciscroll{overflow-x:auto}.ciscroll .qs{font-size:17px;white-space:nowrap}.ciscroll .qs :is(td,th){padding:6px 9px;text-align:right;border-bottom:1px solid var(--line)}.ciscroll .qs :is(td,th):nth-child(-n+2){text-align:left}.citot td{font-weight:700}.cicol td{color:var(--dim)}
+.v2shell .v2stat.ci em.good,.v2shell .v2schedulegame .good{color:#a6dc9c}.v2shell .v2stat.ci em.badc,.v2shell .v2schedulegame .badc{color:#f7a58c}
+:root:is([data-td-theme=light],[data-td-theme=paper]) .v2shell :is(.v2stat.ci em,.v2schedulegame *,.cxres *).good{color:#1f6b34}:root:is([data-td-theme=light],[data-td-theme=paper]) .v2shell :is(.v2stat.ci em,.v2schedulegame *,.cxres *).badc{color:#a8321c}
+.cxsub{flex-wrap:wrap}
+@media(max-width:1000px){.citiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.citiles{gap:6px}.v2stat.ci{padding:7px 6px}.v2stat.ci small{font-size:13px;letter-spacing:-.01em}.v2stat.ci strong{font-size:21px}.v2stat.ci em{font-size:13px}.cifull{grid-template-columns:1fr}.cxsub:has(>:nth-child(5)) .v2btn{flex:1 1 30%}.cilinks .v2btn{flex:1 1 40%}.cihome{display:flex;flex-direction:column}.cihead{display:contents}.cihead h2{margin-bottom:8px}.cihead .v2row{order:9;margin-top:10px}.v2shell .cihead .v2btn{flex:1 1 auto;min-height:40px}.cilead>b{min-width:98px}}
+[data-td-text=xl] .citiles,[data-td-text=large] .citiles{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){[data-td-text=xl] .citiles,[data-td-text=large] .citiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.citiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
