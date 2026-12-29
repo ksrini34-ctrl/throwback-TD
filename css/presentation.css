@@ -127,3 +127,5 @@ html{font-size:calc(var(--ts)*min(calc((100vw - env(safe-area-inset-left) - env(
 
 /* The play name moves to the top of the field when the window is too narrow for both the passer's numbers and the name. */
 @media (orientation:landscape) and (min-width:700px) and (max-width:1180px) and (min-height:600px) { #game:not(.tut) #tip { top: 30px; bottom: auto; } }
+/* The white picture buttons (back, home) turn dark on the light themes; the colors in them stay. */
+:root:is([data-td-theme=light],[data-td-theme=paper]) .pg>footer>.ib img{filter:invert(1) hue-rotate(180deg)}

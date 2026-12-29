@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), path = require('path');
     franchise: () => { createLeague(4, 1, 1); L.phase = 'reg'; }, today: () => { UI.nw = { today: true, real: true, tid: 0 }; R23.seedReal = true; createLeague(0, 1, 1); R23.seedReal = false; UI.nw = null; },
     college: () => collegeCreate(5, 1),
   }, open = {
-    franchise: ['', "ACT.team(9)", "ACT.p(roster(me())[0].id)", "ACT.view('roster')", "ACT.view('trade')", "ACT.view('coach')", "ACT.view('more')", "ACT.c302team()", "ACT.polroster()", "ACT.polcompare(roster(me())[0].id)", "ACT.c302nflLeague('stats')", "ACT.c302nflLeague('history')"],
+    franchise: ['', "ACT.team(9)", "ACT.p(roster(me())[0].id)", "ACT.view('roster')", "ACT.view('trade')", "ACT.view('coach')", "ACT.view('coaching')", "ACT.staff('oc')", "ACT.coaches()", "ACT.view('more')", "ACT.c302team()", "ACT.polroster()", "ACT.polcompare(roster(me())[0].id)", "ACT.c302nflLeague('stats')", "ACT.c302nflLeague('history')"],
     today: ['', "ACT.p(roster(me())[0].id)", "ACT.nflsnapshot('own')", "ACT.c302nflLeague('stand')"],
     college: ['', "ACT.c260tab('roster')", "ACT.c260tab('settings')", "ACT.c302collegeLeague('stats')", "ACT.c270hub('directory')"],
   };
