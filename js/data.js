@@ -135,8 +135,35 @@ const FORTY_SCALE = [5.42,5.20,5.04,4.91,4.78,4.66,4.55,4.44,4.33,4.22];
 function fortyFromSpeed(v) { const x=clamp(v,1,10)-1,i=Math.floor(x);return FORTY_SCALE[i]+(FORTY_SCALE[Math.min(9,i+1)]-FORTY_SCALE[i])*(x-i); }
 function speedFromForty(t) { t=+t;if(!Number.isFinite(t)||t<=0)return null;for(let i=0;i<9;i++)if(t>=FORTY_SCALE[i+1])return clamp(i+1+(FORTY_SCALE[i]-t)/(FORTY_SCALE[i]-FORTY_SCALE[i+1]),1,10);return 10; }
 const plain = (att,w) => {let s=0;for(const k in w)s+=(att[k]??4)*w[k];return s;};
-const avgAtt = p => sum(Object.keys(WEIGHT[p.pos]), k=>positionLevel(p,k)*WEIGHT[p.pos][k]);
+// How good a player is, is not the plain average of his skills. Every position can be played in more than one way, and a man is judged mostly by
+// the way he plays it best (STYLE), a little by everything else (WEIGHT). A hole in a skill the position cannot do without (MUST) costs extra.
+// EVEN is what the best style adds for a usual player at the position: it is taken off again, so the league as a whole stays as good as it was.
+const STYLE = {
+  QB: [{ acc: .46, poi: .32, arm: .16, sta: .04, spd: .01, agi: .01 }, { arm: .44, acc: .3, poi: .18, sta: .04, spd: .02, agi: .02 }, { spd: .28, agi: .18, acc: .24, arm: .14, poi: .12, sta: .04 }],
+  RB: [{ pow: .42, sta: .2, spd: .16, agi: .14, hnd: .08 }, { spd: .36, agi: .34, pow: .1, sta: .1, hnd: .1 }, { hnd: .38, spd: .24, agi: .22, sta: .1, pow: .06 }],
+  WR: [{ spd: .42, hnd: .2, rte: .14, agi: .12, ctc: .08, sta: .04 }, { rte: .4, hnd: .22, agi: .18, spd: .12, ctc: .04, sta: .04 }, { hnd: .36, ctc: .26, rte: .2, spd: .08, agi: .05, sta: .05 }],
+  TE: [{ hnd: .32, rte: .28, spd: .16, ctc: .14, agi: .06, blk: .02, sta: .02 }, { blk: .56, hnd: .14, ctc: .08, sta: .08, rte: .06, spd: .04, agi: .04 }],
+  OT: [{ pbk: .66, rbk: .1, str: .1, agi: .08, sta: .06 }, { rbk: .56, str: .2, pbk: .14, sta: .07, agi: .03 }], IOL: [{ pbk: .66, rbk: .1, str: .1, agi: .08, sta: .06 }, { rbk: .56, str: .2, pbk: .14, sta: .07, agi: .03 }],
+  DL: [{ prs: .56, spd: .12, agi: .08, run: .08, tkl: .08, str: .04, sta: .04 }, { run: .48, str: .2, tkl: .18, prs: .06, sta: .04, spd: .02, agi: .02 }],
+  LB: [{ cov: .4, spd: .2, tkl: .16, agi: .12, run: .06, sta: .06 }, { run: .42, tkl: .32, spd: .1, sta: .05, cov: .04, prs: .04, agi: .03 }, { prs: .46, spd: .16, run: .14, tkl: .12, agi: .07, sta: .05 }],
+  DB: [{ cov: .52, spd: .24, agi: .12, hnd: .06, sta: .04, tkl: .02 }, { cov: .34, hnd: .3, spd: .16, agi: .08, tkl: .06, sta: .06 }, { tkl: .42, cov: .26, spd: .14, agi: .06, hnd: .06, sta: .06 }],
+  K: [{ kac: .66, leg: .2, pnt: .13, spd: .01 }, { leg: .6, kac: .28, pnt: .11, spd: .01 }],
+}, MUST = { QB: ['acc', 'poi'], WR: ['hnd'], OT: ['pbk'], IOL: ['pbk'], LB: ['tkl'], DB: ['cov'], K: ['kac'] }, EVEN = { QB: .23, RB: .33, TE: .19, WR: .19, OT: .18, IOL: .15, DL: .19, LB: .21, DB: .19, K: .15 };
+const avgAtt = p => {
+  const w = WEIGHT[p.pos], lv = {}; let all = 0, best = 0, hole = 0; for (const k in w) all += (lv[k] = positionLevel(p, k)) * w[k];
+  for (const s of STYLE[p.pos]) { let v = 0; for (const k in s) v += lv[k] * s[k]; if (v > best) best = v; } for (const k of MUST[p.pos] || []) hole = Math.max(hole, all - lv[k] - 1);
+  return all + (best - all) * .6 - hole * .38 - (EVEN[p.pos] || 0);
+};
 const raw = p => clamp(1+(avgAtt(p)-4)/1.3,.5,5);
+// Overall, the number people see. KS's scale: 1 star is about 65, 2 stars 74, 3 stars 80, 4 stars 88, 5 stars 97 and up. The game itself runs on raw().
+// College players are rated against college players, so the same scale starts lower there. Pairs of [raw, overall].
+const OVR_PRO = [[.5, 60], [1, 65], [2, 74], [3, 80], [4, 88], [4.75, 97], [5, 99]], OVR_COL = [[.5, 50], [1.5, 60], [2, 65], [2.5, 74], [3.05, 80], [3.65, 88], [4.25, 97], [5, 99]];
+const ovrLine = (v, a) => { let i = 1; while (i < a.length - 1 && v > a[i][0]) i++; const [x0, y0] = a[i - 1], [x1, y1] = a[i]; return y0 + (clamp(v, a[0][0], a[a.length - 1][0]) - x0) / (x1 - x0) * (y1 - y0); };
+const ovrOf = (v, college = !!L?.college) => Math.round(ovrLine(v, college ? OVR_COL : OVR_PRO));
+const rawAt = (o, college = false) => ovrLine(o, (college ? OVR_COL : OVR_PRO).map(([x, y]) => [y, x])); // the other way around
+const potOf = p => ovrOf(Math.max(p.pot || 0, raw(p))); // what he can become
+// Stars next to an overall in college have to say the same thing as the number.
+const starsShown = p => L?.college ? clamp(Math.round(rawAt(ovrLine(raw(p), OVR_COL)) * 2) / 2, .5, 5) : stars(p);
 // Realistic ceilings: small late gains are possible; training cannot turn a 300-lb guard into a sprinter.
 const athleticCeiling=(p,k)=>p.athCap?.[k]??Math.max(p.att[k]??1,physLimit(p,k));
 function setAthleticCeilings(p){p.athCap={};for(const k in ABS_ATTR)if(p.att[k]!==undefined)p.athCap[k]=clamp(p.att[k]+(k==='str'?1:.85),p.att[k],Math.max(p.att[k],physLimit(p,k)));return p;}

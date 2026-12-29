@@ -13,7 +13,7 @@ function qbReady() {
 // ---- how good he can become, picked on the setup screen apart from where he starts ----
 const QB_POT = [['Backup', 3, 'You can grow into a solid backup. Starting will always be a fight.'], ['Starter', 3.7, 'You can become a good starter in this league.'], ['Star', 4.4, 'You can become one of the best, if you put in the years.'], ['No limit', 5, 'Every football skill can reach 10.']];
 const potFrom = a => Math.max(0, QB_POT.findIndex((q, i) => i === 3 || q[1] > raw({ pos: 'QB', att: a }) + .1)); // a potential below what he already is makes no sense
-const potOvr = p => Math.round(35 + p.pot * 13);
+const potOvr = potOf;
 // The limit of each skill: uneven, the same every time for the same draw, and together exactly as good as the choice says.
 function qbLimits(att, pk = 2, sd = 1) {
   const q = setAthleticCeilings({ pos: 'QB', att: { ...att } }), top = { ...att, ...q.athCap }, ks = V2ATTR.filter(isTech), at = x => { for (const k of ks) top[k] = pk === 3 ? 10 : r2(clamp(att[k] + x * (.75 + compHash('lim' + k + sd) * .5), att[k], 10)); return raw({ pos: 'QB', att: top }); };
@@ -115,7 +115,7 @@ function campRival() {
 const campOdds = (k, bold) => { const p = v2QB(), b = campRival(); return clamp(.5 + (p.att[k] - b.att[k]) * .05 + (raw(p) - raw(b)) * .12 - (bold ? .08 : 0), .2, .8); };
 function campCard() {
   const c = qc(), m = c.camp, b = campRival(), [t, x, safe, bold] = CAMP[m.d], pct = (o, z) => `About ${Math.round(campOdds(o[1], z) * 100)}% to win the day.`; m.id = b.id;
-  c.event = { t: `Day ${m.d + 1} of 3: ${t}`, tag: 'TRAINING CAMP', b: `${m.d ? `${m.say} The score is ${m.me} to ${m.him}.` : `You and ${full(b)} (${Math.round(35 + raw(b) * 13)} overall) want the same job. Whoever has more points after three days starts. He keeps the job if it is a tie.`} ${x}`, o: [[safe[0], `${pct(safe)} Worth 1 point`, 'do', ['camp', 0]], [bold[0], `${pct(bold, 1)} Worth 2 points`, 'do', ['camp', 1]]] };
+  c.event = { t: `Day ${m.d + 1} of 3: ${t}`, tag: 'TRAINING CAMP', b: `${m.d ? `${m.say} The score is ${m.me} to ${m.him}.` : `You and ${full(b)} (${ovrOf(raw(b))} overall) want the same job. Whoever has more points after three days starts. He keeps the job if it is a tie.`} ${x}`, o: [[safe[0], `${pct(safe)} Worth 1 point`, 'do', ['camp', 0]], [bold[0], `${pct(bold, 1)} Worth 2 points`, 'do', ['camp', 1]]] };
 }
 function campDay(bold) {
   const c = qc(), m = c.camp; if (!m || m.d > 2) return ''; const won = chance(campOdds(CAMP[m.d][2 + +bold][1], +bold)); if (won) m.me += +bold ? 2 : 1; else m.him++; m.d++; m.say = won ? 'You won the day.' : `${campRival().ln} won the day.`; return '';

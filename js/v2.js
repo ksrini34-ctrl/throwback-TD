@@ -7,9 +7,9 @@ const V2MODES = [
 ];
 const V2TIERS = [
  {id:'unlimited',name:'Unlimited',round:1,budget:33,free:1,desc:'A test player. Set every rating yourself, now and at any time. He never improves, ages or gets worse on his own.',color:'#e8c775'},
- {id:'great',name:'Great',round:1,budget:27,desc:'A first-round pick, about 80 overall. You start from day one.',color:'#86cdc0'},
- {id:'good',name:'Good',round:2,budget:21,desc:'A second-round pick, about 73 overall. With storylines on, you compete for the job in camp.',color:'#83a7de'},
- {id:'scraps',name:'Scraps',round:3,budget:18,desc:'A third-round pick, about 70 overall. You have to win the job in camp.',color:'#c89378'}
+ {id:'great',name:'Great',round:1,budget:27,desc:'A first-round pick, about 83 overall. You start from day one.',color:'#86cdc0'},
+ {id:'good',name:'Good',round:2,budget:21,desc:'A second-round pick, about 80 overall. With storylines on, you compete for the job in camp.',color:'#83a7de'},
+ {id:'scraps',name:'Scraps',round:3,budget:18,desc:'A third-round pick, about 78 overall. You have to win the job in camp.',color:'#c89378'}
 ];
 const V2ROLES = { qb:'Quarterbacks coach',rb:'Running backs coach',wr:'Receivers & tight ends coach',oc:'Offensive coordinator',hc:'Head coach' };
 const V2SHORT = { qb:'QB coach',rb:'RB coach',wr:'WR coach',oc:'Coordinator',hc:'Head coach' }; // where a full title does not fit
@@ -22,7 +22,7 @@ const v2Num=n=>Math.round(n||0).toLocaleString('en-US');
 const v2Spend=a=>sum(V2ATTR,k=>a[k]-1);
 const v2Tier=()=>V2TIERS.find(x=>x.id===UI.v2?.tier)||V2TIERS[1];
 function v2Projection(a,t){const max=t.round===1?V2TIERS[0].budget:t.budget;const q=clamp(v2Spend(a)/max,0,1);return {round:t.round,pick:clamp(32-Math.round(q*31),1,32),overall:(t.round-1)*32+clamp(32-Math.round(q*31),1,32)};}
-const v2Overall=a=>Math.round(35+raw({pos:'QB',att:a})*13);
+const v2Overall=(a,college=false)=>ovrOf(raw({pos:'QB',att:a}),college);
 const v2Paced=()=>typeof qbCost==='function'&&L?.career&&(opt('dev')||v2QB()?.pk!==undefined);
 const v2UpgradeCost=k=>v2Paced()?qbCost(k):ABS_ATTR[k]?10:6, v2UpgradeStep=k=>(ABS_ATTR[k]?.15:.5)*(v2Paced()?.5:1);
 const v2Min=()=>1, v2Max=k=>ABS_ATTR[k]?10:ROOKIE_MAX;
@@ -189,7 +189,7 @@ function v2AcceptContract(i){const c=L.career,p=v2QB(),o=c.offers?.[i];if(!c.con
 function v2AcceptJob(i){const c=L.coachCareer,o=c.jobOffers?.[i];if(!o||!c.jobNeeded)return;const old=T(me()),prior=c.role;if(old.coach.player){c.hcStats={tot:[...(old.coach.tot||[])],hs:[...(old.coach.hs||[])]};old.coach.player=false;old.coach.yrs=2;}L.me=o.t;c.role=o.role;c.contractYears=o.yrs;c.jobNeeded=false;c.jobOffers=[];if(prior!==o.role)c.grade=clamp(c.grade*.55+30,43,88);v2ApplyCoach();v2Note(o.label+': '+V2ROLES[o.role]+' in '+tname(o.t)+'.');news(c.name+' accepts a role as '+V2ROLES[o.role].toLowerCase()+' with '+tname(o.t)+'.',{big:1});closeModal();save();render();}
 // Role-specific screens. No franchise office, trades, free-agent bidding or roster edits are exposed in career modes.
 function v2Rows(rows){return '<div class="v2rows">'+rows.join('')+'</div>';}
-function v2PlayerRows(ps){return v2Rows(ps.map(p=>'<button class="v2playerrow" data-a="v2profile|'+p.id+'"><b>'+spotOf(p)+'</b><span>'+esc(full(p))+'<small>'+p.age+' yrs · '+(p.res?'Reserve':'Starter')+(p.career?' · You':'')+(p.st?.gp?' · '+esc(seasonLine(p)):'')+'</small></span>'+starH(stars(p))+'<strong>'+Math.round(35+raw(p)*13)+'</strong></button>'));}
+function v2PlayerRows(ps){return v2Rows(ps.map(p=>'<button class="v2playerrow" data-a="v2profile|'+p.id+'"><b>'+spotOf(p)+'</b><span>'+esc(full(p))+'<small>'+p.age+' yrs · '+(p.res?'Reserve':'Starter')+(p.career?' · You':'')+(p.st?.gp?' · '+esc(seasonLine(p)):'')+'</small></span>'+starH(stars(p))+'<strong>'+ovrOf(raw(p))+'</strong></button>'));}
 function v2ScheduleRows(limit=18){if(L.phase==='off')return '<p class="v2muted">Season complete.</p>';const c=L.coachCareer;if(c)v2Featured();const games=[];for(let w=1;w<=18;w++){const g=L.sched?.[w]?.find(g=>g.h===me()||g.a===me());if(!g){games.push({w,html:'<div class="v2schedulegame"><b>WK '+w+'</b><span>Bye week</span><small>REST</small></div>'});continue;}const o=T(g.h===me()?g.a:g.h),us=g.h===me()?g.hs:g.as,them=g.h===me()?g.as:g.hs,featured=c&&!['oc','hc'].includes(c.role)&&c.featured.includes(w),status=g.hs!==undefined?(us>them?'W':us<them?'L':'T')+' '+us+'–'+them:featured?'FEATURED':'UPCOMING';games.push({w,html:'<div class="v2schedulegame '+(L.phase==='reg'&&L.week===w?'current':'')+'"><b>WK '+w+'</b>'+helmet(o,30)+'<span>'+(g.h===me()?'vs ':'at ')+esc(tname(o))+'</span><small class="'+(featured?'v2yellow':'')+'">'+status+'</small></div>'});}
  const selected=limit===18?games:games.filter(x=>x.w>=Math.max(1,L.week-1)).slice(0,limit);return v2Rows(selected.map(x=>x.html));}
 function v2Home(){

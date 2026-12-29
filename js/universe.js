@@ -27,22 +27,22 @@ const optText = (x, mode) => typeof x === 'string' ? x : x[mode];
 const r2 = v => Math.round(v * 100) / 100, zed = (a, f) => { const v = a.map(f), m = avg(v, x => x), sd = Math.sqrt(avg(v, x => (x - m) ** 2)) || 1; return v.map(x => (x - m) / sd); };
 
 // ---- My Career: what a rookie can do on day one depends on his round ----
-// The best 32 of a class average 80 overall, the next 32 average 73, the next 32 average 70, and the rest fall away from there. What he can become
+// The best 32 of a class average about 84 overall, the next 32 about 80, the next 32 about 78, and the rest fall away from there. What he can become
 // is a separate number. The other modes keep their own draft classes.
-const ROOKIE_MAX = 6, ROOKIE_OVR = [80, 73, 70], LEAP = [.55, .7, .85, 1];
-const rookieOvr = i => { const r = Math.floor(i / 32), spread = [.3, .14, .12][r]; return r < 3 ? ROOKIE_OVR[r] + (15.5 - i % 32) * spread : Math.max(50, 68 - (i - 96) * .3); };
+const ROOKIE_MAX = 6, ROOKIE_RAW = [3.46, 2.92, 2.69], LEAP = [.55, .7, .85, 1];
+const rookieRaw = i => { const r = Math.floor(i / 32), spread = [.023, .011, .009][r]; return r < 3 ? ROOKIE_RAW[r] + (15.5 - i % 32) * spread : Math.max(1.15, 2.54 - (i - 96) * .023); };
 function setSkill(p, want) { // moves his football skills, never his speed or strength
   const ks = Object.keys(WEIGHT[p.pos]).filter(k => !ABS_ATTR[k]), up = raw(p) < want;
   for (let i = 0; i < 120 && (up ? raw(p) < want - .01 : raw(p) > want + .01); i++) for (const k of ks) p.att[k] = clamp(p.att[k] + (up ? .08 : -.08), 1, p.tcap?.[k] ?? 10);
 }
 function setRookies(list) {
-  [...list].sort((a, b) => lgVal(b) - lgVal(a)).forEach((p, i) => { const was = raw(p); setSkill(p, (rookieOvr(i) - 35) / 13); p.pot = clamp(Math.max(p.pot, was + .2, raw(p) + .25), raw(p), 5); if (!p.rk0) p.iq = r2(clamp(iqStart(p) - .8, 1, 6)); p.rk0 = 1; });
+  [...list].sort((a, b) => lgVal(b) - lgVal(a)).forEach((p, i) => { const was = raw(p); setSkill(p, rookieRaw(i)); p.pot = clamp(Math.max(p.pot, was + .2, raw(p) + .25), raw(p), 5); if (!p.rk0) p.iq = r2(clamp(iqStart(p) - .8, 1, 6)); p.rk0 = 1; });
 }
 // A career started with weaker rookies: this year's rookies, the coming class and a young quarterback of yours catch up once.
 function liftRookies() {
   if (L.rk2 === 2) return; L.rk2 = 2; if (L.mode !== 'player') return;
   const young = Object.values(L.pl).filter(p => p.exp === 0 && !p.career && p.rk0); setRookies(young.filter(p => p.tid === -2)); setRookies(young.filter(p => p.tid >= 0));
-  const q = v2QB(), want = (ROOKIE_OVR[(L.career.round || 1) - 1] - 35) / 13; if (!L.career.collegeOrigin && q?.pk !== undefined && q.exp < 2 && !isTest(q) && !L.career.done && raw(q) < want - .05) { setSkill(q, want); q.pot = clamp(q.pot, raw(q), 5); v2Note('Extra work paid off. You are further along than people thought.'); }
+  const q = v2QB(), want = ROOKIE_RAW[(L.career.round || 1) - 1]; if (!L.career.collegeOrigin && q?.pk !== undefined && q.exp < 2 && !isTest(q) && !L.career.done && raw(q) < want - .25) { setSkill(q, want); q.pot = clamp(q.pot, raw(q), 5); v2Note('Extra work paid off. You are further along than people thought.'); }
 }
 const rookiesNow = () => { setRookies(Object.values(L.pl).filter(p => p.exp === 0 && !p.career && p.tid >= 0)); setRookies(prospects()); markStart(); };
 // Those better rookies would lift the whole league by half a star in ten years, and your own rating would mean less every season.
