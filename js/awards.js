@@ -83,7 +83,7 @@ function coachCases(R) {
   const rate = L.teams.map(t => teamRate(t.id)), m = avg(rate, x => x);
   return L.teams.filter(t => t.coach && winPct(t) > .5).map(t => { const n = played(t), exp = clamp(.5 + (rate[t.id] - m) * .45, .15, .85), over = winPct(t) - exp, up = winPct(t) - clamp(t.lp ?? .5, 0, 1), sd = R.seeds[t.conf].indexOf(t); return { id: 5000 + t.id, tid: t.id, conf: t.conf, over: Math.round(over * n), up: t.lp === undefined ? 0 : Math.round(up * n), d: over * 1.7, w: (winPct(t) - .5) * 1.5 + (sd === 0 ? .14 : sd < 4 ? .07 : sd > 6 ? -.35 : 0), s: t.lp === undefined ? 0 : clamp(up, -.2, .5) * .7 }; });
 }
-// Every award, voted on. At the end of the season salt is random; during the season it is fixed, so the race moves only when somebody plays.
+// Every award, voted on. The same voters all year (salt), so the race moves only when somebody plays and the final vote follows from the ladder.
 function runVotes(salt = L.year, R = voteRoom()) {
   const out = {}, A = {};
   for (const k of ['MVP', 'Offensive player', 'Defensive player', 'Offensive rookie', 'Defensive rookie', 'Comeback player', 'Blocker']) {
@@ -92,6 +92,16 @@ function runVotes(salt = L.year, R = voteRoom()) {
   }
   out.Coach = vote('Coach', coachCases(R), salt); if (typeof gmCases === 'function') out['General manager'] = vote('General manager', gmCases(R), salt); return { out, R };
 }
+
+// ---- the MVP ladder ----
+// Everybody in the race, best first: the men the voters named, then the rest by the same case. In college it is the Heisman race.
+function ladderOrder(v = L.college ? null : runVotes()) {
+  if (L.college) { const s = c270Heisman(), a = Object.values(L.pl).filter(p => p.pos in MVP_POS && p.st?.gp > 0).map(p => ({ id: p.id, pts: Math.round(s(p)), raw: s(p) })).sort((x, y) => y.raw - x.raw); return { a, R: null }; }
+  const a = v.out.MVP, seen = new Set(a.map(x => x.id)), rest = []; for (const f of Object.values(v.R.F)) { const x = f.ok && !seen.has(f.p.id) && CASE.MVP(f); if (x) rest.push({ id: f.p.id, pts: 0, fv: 0, ...x }); }
+  return { a: [...a, ...rest.sort((x, y) => y.d + y.w + y.s - (x.d + x.w + x.s))], R: v.R };
+}
+// Kept once a week, so the ladder can say who moved up. L.lad: { y, w: the week, a: the order after it, b: the order a week earlier }.
+function ladderKeep(v) { const o = ladderOrder(v).a.slice(0, 40).map(x => x.id), k = L.lad; L.lad = { y: L.year, w: L.week, a: o, b: k?.y === L.year ? k.a : [] }; }
 
 // ---- telling the story ----
 const statTiles = (p, s = p.st) => { const f = k => (s[k] || 0).toLocaleString('en-US'); return { QB: [[f('py'), 'Pass yd'], [f('ptd'), 'Pass TD'], [f('pin'), 'Picks']], RB: [[f('ry'), 'Rush yd'], [f('rtd'), 'Rush TD'], [f('rctd'), 'Rec TD']], WR: [[f('rcy'), 'Rec yd'], [f('rc'), 'Catches'], [f('rctd'), 'Rec TD']], TE: [[f('rcy'), 'Rec yd'], [f('rc'), 'Catches'], [f('rctd'), 'Rec TD']], DL: [[f('sk'), 'Sacks'], [f('tfl'), 'For loss'], [f('tk'), 'Tackles']], LB: [[f('tk'), 'Tackles'], [f('sk'), 'Sacks'], [f('int'), 'Picks']], DB: [[f('int'), 'Picks'], [f('pbu'), 'Breakups'], [f('tk'), 'Tackles']], K: [[f('fgm'), 'Field goals'], [f('fgl'), 'Longest'], [f('p20'), 'Punts in 20']] }[p.pos] || [[f('ska'), 'Sacks allowed'], [s.pbs ? (100 - (s.pra || 0) / s.pbs * 100).toFixed(1) + '%' : '—', 'Pass win'], [f('pan'), 'Pancakes']]; };
@@ -115,7 +125,7 @@ function nominee(k, x, R) {
 // ---- the end of the regular season ----
 // L.aw keeps the winners for the history. x holds what is not one player's trophy: the second All-Pro team and the coach.
 function awards() {
-  const { out, R } = runVotes(ri(1, 1e6)), A = {}, F = R.F, show = [];
+  const { out, R } = runVotes(), A = {}, F = R.F, show = [];
   for (const { k, n } of AWARDS) { const a = out[k]; if (!a?.length) continue; if (k !== 'Coach' && k !== 'General manager') { const p = P(a[0].id); A[k] = { n: full(p), pos: p.pos, spot: p.spot, t: T(p.tid).ab, id: p.id, tid: p.tid }; } show.push({ k: n, nom: a.slice(0, 5).map(x => nominee(k, x, R)), w: 0 }); }
   const order = {}; for (const k of ['MVP', 'Offensive player', 'Defensive player', 'Offensive rookie', 'Defensive rookie', 'Comeback player', 'Blocker']) if (A[k]) order[k] = A[k]; // the biggest one leads the history
   // All-Pro: the best seasons, wins count a little. Anyone voted best on offense, best on defense, best blocker or MVP is on the first team.
@@ -134,6 +144,6 @@ function awards() {
 function awardsWeek() {
   L.mg ??= L.week < 2 ? L.year : L.year + 1; // the first season with every injury counted
   for (const p of Object.values(L.pl)) if (p.tid >= 0 && p.inj && !p.inj.play && !p.inj.fresh) p.mg = (p.mg || 0) + 1;
-  if (L.week !== 9 && L.week !== 13 && L.week !== 16) return; const { out, R } = runVotes(), [a, b] = out.MVP; if (!b) return; const f = R.F[a.id], p = f.p, q = P(b.id), gap = a.pts - b.pts;
+  const { out, R } = runVotes(); ladderKeep({ out, R }); if (L.week !== 9 && L.week !== 13 && L.week !== 16) return; const [a, b] = out.MVP; if (!b) return; const f = R.F[a.id], p = f.p, q = P(b.id), gap = a.pts - b.pts;
   news(`MVP race: ${full(p)} (${f.t.ab}) ${gap > 220 ? 'is running away with it' : gap < 60 ? `and ${full(q)} (${T(q.tid).ab}) are neck and neck` : `leads ${full(q)} (${T(q.tid).ab})`} after Week ${L.week}.`, { p: p.id });
 }

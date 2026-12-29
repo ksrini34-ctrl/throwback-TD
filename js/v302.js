@@ -132,10 +132,11 @@ function c302CollegeScores(){
  const game=(g,key,i)=>'<button class="pol-score" data-a="c302collegeBox|'+key+'|'+i+'">'+helmet(T(g.a),26)+'<b>'+esc(T(g.a).ab)+'</b><strong>'+(g.hs===undefined?'AT':g.as+' – '+g.hs)+'</strong><b>'+esc(T(g.h).ab)+'</b>'+helmet(T(g.h),26)+'</button>';
  return polPanel('Week '+w,'<div class="v2row">'+polBtn('c302collegeWeek|-1','Previous')+polBtn('c302collegeWeek|1','Next')+'</div>'+(L.sched[w]||[]).map((g,i)=>game(g,'w'+w,i)).join(''))+post.map((r,j)=>polPanel(C260_STAGES[r.stage],r.games.map((g,i)=>game(g,'p'+j,i)).join(''))).join('');
 }
-function c302CollegeLeague(){const key=UI.c302CollegeLeague||'stand',tabs=[['scores','Scores'],['stand','Standings'],['stats','Statistics'],['power','Rankings'],['awards','Awards'],['news','News'],['history','History']];let h='';
+function c302CollegeLeague(){const key=UI.c302CollegeLeague||'stand',tabs=[['scores','Scores'],['stand','Standings'],['stats','Statistics'],['ladder','Heisman ladder'],['power','Rankings'],['awards','Awards'],['news','News'],['history','History']];let h='';
  if(key==='scores')h=c302CollegeScores();
  if(key==='stand')h=collegeStandings();
  if(key==='stats')h=collegeStats();
+ if(key==='ladder')h=slLadder();
  if(key==='power')h=slRankings();
  if(key==='awards')h=c270AwardsPanel()+(L.college.stage==='complete'?polBtn('c270night','Award night'):'');
  if(key==='news')h=polPanel('Around the league',(L.college.upsets270||[]).map(x=>polRow('W'+x.week+' · '+esc(T(x.w).city)+' defeated '+esc(T(x.l).city),x.sc)).join('')+(L.news||[]).map(x=>'<p>'+esc(x.x||'')+'</p>').join('')||'<p>No stories recorded yet.</p>');
@@ -163,6 +164,7 @@ function c302LeagueMenu(college=false){const root=college?'c302collegeLeague|':'
  [root+'scores','Scores & schedule','Game results and upcoming games'],
  [root+'stand','Standings & rankings','League tables and playoff race'],
  [root+'stats','Statistics & awards','Leaders, honors and records'],
+ [root+'ladder',college?'Heisman ladder':'MVP ladder','Who leads the race, and who moved this week'],
  ['c270hub|directory','Player reference','Search, compare, favorites and historical rosters'],
  [root+'history','League history','Champions, news and archives']
  ])}

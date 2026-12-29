@@ -78,6 +78,16 @@
  .slk .slcat small{display:block;grid-area:2/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slk .slcat strong{display:block;grid-area:1/2/span 2;font:600 19px/1 var(--body);font-variant-numeric:tabular-nums}
 }
 @container slk (max-width:599px){.slk .slrow{grid-template-columns:26px 26px minmax(0,1fr) auto;gap:8px}.slk .slrow .slbar{display:none}.slk .slrow .slpname{display:block}.slk .slrow .slpname small{margin-top:2px}.sltop h2{font-size:29px}.slk .slcat{padding-inline:1px}.slk .slcat b{font-size:15px}}
+/* ---- the MVP ladder ---- */
+.slmv{display:block;margin:5px 0 0;font:600 var(--sls)/1 var(--body);font-style:normal;white-space:nowrap;color:var(--dim)}.slk .slpod .slmv{color:var(--ink)}
+.slmv:is(.slup,.sldn)[aria-label*=" "]:not([aria-label^=New]):before{content:"";display:inline-block;margin-right:3px;border:5px solid transparent;border-top-width:0;border-bottom:8px solid currentColor}
+.slmv.sldn:before{transform:rotate(180deg)}
+.slk.sllad .slpod{grid-template-columns:34px auto minmax(0,1fr) auto}
+.slk.sllad .slpname small.slline{display:block;margin-top:3px;white-space:normal}
+.slk.sllad .slrow{grid-template-columns:38px 26px minmax(0,1fr) minmax(0,.5fr) 60px;min-height:58px}.slk.sllad .slrow .slpname{display:grid;grid-template-columns:auto 1fr;gap:0 10px}.slk.sllad .slrow .slline{grid-column:1/-1}
+.slk.sllad .slrows+.slname{margin-top:26px}
+.slk.sllad .slrow .slpname small:not(.slline){white-space:nowrap}
+@container slk (max-width:599px){.slk.sllad .slrow{grid-template-columns:36px 26px minmax(0,1fr) auto}.slk.sllad .slpod .fc{width:52px}.slk.sllad .slpod{gap:9px;padding-inline:8px 10px}.slk.sllad li:first-child>.slpod .fc{width:64px}.slk.sllad li:first-child>.slpod strong{font-size:38px}}
 /* ---- awards pages: three names for every category ---- */
 .slcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px 32px}
 .slcard h3{margin:0 0 2px;padding:0 0 7px;font:400 21px/1 var(--head);text-transform:uppercase;color:var(--flag)!important;border-bottom:2px solid var(--line)}

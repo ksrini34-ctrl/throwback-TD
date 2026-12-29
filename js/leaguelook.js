@@ -71,3 +71,39 @@ function slLeaders() {
   const h = LEADERS.map(([k, n]) => { const a = leadersOf(k); return a.length ? `<div class="slcard"><h3>${n}</h3>${a.map((p, i) => `<div class="slmini ${slMark(p)}"><em>${i + 1}</em>${p.tid >= 0 ? helmet(T(p.tid), 24) : ''}<span class="slpname"><b>${esc(full(p))}</b><small>${slWho(p)}</small></span><strong>${v2Num(p.st[k])}</strong></div>`).join('')}</div>` : ''; }).join('');
   return h ? `<section class="slk">${slTop('Season stat leaders', '')}<div class="slcards">${h}</div></section>` : '';
 }
+
+// ---- the MVP ladder: the top ten, who moved, and where yours stands. The final vote uses the same voters. ----
+const SL_LADDER = 10, slTell = s => s.replace(/^Led the league/, 'Leads the league').replace(/^Had the best/, 'Has the best');
+function slMove(id, i, was) { // was: the order a week ago
+  if (!was.length) return ''; const j = was.indexOf(id), d = j - i;
+  return j < 0 ? i >= SL_LADDER ? '' : '<i class="slmv slup" aria-label="New on the ladder">New</i>' : d ? `<i class="slmv ${d > 0 ? 'slup' : 'sldn'}" aria-label="${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)}">${Math.abs(d)}</i>` : '<i class="slmv" aria-label="No change">–</i>';
+}
+function slCollegeMan(x) { // the same card for a Heisman candidate
+  const p = P(x.id), t = T(p.tid), led = LEADERS.filter(([k]) => leadersOf(k, 1)[0] === p).map(([, n]) => n.toLowerCase().replace(/td$/, 'touchdowns')), r = collegeRank().indexOf(t) + 1;
+  return { id: p.id, n: full(p), pos: p.pos, tid: p.tid, st: statTiles(p), pts: x.pts, why: [led.length ? `Leads the country in ${andList(led.slice(0, 2))}` : '', `${recStr(t)}${r <= 25 ? `, ranked #${r}` : ''}`].filter(Boolean) };
+}
+function slLadder() {
+  const col = !!L.college, name = col ? 'Heisman ladder' : 'MVP ladder', N = L.night, wrap = (note, h) => `<section class="slk sllad">${slTop(name, note)}${h}</section>`, say = s => `<p class="slnote">${s}</p>`;
+  let list, note, was = [], own = '';
+  const online = typeof OL !== 'undefined' && OL.open(), live = col ? L.college.stage !== 'complete' : L.phase === 'reg' && L.week > 1;
+  if (col ? !Object.values(L.pl).some(p => p.st?.gp > 0) : !live && !N?.v) { const w = col && L.college.history[0]?.awards?.[0]; return wrap('', say(`The race opens after the first week.${w ? ` Last winner: ${esc(w.player)}, ${esc(T(w.team).city)}.` : ''}`)); }
+  if (!live && !col) { // the vote is in, or a new season has not started yet
+    if (N.y === L.year && (L.phase === 'post' || nightOn() && v2Franchise() && !online) && !N.done && N.i < N.list.length) return wrap('', say('The votes are in, and the envelope is sealed until awards night.') + (nightOn() && !online ? `<div class="v2row">${polBtn('night', 'Go to awards night', 'v2primary')}</div>` : ''));
+    list = [...(N.list.find(a => awardOf(a.k).k === 'MVP')?.nom || [])].sort((a, b) => b.pts - a.pts); note = `The final vote, ${N.y}`;
+  } else {
+    const { a, R } = ladderOrder(); if (L.lad?.y === L.year && live) was = L.lad.b;
+    const card = x => col ? slCollegeMan(x) : { ...nominee('MVP', x, R), pts: x.pts }; list = a.slice(0, SL_LADDER).filter(x => x.pts > 0).map(card);
+    note = live ? `${L.year} · ${esc(weekLabel())} · ${col ? 'Winning teams and big schools count too' : `If the ${VOTERS} voters had to choose today`}` : `The final order, ${L.year}`;
+    const me1 = L.mode === 'player' || L.collegeCareer ? ciMe() : null, at = me1 ? a.findIndex(x => x.id === me1.id) : a.findIndex(x => P(x.id).tid === me());
+    if (at >= list.length) { const x = card(a[at]); own = `<h3 class="slname">${me1 ? 'You' : 'Your best'}</h3><ol class="slrows">${slRung(x, at, 0, was)}</ol>`; }
+  }
+  if (!list.length) return wrap(note, say('Nobody has a strong case yet.'));
+  const top = list[0].pts || 1; return wrap(note, `<ol class="slpods">${list.slice(0, 3).map((x, i) => slRung(x, i, top, was, live ? slTell : s => s)).join('')}</ol>${list.length > 3 ? `<ol class="slrows" start="4">${list.slice(3).map((x, i) => slRung(x, i + 3, top, was)).join('')}</ol>` : ''}${own}`);
+}
+function slRung(x, i, top, was, tell = slTell) { // top 0: a single row outside the ladder, without a bar
+  const p = P(x.id), t = T(x.tid), pod = i < 3, stats = x.st.map(([v, n]) => `${v} ${n.toLowerCase().replace(/td$/, 'TD')}`).join(', '), mark = p && slMine(p) ? 'slme slyou' : x.tid === me() ? 'slme' : '';
+  const who = `<span class="slpname"><b>${esc(x.n)}</b><small>${pod ? helmet(t, 22) : ''}${x.pos} · ${esc(t.ab)}</small><small class="slline">${stats}</small>${pod ? `<small class="slline slwhy">${x.why.map(s => esc(tell(s))).join('. ')}</small>` : ''}</span>`;
+  const no = `<em>${i + 1}${slMove(x.id, i, was)}</em>`, pts = `<strong>${top || x.pts ? v2Num(x.pts) : ''}${pod ? `<small>${x.fv ? `${x.fv} first` : i ? '' : 'points'}</small>` : ''}</strong>`;
+  const body = pod ? no + (p ? face(p) : helmet(t, 50)) + who + pts : no + helmet(t, 26) + who + `<i class="slbar">${top ? `<i style="width:${Math.max(2, x.pts / top * 100).toFixed(1)}%"></i>` : ''}</i>` + pts, cl = `${pod ? 'slpod' : 'slrow'} ${mark}`;
+  return `<li${pod ? ` style="--tc:${t.c1}"` : ''}>${p ? slBtn(p, cl, body) : `<div class="${cl}">${body}</div>`}</li>`;
+}
