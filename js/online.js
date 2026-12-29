@@ -37,7 +37,9 @@ function olTidy() {
   for (const p of Object.values(L.pl)) if (p.nt || p.sg) p.nt = p.sg = 0;
 }
 const olPack = () => { const was = L.me; L.me = L.nobody; try { return JSON.stringify({ L, NEXT_ID }, trim); } finally { L.me = was; } };
-const olMeta = () => ({ at: Date.now(), build: R23.version, names: L.names || TEAM_SET, real: L.realRoster ? 1 : 0, year: L.year, ph: L.phase, wk: L.week, round: L.round || 0, stage: L.stage || '', rec: L.teams.map(recStr), champ: L.phase === 'off' ? L.champ : -1 });
+const olMeta = () => ({ at: Date.now(), build: R23.version, names: L.names || TEAM_SET, real: L.realRoster ? 1 : 0, year: L.year, ph: L.phase, wk: L.week, round: L.round || 0, stage: L.stage || '', rec: L.teams.map(recStr), champ: L.phase === 'off' ? L.champ : -1, vs: olVs(), hand: L.phase === 'off' ? Object.keys(L.olhand || {}).filter(t => L.olhand[t] === L.year).map(Number) : [] });
+// Who plays whom next, by team, for the note on the home screen. -1: no game.
+function olVs() { const a = Array(32).fill(-1), w = L.phase === 'pre' ? L.sched?.[1] : L.phase === 'reg' ? L.sched?.[L.week] : L.phase === 'post' ? L.bracket : null; for (const g of w || []) if (g.hs === undefined && g.h !== g.a) { a[g.h] = g.a; a[g.a] = g.h; } return a; }
 
 // ---- trades ----
 const olHas = (id, tid) => { const x = asset(id); return !!x && !x.nflExtra && (isPick(x) ? x.own : x.tid) === tid && !(isPick(x) && usedPick(x)); };

@@ -2,6 +2,13 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next update — Online league chat
+
+- Every online league has a message board that only its members can read. New messages show as a number in the menu. You can delete your own messages, the commissioner can delete any. The last 300 stay.
+- The home screen says what waits for you in your online leagues: a game to play, a trade offer, the draft, free agency, new messages.
+- The pages of an online league have the same menu beside them as a franchise.
+- Code: `js/olchat.js`, `css/olchat.css` and the chat part of `supabase/schema.sql` (it only adds, the version before keeps working with it). Test: `tests/olchat-browser.cjs`, run like `tests/online-browser.cjs`.
+
 ## Move a franchise
 Franchises are saved in the browser, separately for each address and device. In the old copy: Settings, Backup, then copy it or save it as a file. In the new one: Load backup on the title screen.
 

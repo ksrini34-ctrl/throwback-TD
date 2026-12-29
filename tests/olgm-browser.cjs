@@ -13,7 +13,7 @@ await sim('playoffs');await sim('title');assert.equal(await stage(),'review');fo
 // 1. taking over and a new contract
 await ev(A,()=>ACT.oltab('home'));await tap(A,'oghand|1');await ev(A,()=>ACT.oltab('gm'));await check(B);await ev(B,()=>ACT.oltab('gm'));await tap(B,'oghand|1');await check(A);assert.equal(await ev(A,()=>olHands().join()),'5,9');
 const k=await ev(B,()=>{const p=olExpiring(9).filter(p=>!olCan.keep(p,9,2)).at(-1);return p&&{id:p.id,sal:olPrice(p,9,2)}});assert.ok(k,'somebody to re-sign');await shot(B,'gm-resign');await fits(B);await B.click(`[data-a="ogkeep|${k.id}"]`);await shot(B,'gm-keep');await tap(B,`ogkeepgo|${k.id}|2`);
-const cut=await ev(B,()=>roster(9).filter(p=>p.con.yrs>0&&p.res).sort((a,b)=>raw(a)-raw(b))[0]?.id??roster(9).filter(p=>p.con.yrs>0).sort((a,b)=>raw(a)-raw(b))[0].id);await B.click(`[data-a="ogcut|${cut}"]`);await tap(B,'ogcutgo|'+cut);
+const cut=await ev(B,k=>roster(9).filter(p=>p.con.yrs>0&&p.id!==k).sort((a,b)=>b.res-a.res||raw(a)-raw(b))[0].id,k.id);await B.click(`[data-a="ogcut|${cut}"]`);await tap(B,'ogcutgo|'+cut);
 assert.deepEqual(await ev(B,k=>[P(k.id).tid,P(k.id).con.sal,P(k.id).con.yrs],k),[9,k.sal,2]);assert.equal(await ev(B,c=>P(c).tid,cut),-1);
 const loose=await ev(A,k=>[5,9].flatMap(t=>olExpiring(t)).filter(p=>p.id!==k).map(p=>p.id),k.id);await check(A);await same(A,B);await sim('stage');assert.equal(await stage(),'fa1');assert.equal(await ev(A,a=>a.filter(id=>P(id)&&[5,9].includes(P(id).tid)).length,loose),0);assert.equal(await ev(A,k=>P(k).tid,k.id),9);ok('take over, re-sign, release; the computer re-signs nobody for them');
 // 2. offers: secret, the better one wins, an offer sent during the sim is not lost

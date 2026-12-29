@@ -412,6 +412,71 @@ begin perform public.lg_boss(p_id); update public.leagues set commish = m.user_i
 create or replace function public.league_delete(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin perform public.lg_boss(p_id); delete from public.leagues where id = p_id; end $$;
 
+-- ==== League chat ====
+-- One message board for each league. Only its members read it or write in it, and it keeps the last 300 messages.
+create table if not exists public.league_chat (
+  id bigint generated always as identity primary key,
+  league_id uuid not null references public.leagues (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  tid integer not null, name text not null,            -- as they were when it was written
+  body text not null check (length(body) between 1 and 300),
+  at timestamptz not null default now()
+);
+create index if not exists league_chat_league on public.league_chat (league_id, id);
+create index if not exists league_chat_user on public.league_chat (user_id);
+alter table public.league_chat enable row level security;
+revoke all on public.league_chat from anon, authenticated;
+alter table public.league_members add column if not exists chat_seen bigint not null default 0; -- the last message they have read
+create or replace function public.lg_in(p_id uuid) returns public.league_members language plpgsql stable security definer set search_path = '' as $$
+declare m public.league_members;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select * into m from public.league_members where league_id = p_id and user_id = auth.uid();
+  if m.user_id is null then raise exception 'league_gone' using errcode = 'P0001'; end if;
+  return m;
+end $$;
+-- The messages after p_after, and which ones still exist. p_read: the board is on their screen.
+create or replace function public.league_chat_get(p_id uuid, p_after bigint default 0, p_read boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_in(p_id); n bigint;
+begin
+  if p_read then
+    select max(id) into n from public.league_chat where league_id = p_id;
+    if n > m.chat_seen then update public.league_members set chat_seen = n where league_id = p_id and user_id = m.user_id; m.chat_seen := n; end if;
+  end if;
+  return jsonb_build_object('seen', m.chat_seen,
+    'ids', (select coalesce(jsonb_agg(id order by id), '[]') from (select id from public.league_chat where league_id = p_id order by id desc limit 100) x),
+    'msgs', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'tid', tid, 'name', name, 'you', user_id = m.user_id, 'body', body, 'at', at, 'old', at < m.joined_at) order by id), '[]')
+      from (select * from public.league_chat where league_id = p_id and id > coalesce(p_after, 0) order by id desc limit 100) x));
+end $$;
+create or replace function public.league_chat_say(p_id uuid, p_body text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_in(p_id); t text := left(btrim(regexp_replace(coalesce(p_body, ''), '[[:cntrl:]]+', ' ', 'g')), 300); n bigint;
+begin
+  if t = '' then raise exception 'chat_empty' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtext('chat' || m.user_id::text));
+  if (select count(*) from public.league_chat where user_id = m.user_id and at > now() - interval '1 minute') >= 12 then raise exception 'chat_fast' using errcode = 'P0001'; end if;
+  insert into public.league_chat (league_id, user_id, tid, name, body) values (p_id, m.user_id, m.tid, m.name, t) returning id into n;
+  delete from public.league_chat where league_id = p_id and id <= (select id from public.league_chat where league_id = p_id order by id desc offset 300 limit 1);
+  return jsonb_build_object('ok', true, 'id', n);
+end $$;
+-- Your own message, or anybody's when you are the commissioner.
+create or replace function public.league_chat_drop(p_id uuid, p_msg bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_in(p_id);
+begin
+  delete from public.league_chat where league_id = p_id and id = p_msg and (user_id = m.user_id or exists (select 1 from public.leagues where id = p_id and commish = m.user_id));
+  return jsonb_build_object('ok', true);
+end $$;
+-- What waits for you in each of your leagues, for the note on the home screen.
+create or replace function public.league_news() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'tid', m.tid, 'boss', l.commish = m.user_id, 'meta', l.meta - 'rec',
+    'people', (select jsonb_agg(jsonb_build_object('tid', x.tid, 'name', x.name)) from public.league_members x where x.league_id = l.id),
+    'offers', (select count(*) from public.league_trades t where t.league_id = l.id and t.to_user = m.user_id and t.status = 'open'),
+    'chat', (select count(*) from public.league_chat c where c.league_id = l.id and c.id > m.chat_seen and c.user_id <> m.user_id and c.at >= m.joined_at),
+    'played', (select coalesce(jsonb_agg(jsonb_build_array(v.a, v.b)), '[]') from public.league_moves v where v.league_id = l.id and v.kind = 'result'),
+    'draft', public.lg_clock(l.id) is not null and l.meta ->> 'stage' = 'draft',
+    'game', (select jsonb_build_object('status', g.status, 'live', g.live, 'there', case m.user_id when g.home then public.lv_here(g.away, g.away_seen) else public.lv_here(g.home, g.home_seen) end)
+      from public.live_games g where g.league_id = l.id and m.user_id in (g.home, g.away) and g.status <> 'done' limit 1)) order by l.updated_at desc), '[]')
+  from public.league_members m join public.leagues l on l.id = m.league_id where m.user_id = auth.uid() $$;
+
 -- ==== Live games ====
 -- Locks the game and answers with the caller's side.
 create or replace function public.lv_seat(p_id uuid) returns smallint language plpgsql security definer set search_path = '' as $$

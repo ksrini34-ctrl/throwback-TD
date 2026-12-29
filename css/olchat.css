@@ -1,0 +1,14 @@
+/* Online leagues beside the menu, the message board, the note on the home screen */
+#mc.olrail .ocmore{display:none}
+.occhat{display:flex;flex-direction:column;gap:12px;height:100%;min-height:300px;max-width:900px}
+#oclist{flex:1 1 0;min-height:0;overflow-y:auto;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
+.ocmsg{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0 2px;margin-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 62%,transparent)}.ocmsg:first-child{border:0;margin:0}.ocmsg.more{padding-top:0;margin-top:0;border:0}
+.ocmsg small{display:block;font:500 16px/1.2 var(--body);color:var(--dim)}.ocmsg small b{font-weight:600;font-size:18px;color:var(--title);margin-right:4px}.ocmsg.me small b{color:var(--flag)}
+.ocmsg p{margin:4px 0 0;font:500 19px/1.35 var(--body);color:var(--ink);overflow-wrap:anywhere}
+#mc .v2btn.ocx{min-height:32px;min-width:32px;margin:0;padding:0;font-size:16px;color:var(--dim);background:none;border-color:transparent}#mc .v2btn.ocx:hover{color:var(--bad)}
+.ocsay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.ocsay .v2btn{margin:0;min-height:50px;min-width:96px}
+#mc .ocsay input{font:500 19px/1.2 var(--body);min-height:50px;width:100%;margin:0;padding:10px 14px;color:var(--ink);background:var(--deeper);border:1px solid var(--line);border-radius:4px}#mc .ocsay input:focus{border-color:var(--flag)}
+#hs .octurns{display:grid;gap:10px}
+#hs .octurn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 16px;width:100%;min-height:64px;padding:8px 18px;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--flag) 14%,var(--deep));border:0;border-left:10px solid var(--flag)}#hs .octurn:hover{background:color-mix(in srgb,var(--flag) 24%,var(--deep))}
+#hs .octurn .hm{width:44px;height:auto;image-rendering:pixelated}#hs .octurn small{display:block;font:500 17px/1.15 var(--body);color:var(--dim)!important}#hs .octurn b{display:block;margin-top:3px;font:600 20px/1.2 var(--body);color:var(--ink)}#hs .octurn em{font-weight:500;color:var(--dim)}#hs .octurn .mcicon{color:var(--flag)}
+@media(max-width:700px){#mc.olrail .ocmore{display:grid;grid-template-columns:minmax(0,1fr);margin-top:14px}}
