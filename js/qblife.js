@@ -94,6 +94,12 @@ function gradeGame(g, G) {
 }
 
 let careerKick;
+// From 38 on the club brings in competition every summer. If he is clearly better, you start the season behind him.
+function oldCamp() {
+  const c = qc(), p = v2QB(); if (p.age < OLD_QB || isTest(p) || !opt('car')) return; let b = rivalQB(); const f = faPool().filter(q => q.pos === 'QB' && healthy(q)).sort((x, y) => raw(y) - raw(x))[0];
+  if (f && raw(p) < 3.4 && raw(f) > (b ? raw(b) : 1) + .15) { signTo(f, me(), 1, 1); b = f; v2ProtectQB(); }
+  if (b && raw(b) > raw(p) + .25) { c.bench = [0, 4, 6][opt('car')]; v2Note(`${full(b)} won the job in camp. You start the season on the bench.`); news(`${full(b)} beats out ${p.age}-year-old ${full(p)} in ${T(me()).city}.`, { p: p.id, big: 1 }); v2ProtectQB(); }
+}
 // ---- winning the job ----
 // A first-round pick starts at once. A second-round pick competes in camp when storylines are on. A third-round pick always has to win the job.
 const campNeeded = () => { const c = qc(); return c.undrafted || (c.collegeOrigin && c.round >= 3) || c.round === 3 || c.round === 2 && !!opt('stories'); };
@@ -145,7 +151,7 @@ function benchWatch(quiet) {
   const week = v2AfterWeek; v2AfterWeek = function (phase, w) {
     const c = qbReady(); if (c && !c.done && (phase === 'reg' || phase === 'post')) { if (opt('rel')) relWeek(); c.lastWk = v2Clock(); if (c.edge && --c.edge.w < 0) delete c.edge; if (phase === 'reg') { benchWatch(); const p = v2QB(); p.morale = clamp(p.morale + (c.happiness - 62) * .03, 0, 100); if (opt('life')) c.happiness = r2(c.happiness - (c.happiness - 60) * .05); c.brand = r2(c.brand - (c.brand - 42) * .03); if (opt('rel')) meetStaff(); } } week(phase, w); const x = v2Career(); if (x?.done) x.event = null;
   };
-  const kickCareer = () => { if (qbReady() && !qc().done) { meetStaff(); qc().warned = 0; qc().bench = qc().campB ? campWait() : 0; if (opt('dev') && qc().xp > XP_KEEP) qc().xp = XP_KEEP; } const c = v2Career(); if (c && !c.done) { dealYear(); if (cc() && opt('rel') && cc().role === 'hc') { const t = T(me()), w = Math.round(wantPct() * 17), o = teamOwner(me()); cc().event = { t: 'The owner sets a target', b: `${o.n} (${o.t[0].toLowerCase()}) has looked at the roster and expects about ${w} wins.`, tag: 'OWNER', o: [['Ask for patience', `Target ${clamp(w - 1, 2, 14)}. He is less happy about it`, 'do', ['goal', 0]], ['Accept it', `Target ${clamp(w + 1, 2, 14)}`, 'do', ['goal', 1]], ['Promise more', `Target ${clamp(w + 3, 2, 14)}. He loves it, and he will remember`, 'do', ['goal', 2]]] }; } } };
+  const kickCareer = () => { if (qbReady() && !qc().done) { meetStaff(); qc().warned = 0; qc().bench = qc().campB ? campWait() : 0; oldCamp(); if (opt('dev') && qc().xp > XP_KEEP) qc().xp = XP_KEEP; } const c = v2Career(); if (c && !c.done) { dealYear(); if (cc() && opt('rel') && cc().role === 'hc') { const t = T(me()), w = Math.round(wantPct() * 17), o = teamOwner(me()); cc().event = { t: 'The owner sets a target', b: `${o.n} (${o.t[0].toLowerCase()}) has looked at the roster and expects about ${w} wins.`, tag: 'OWNER', o: [['Ask for patience', `Target ${clamp(w - 1, 2, 14)}. He is less happy about it`, 'do', ['goal', 0]], ['Accept it', `Target ${clamp(w + 1, 2, 14)}`, 'do', ['goal', 1]], ['Promise more', `Target ${clamp(w + 3, 2, 14)}. He loves it, and he will remember`, 'do', ['goal', 2]]] }; } } };
   careerKick = kickCareer;
 }
 
@@ -155,6 +161,9 @@ function benchWatch(quiet) {
   const plain = v2ContractOffers; v2ContractOffers = function () {
     const c = qbReady(), had = c?.contractNeeded; plain(); if (!c || !c.contractNeeded || had || !opt('rel')) return; const k = .93 + c.rl.ag / 100 * .11 + (c.brand - 40) * .0007 - (c.benched && c.sg && c.sg.s / c.sg.n < 66 ? .08 : 0);
     c.offers.forEach((o, i) => { const room = Math.max(1.5, capRoom(o.t) + (o.t === me() ? v2QB().con?.sal || 0 : 0) - 1); o.sal = Math.round(clamp(Math.min(o.sal * (i ? k : k + (c.tr - 55) * .0015), room), 1.5, MAX_SAL.QB) * 10) / 10; }); if (c.rl.ag < 35 && c.offers.length > 3) c.offers.length = 3;
+    const p = v2QB(); if (p.age >= OLD_QB && !isTest(p)) { // clubs go year by year with a man this old, and most of them do not call
+      c.offers = c.offers.filter((o, i) => { const q = qtBest(o.t); return !i || !q || raw(p) > raw(q) + .1; }); for (const o of c.offers) { o.yrs = 1; o.sal = Math.max(1.5, Math.round(o.sal * clamp(1.1 - (p.age - OLD_QB + 1) * .12, .3, 1) * 10) / 10); }
+    }
   };
   const sign = v2AcceptContract; v2AcceptContract = function (i) { const c = qbReady(), was = me(), ok = c.contractNeeded && c.offers?.[i]; sign(i); if (ok) { if (me() !== was) { c.since = L.year + 1; c.tr = 54; c.rl.oc = 50; c.rl.ld = 48; c.rc = {}; c.who = null; c.left = { t: was, y: L.year + 1 }; } meetStaff(); } };
 }
@@ -200,14 +209,17 @@ const qbRank = () => { const a = allQBs(), i = a.findIndex(x => x.you); return {
 function qbYear() { // once, right after the season
   const c = qbReady(), p = v2QB(); if (!c || c.yr === L.year) return; c.yr = L.year; const n = c.sg?.y === L.year && c.sg.n ? c.sg.s / c.sg.n : 0; if (opt('dev') && !isTest(p) && c.sg?.n >= 8) { if (n >= 77 && p.age <= craftPeak(p) - 3) { const k = V2ATTR.filter(isTech).sort((a, b) => p.tcap[a] - p.att[a] - p.tcap[b] + p.att[b])[0]; p.tcap[k] = r2(clamp(p.tcap[k] + .3, 0, 10)); v2Note(`A fine season raised your ceiling in ${ATTR[k].toLowerCase()}.`); } }
   if (c.history[0]?.y === L.year) { c.history[0].gr = Math.round(n); c.history[0].rank = opt('legacy') ? qbRank().i : 0; } for (const a of (p.aw || []).filter(a => a.startsWith(L.year + ' '))) if (opt('legacy') && !c.hl.some(h => h.x === a.slice(5) && h.y === L.year)) c.hl.unshift({ y: L.year, w: 'Awards', x: a.slice(5) });
-  const old = p.age >= 34, worn = raw(p) < 2.2 && p.age >= 30; if ((old || worn) && !isTest(p) && c.asked !== L.year && !c.event) { const nx = nextMark(p); c.event = { t: `You are ${p.age}`, b: `${phaseOf(p)}. ${nx || 'You have to decide whether you want another season.'} ${raw(p) < 2.6 ? 'The offers are getting smaller.' : 'There is still a job for you.'}`, tag: 'YOUR FUTURE', o: [['Play another year', 'Aging continues', 'do', ['end', 0]], ['Retire', 'Your career ends here, with a look back', 'do', ['end', 1]]] }; }
+  const old = p.age >= 34, worn = raw(p) < 2.2 && p.age >= 30, retire = ['Retire', 'You stop playing, look back, and can become a coach', 'do', ['end', 1]];
+  if (p.age >= LAST_QB && !isTest(p)) c.event = { t: `You are ${p.age}`, b: 'Nobody plays quarterback in this league at 46. This was your last season.', tag: 'YOUR FUTURE', o: [retire] };
+  else if ((old || worn) && !isTest(p) && c.asked !== L.year && !c.event) { const nx = nextMark(p); c.event = { t: `You are ${p.age}`, b: `${phaseOf(p)}. ${nx || 'You have to decide whether you want another season.'} ${p.age >= OLD_QB - 1 ? 'From here you lose more every year, and no training stops it.' : raw(p) < 2.6 ? 'The offers are getting smaller.' : 'There is still a job for you.'}`, tag: 'YOUR FUTURE', o: [['Play another year', p.age >= OLD_QB - 1 ? `A steep decline. You can play through the season you turn ${LAST_QB}` : 'Aging continues', 'do', ['end', 0]], retire] }; }
 }
 function nextMark(p) { const s = careerOf(p); for (const k of ['ptd', 'py']) { const m = L.mark?.[k]; if (m && m.id !== p.id && s[k] / m.v > .8) return `You are ${(m.v - s[k]).toLocaleString('en-US')} short of the all-time mark for ${CREC.find(x => x[0] === k)[1]}.`; } return ''; }
 function retireQB() {
-  const c = qbReady(), p = v2QB(); if (!c || c.done) return; const s = careerOf(p), sc = Math.round(hofScore(p) * 10) / 10, yrs = {}; for (const h of c.history) yrs[h.team] = (yrs[h.team] || 0) + 1; const home = +(Object.entries(yrs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? me()), long = yrs[home] || 0, rings = c.history.filter(h => h.team === home && h.rings).length, votes = Math.round(clamp(50 + (sc - HALL_BAR) * 4.5 + (c.brand - 50) * .06, 2, 100)), hall = votes >= 50 ? 1 : 0, jersey = long >= 5 && (sc >= 13 || rings >= 2) || rings >= 3 ? 1 : 0, r = qbRank();
+  if (qc() && !qc().done && L.phase === 'off' && !qc().history.some(h => h.y === L.year)) v2CareerYear(); // the last season counts too
+  const c = qbReady(), p = v2QB(); if (!c || c.done) return; const age = c.history[0]?.y === L.year ? c.history[0].age : p.age; const s = careerOf(p), sc = Math.round(hofScore(p) * 10) / 10, yrs = {}; for (const h of c.history) yrs[h.team] = (yrs[h.team] || 0) + 1; const home = +(Object.entries(yrs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? me()), long = yrs[home] || 0, rings = c.history.filter(h => h.team === home && h.rings).length, votes = Math.round(clamp(50 + (sc - HALL_BAR) * 4.5 + (c.brand - 50) * .06, 2, 100)), hall = votes >= 50 ? 1 : 0, jersey = long >= 5 && (sc >= 13 || rings >= 2) || rings >= 3 ? 1 : 0, r = qbRank();
   retireTo(p); const x = (L.hof || []).find(h => h.id === p.id); if (x) { x.tid = home; x.my = long; if (hall) Object.assign(x, { hall: 1, hy: L.year, bl: null }); if (jersey) x.rn = 1; }
-  c.fin = { ...structuredClone(p), tid: home, gone: 1 }; c.done = { y: L.year, age: p.age, home, long, rings, sc, votes, hall, jersey, rank: r.i, of: r.a.length, s, earned: r2(c.cash), side: c.side || 0 }; c.event = null; c.contractNeeded = false; c.offers = []; delete L.pl[p.id]; tidyTeam(me()); fillHoles(me(), 3); if (hall) c.hl.unshift({ y: L.year, w: 'Honors', x: `Elected to the Hall of Fame with ${votes}% of the vote` }); if (jersey) c.hl.unshift({ y: L.year, w: 'Honors', x: `${tname(home)} retire number ${p.num}` });
-  v2Note(`Retired at ${p.age}.`); news(`${c.name} retires after ${plural(c.history.length, 'season')}.`, { big: 1 });
+  c.fin = { ...structuredClone(p), tid: home, gone: 1 }; c.done = { y: L.year, age, home, long, rings, sc, votes, hall, jersey, rank: r.i, of: r.a.length, s, earned: r2(c.cash), side: c.side || 0 }; c.event = null; c.contractNeeded = false; c.offers = []; delete L.pl[p.id]; tidyTeam(me()); fillHoles(me(), 3); if (hall) c.hl.unshift({ y: L.year, w: 'Honors', x: `Elected to the Hall of Fame with ${votes}% of the vote` }); if (jersey) c.hl.unshift({ y: L.year, w: 'Honors', x: `${tname(home)} retire number ${p.num}` });
+  v2Note(`Retired at ${age}.`); news(`${c.name} retires after ${plural(c.history.length, 'season')}.`, { big: 1 });
 }
 {
   const year = v2CareerYear; v2CareerYear = function () { year(); if (qc()) qbYear(); };

@@ -2,7 +2,7 @@
 // One set of talks looks like { t, sal, yrs, pat, msg, st }: what the club offers now, how much patience is left, and 'agreed' or 'final' once it is over.
 // c.offers holds one for each club in free agency, c.ext the one with your own club (a season at a time).
 const QN_PAT = 3, QN_YRS = [1, 2, 3, 4, 5];
-const qnOn = () => { const c = qc(); return !!c && !c.done && !!v2QB(); }, qnR = v => Math.round(v * 10) / 10, qnYrs = () => { const a = v2QB().age; return a <= 29 ? 4 : a <= 33 ? 3 : 2; };
+const qnOn = () => { const c = qc(); return !!c && !c.done && !!v2QB(); }, qnR = v => Math.round(v * 10) / 10, qnYrs = () => { const a = v2QB().age; return a <= 29 ? 4 : a <= 33 ? 3 : a < OLD_QB ? 2 : 1; };
 const qnDeal = k => { const c = qc(); return k === 'ext' ? c?.ext?.y === qtYear() && c.ext.t === me() ? c.ext : null : c?.contractNeeded ? c.offers?.[+k] : null; };
 const qnRoom = t => capRoom(t) + (t === me() ? v2QB().con?.sal || 0 : 0) - (qc().contractNeeded ? 1 : 0), qnPart = (o, x) => compHash(['qn', x, L.seed0, o.t, qtYear(), v2QB().id].join(':'));
 const qnWorth = () => clamp(market(v2QB()), 1.5, MAX_SAL.QB);
@@ -15,7 +15,7 @@ function qnLimit(k, o, yrs) {
 }
 function qnExtWhy() { // why there are no extension talks right now
   const c = qbReady(), p = v2QB(), gm = gmOf(me()).n; if (c.rookieSigned === false) return 'Sign your rookie deal first.'; if (qtReq()?.st === 'open') return `You asked for a trade. ${gm} only talks about a new deal if you take that back.`; if (c.ext?.y === qtYear() && c.ext.st === 'signed') return 'You signed a new deal this year. You can talk again next season.';
-  if (justSigned(p)) return `You just signed. You can talk again ${p.nt % 20 ? 'from Week ' + p.nt % 20 : 'after the season'}.`; if (c.bench) return `${gm} does not talk about a new deal while you are on the bench.`; if (c.tr < 40) return `The coach does not trust you enough. ${gm} wants to see better games first (${Math.round(c.tr)} trust, you need 40).`;
+  if (justSigned(p)) return `You just signed. You can talk again ${p.nt % 20 ? 'from Week ' + p.nt % 20 : 'after the season'}.`; if (p.age >= OLD_QB) return `${gm} goes year by year with a ${p.age}-year-old. You can talk again when your deal is up.`; if (c.bench) return `${gm} does not talk about a new deal while you are on the bench.`; if (c.tr < 40) return `The coach does not trust you enough. ${gm} wants to see better games first (${Math.round(c.tr)} trust, you need 40).`;
   if (p.con.yrs > 2 && c.tr < 70) return `You have ${p.con.yrs} years left. ${gm} starts talking when two are left, or earlier if the coach's trust reaches 70. It is ${Math.round(c.tr)} now.`; if (p.con.yrs >= 5) return 'You are signed for five years already.'; return '';
 }
 function qnExtStart() {

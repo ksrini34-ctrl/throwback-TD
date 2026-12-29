@@ -52,10 +52,12 @@ function levelLeague() {
   const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - LEVEL; if (up <= 0) return;
   for (const p of a) if (p.exp > 0) { const cut = Math.min(.12, up * .6); setSkill(p, raw(p) - cut); p.pot = clamp(p.pot - cut, raw(p), 5); }
 }
-{ const plain = makeClass; makeClass = function () { plain(); if (L.mode === 'player') { if (L.phase === 'pre' && L.hist.length) levelLeague(); setRookies(prospects()); } }; }
+{ const plain = makeClass; makeClass = function () { plain(); if (L.mode === 'player' || L.qbPast) { if (L.phase === 'pre' && L.hist.length) levelLeague(); setRookies(prospects()); } }; }
 
 // ---- development: body, technique and football IQ ----
 const DEV_RATE = [{ up: 1.2, down: .7, iq: 1.2 }, { up: 1, down: 1, iq: 1 }, { up: .86, down: 1.2, iq: .9 }], devRate = () => DEV_RATE[opt('real')];
+// The quarterback you play can go on until 45. From 38 on he falls off faster every year. Computer players are not touched by this.
+const OLD_QB = 38, LAST_QB = 45;
 const IQ_MID = 6.2, isTech = k => !ABS_ATTR[k];
 // Where he starts out: some men see the game early, and everyone learns it by playing.
 const iqStart = p => r2(clamp(2.9 + compHash('iq' + p.id) * 3 + 3.6 * (1 - Math.exp(-(p.exp || 0) / 4)), 1, 9.6));
@@ -100,6 +102,7 @@ const lessAndLess = v => clamp(1.3 - Math.max(0, v - 4) * .115, .42, 1.3);
       if (ABS_ATTR[k] || k === 'sta') { if (body <= 0) continue; const v = (.1 + Math.min(body, 9) * .062) * rnd(.4, 1.6) * worn * R.down * (k === 'str' ? .6 : 1) * (p.pos === 'QB' || p.pos === 'K' ? .8 : 1.15) * (p.keep === L.year ? .65 : 1); p.att[k] = clamp(p.att[k] - v, 1, 10); if (p.athCap?.[k]) p.athCap[k] = Math.max(p.att[k], p.athCap[k] - v * .8); }
       else { const late = k === 'poi' ? craft - 2 : craft; if (late > 0) { const v = (.16 + Math.min(late, 7) * .13) * rnd(.4, 1.6) * R.down; p.att[k] = clamp(p.att[k] - v, 1, 10); if (p.tcap?.[k]) p.tcap[k] = r2(Math.max(p.att[k], p.tcap[k] - v)); } }
     }
+    const cliff = p.career && p.age >= OLD_QB ? (.15 + (p.age - OLD_QB) * .15) * R.down : 0; if (cliff) for (const k in WEIGHT[p.pos]) { const v = cliff * rnd(.7, 1.3); p.att[k] = clamp(p.att[k] - v, 1, 10); for (const c of [p.tcap, p.athCap]) if (c?.[k]) c[k] = r2(Math.max(p.att[k], c[k] - v)); }
     p.iq = r2(clamp(iqOf(p) + (p.age > 37 ? 0 : rnd(0, .3) * R.iq * clamp((9.7 - iqOf(p)) / 3, .03, 1)), 1, 10));
   };
   // Playing well or badly moves what he can become, on top of what growth.js already counts.

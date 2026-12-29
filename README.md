@@ -20,6 +20,14 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - Fourth down kicks that win or tie the game in the last minute are yours to aim too; others stay automatic.
 - Code: `js/v2.js` (kickOk, clutch, lastKick). Test: `tests/lastkick-browser.cjs`.
 
+## Next update — From quarterback to coach, and playing until 45
+
+- When an NFL My Career ends, the farewell page has a Become a coach button. You go through a hiring cycle (offers, open jobs, interviews) and carry on in the same league as Coach Career. Careers that already ended in an older save get the button too.
+- Your playing career counts: seasons and honors set your teaching, football IQ sets your scheme, rings, honors and your coaches' trust set your leadership. Quarterbacks learn 15% faster with you, your name helps with promotions (most in the first years), and your old team thinks more of you.
+- Career > Legacy shows both careers together. Career > Playing career keeps the farewell page, history and all stats of the quarterback. In the save, the playing career moves from `L.career` to `L.qbPast` and `L.mode` becomes `coach`.
+- The quarterback you play can go on through the season he turns 45. From 38 on he loses more every year and training cannot stop it (`OLD_QB`, `LAST_QB` in `js/universe.js`). Clubs then offer one year at a time, bring in competition every summer and can start the season with him on the bench. Computer players age as before.
+- Code: `js/secondact.js`, plus `js/qblife.js` for the end of a career. Test: `tests/secondact-browser.cjs` (about a minute).
+
 ## Next update — Your contract in My Career
 
 - NFL My Career has two contract buttons on the home page (Your contract) and on Career > Contract: Request a trade, and Talk about an extension. Each says where things stand and opens right under the buttons.
