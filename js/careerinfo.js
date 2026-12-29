@@ -132,21 +132,16 @@ let ciGrpMemo = {};
 function ciStrength() { // every team's starters, unit by unit
   const id = [L.year, L.phase, L.week, L.round, L.college?.stage, NEXT_ID].join(); if (ciGrpMemo.id !== id || ciGrpMemo.L !== L) ciGrpMemo = { id, L, a: L.teams.map(x => { const lu = lineup(x.id); return CI_GROUPS.map(([, ps]) => avg(ps.flatMap(k => lu[k] || []), p => 35 + raw(p) * 13)); }) }; return ciGrpMemo.a;
 }
-function ciGroups(t) {
-  const a = ciStrength(), mine = a[L.teams.indexOf(t)]; return v2Panel('Position strength', `<div class="cifull">${CI_GROUPS.map(([n], i) => { const r = 1 + a.filter(x => x[i] > mine[i] + 1e-9).length; return `<div class="cxres"><span>${n}</span><b>${Math.round(mine[i])}</b><i class="cirk ${ciHeat(r, a.length)}">${ciOrd(r)}</i></div>`; }).join('')}</div>`);
-}
 function ciInjured() { const a = roster(me()).filter(p => p.inj).sort((x, y) => raw(y) - raw(x)); return v2Panel('Injuries', a.length ? `<div class="v2rows">${a.map(p => `<button class="v2playerrow" ${ciBtn(p)}><b>${spotOf(p)}</b><span>${esc(full(p))}<small>${esc((p.inj.n || 'injured').replace(/^./, c => c.toUpperCase()))}</small></span><strong>${p.inj.play ? 'Playing hurt' : p.inj.w > 0 && p.inj.w < 30 ? plural(Math.ceil(p.inj.w), 'week') : 'Out'}</strong></button>`).join('')}</div>` : '<p class="v2muted">Everybody is healthy.</p>'); }
 function ciStaff(t) { const row = (n, c, x) => c?.fn ? `<div class="cxres"><span><b>${esc(cname(c))}</b><small>${n}</small></span><small>${esc(x || '')}</small></div>` : ''; return v2Panel('Coaches', row('Head coach', t.coach, recStr(t) + ' this season') + row('Offensive coordinator', t.oc, t.coach.os) + row('Defensive coordinator', t.dc, t.coach.ds)); }
-function ciTeamTable(t) { return v2Panel('Team stats', CI_TEAM.some((_, i) => ciTeamStat(i, t)) ? `<div class="cifull">${CI_TEAM.map(([n], i) => { const x = ciTeamStat(i, t); return x ? `<div class="cxres"><span>${n}</span><b>${x.v}</b><i class="cirk ${ciHeat(x.r, x.n)}">${ciOrd(x.r)}</i></div>` : ''; }).join('')}</div>` : '<p class="v2muted">Team stats show up after the first game.</p>'); }
-function ciTeamPage() { const t = T(me()); return v2Panel(ciTeamTitle(t), ciTeamTiles(t), 'cihome') + ciTeamTable(t) + `<div class="cxtwo">${ciStandings(t, 1)}${ciLeaders()}</div>` + ciGroups(t) + `<div class="cxtwo">${ciNext(5)}<div class="cxstack">${ciInjured()}${ciStaff(t)}</div></div>`; }
 
 // ---- where they show ----
-Object.assign(careerTabs, { stats: () => ciStatsPage(), team: () => ciTeamPage() }); Object.assign(careerTitles, { stats: 'My stats', team: 'My team' });
+Object.assign(careerTabs, { stats: () => ciStatsPage(), team: () => tmPage() }); Object.assign(careerTitles, { stats: 'My stats', team: 'My team' });
 // College: My stats has its own button, and Team opens on the team with the old menu cards as buttons above it.
 const ciCollegeQB = () => !!L?.collegeCareer && !!P(L.collegeCareer.pid);
 { const old = c302CollegeGroupPage; c302CollegeGroupPage = function (tab) {
-  if (!ciCollegeQB() || tab === 'league-menu') return old(tab); const done = L.college.stage === 'complete', b = a => `<div class="v2row cilinks">${a.filter(Boolean).map(([k, n]) => v2Button(k, n)).join('')}</div>`;
-  if (tab === 'team-menu') return b([['c260tab|roster', 'Roster'], ['c260tab|schedule', 'Schedule'], ['c270hub|scout', 'Scouting report'], ['c270hub|directory', 'Compare players'], ['c260tab|training', 'Development']]) + ciTeamPage();
+  if (!ciCollegeQB() && tab === 'team-menu') return tmPage(old(tab)); if (!ciCollegeQB() || tab === 'league-menu') return old(tab); const done = L.college.stage === 'complete', b = a => `<div class="v2row cilinks">${a.filter(Boolean).map(([k, n]) => v2Button(k, n)).join('')}</div>`;
+  if (tab === 'team-menu') return b([['c260tab|roster', 'Roster'], ['c260tab|schedule', 'Schedule'], ['c270hub|scout', 'Scouting report'], ['c270hub|directory', 'Compare players'], ['c260tab|training', 'Development']]) + tmPage();
   return c302Menu([['c260tab|training', 'Development', 'Train and customize your quarterback'], ['c270hub|history', 'Historical rosters', 'Browse prior seasons'], ['c270hub|records', 'Record book', 'Single game, season and career records'], ['v3summary', 'Season card', 'View or export a season'], done && ['c260tab|draft', 'NFL draft', 'Declare or return for another season']]);
 }; }
 { const old = c302CollegeGroups; c302CollegeGroups = function () { const a = old(); if (L.collegeCareer) { a[1][2] = a[1][2].filter(k => k !== 'training').concat('schedule'); a[2][2] = a[2][2].filter(k => k !== 'schedule'); a[3][2] = [...a[3][2].filter(k => k !== 'careerhistory'), 'training']; a.splice(1, 0, ['mystats', 'My stats', ['mystats', 'careerhistory']]); } return a; }; }

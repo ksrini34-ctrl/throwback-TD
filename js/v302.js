@@ -156,7 +156,7 @@ document.addEventListener('change',e=>{if(UI.scr===c302CollegeLeague&&['c260conf
 
 // Small navigation hubs: options are grouped, rather than crowding the dashboard.
 function c302Menu(items){return '<div class="c302-menu-grid">'+items.filter(Boolean).map(([a,title,desc])=>'<button class="c302-menu" data-a="'+esc(a)+'"><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></button>').join('')+'</div>'}
-function c302TeamMenu(){return v2Shell('Team',esc(tname(me())),c302Menu([['view|roster','Roster','Players, depth and health'],['view|coaching','Coaching','Goals, schemes and staff'],['view|office','Front office','Draft, deals and roster management'],['view|dynasty','Dynasty','Team history and legacy']]),polBtn('close','Back'))}
+function c302TeamMenu(){return v2Shell('Team',L.year+' · '+esc(weekLabel()),tmPage(c302Menu([['view|roster','Roster','Players, depth and health'],['view|coaching','Coaching','Goals, schemes and staff'],['view|office','Front office','Draft, deals and roster management'],['view|dynasty','Dynasty','Team history and legacy']])),polBtn('close','Back'))}
 ACT.c302team=()=>screen(c302TeamMenu);
 {const old=page;page=function(o){if(L&&!L.college&&v2Franchise()&&UI.view==='home'&&o.foot.some(x=>x?.includes('data-a="view|office"'))){const foot=o.foot.filter(x=>!x||!['view|office','view|coaching','view|roster'].some(k=>x.includes('data-a="'+k+'"')));foot.splice(1,0,btn('c302team','Team'));o={...o,foot}}return old(o)}}
 

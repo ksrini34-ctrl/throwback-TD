@@ -109,3 +109,27 @@
 /* ---- larger text ---- */
 [data-td-text=large] .slk{--sls:17px;font-size:20px}[data-td-text=xl] .slk{--sls:19px;font-size:21px}
 [data-td-text=large] .slk :is(.sltab,.slpname b,.slcat b){font-size:20px}[data-td-text=xl] .slk :is(.sltab,.slpname b){font-size:21px}
+/* ==== standings: every division as a block, first place on its team's color ==== */
+.sltops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.slk .sltile,.slk .slmate{width:100%;min-width:0;margin:0;border:0;border-radius:0;box-shadow:none;color:var(--ink);text-align:left;text-transform:none;letter-spacing:0;font:500 18px/1.15 var(--body)}
+.slk .sltile{display:flex;align-items:center;gap:11px;min-height:76px;padding:9px 12px 9px 10px;border-left:6px solid var(--tc);background:color-mix(in srgb,var(--tc) 30%,var(--deep))}
+.sltile>.hm{flex:none;width:46px;height:auto}.sltile>.slpname{flex:1}.slk .sltile .slpname b{font:400 22px/1.05 var(--head);text-transform:uppercase;white-space:normal}.slk .sltile .slpname small{display:block;margin-top:4px;color:var(--ink)!important}
+.slk .sltile>strong{font:400 32px/1 var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slk .sltile>em{flex:none;width:24px;padding:4px 0;font:600 17px/1 var(--body);font-style:normal;text-align:center;color:var(--bg);background:var(--flag);border-radius:3px}
+.slk .slown{box-shadow:inset 0 0 0 2px var(--flag)}
+.sldivs{display:grid;grid-template-columns:minmax(0,1fr);gap:22px 20px}.sldiv{min-width:0}
+.sldivh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 7px}.slk .sldivh b{font:400 21px/1 var(--head);text-transform:uppercase;color:var(--flag)!important}.slk .sldivh span{font:500 var(--sls)/1 var(--body);color:var(--dim)!important}
+.slk .slmate{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto 28px;align-items:center;gap:9px;min-height:52px;padding:6px 6px 6px 8px;border-bottom:1px solid var(--slr);background:none}.sldiv>.slmate:last-child{border-bottom:0}
+.slk .slmate>em{font:600 17px/1 var(--body);font-style:normal;text-align:center;color:var(--flag)}.slmate>.hm{width:28px;height:auto}.slk .slmate .slpname b{font-size:18px}.slk .slmate .slpname small{display:block;margin-top:3px;white-space:nowrap}
+.slk .slmate>strong{font:600 20px/1 var(--body);font-variant-numeric:tabular-nums}.slk .slmate>i{font:500 17px/1 var(--body);font-style:normal;text-align:right;color:var(--dim)}
+.slk .slmate.slown{background:color-mix(in srgb,var(--flag) 16%,var(--bg));box-shadow:inset 4px 0 var(--flag)}
+.slk button:is(.sltile,.slmate){cursor:pointer}.slk button.sltile:hover{background:color-mix(in srgb,var(--tc) 42%,var(--deep))}.slk button.slmate:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.slround{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}.slgame{display:grid;gap:2px}.slbye{display:flex;flex-direction:column;background:var(--deep)}.slbye p{flex:1;display:grid;place-items:center;margin:0;min-height:44px;font:500 17px/1.2 var(--body);color:var(--dim)!important}
+.slround .sltile{min-height:58px;padding-block:6px}.slround .sltile>.hm{width:34px}.slk .slround .sltile .slpname b{font-size:19px}.slk .slround .sltile>strong{font-size:23px}
+.slk .sltab tr.slcut td{border-bottom:3px solid var(--flag)}
+@container slk (min-width:820px){.slconfs.slstack{grid-template-columns:minmax(0,1fr)}}
+@container slc (min-width:560px){.sldivs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container slc (min-width:980px){.sldivs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container slc (min-width:980px) and (max-width:1240px){.slk .sldivs .sltile{gap:8px;padding-inline:8px}.slk .sldivs .sltile>.hm{width:38px}.slk .sldivs .sltile .slpname b{font-size:19px}.slk .sldivs .sltile>strong{font-size:26px}.slk .sldivs .sltile .slpname small{font-size:14px}}
+@container slc (min-width:900px){.sltops{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container slc (max-width:420px){.sltops,.slround{grid-template-columns:minmax(0,1fr)}.slbye p{min-height:34px}}
