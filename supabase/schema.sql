@@ -100,6 +100,9 @@ create table if not exists public.league_moves (
   give jsonb not null, get jsonb not null,
   at timestamptz not null default now()
 );
+-- 'result': the game between team a (home) and team b was played; give holds [which game], get the score and the stats. 'rules': get holds {q, diff}.
+alter table public.league_moves drop constraint if exists league_moves_kind_check;
+alter table public.league_moves add constraint league_moves_kind_check check (kind in ('user', 'cpu', 'result', 'rules'));
 create index if not exists league_moves_league on public.league_moves (league_id, id);
 create table if not exists public.league_trades (
   id uuid primary key default gen_random_uuid(),
@@ -115,6 +118,35 @@ create table if not exists public.league_trades (
 create index if not exists league_trades_league on public.league_trades (league_id, status);
 create index if not exists league_trades_from on public.league_trades (from_user);
 create index if not exists league_trades_to on public.league_trades (to_user);
+-- A game somebody is playing right now, against the computer or live against another person. The device of the team with the ball runs the
+-- play and stores the game after it, so there is always one device that may write: the one whose turn it is. The other one only watches.
+create table if not exists public.live_games (
+  id uuid primary key,
+  league_id uuid references public.leagues (id) on delete cascade, -- empty for an exhibition
+  slot text check (length(slot) <= 40),               -- which game of the season
+  h integer, a integer,                               -- the teams, for a league game
+  code text unique,                                   -- the invite code of an exhibition
+  maker smallint not null check (maker in (0, 1)),    -- who sets the game up: 0 is the home side, 1 the away side
+  home uuid references auth.users (id) on delete set null, -- empty: the computer, or nobody yet
+  away uuid references auth.users (id) on delete set null,
+  home_name text not null default '', away_name text not null default '',
+  live boolean not null,                              -- two people
+  meta jsonb not null default '{}' check (length(meta::text) <= 2000),
+  setup bytea check (octet_length(setup) <= 400000),  -- both rosters as they were at the kickoff
+  state bytea check (octet_length(state) <= 200000),  -- the game after the last play
+  brief jsonb check (length(brief::text) <= 300),     -- score and clock, for the others in the league
+  seq integer not null default 0,
+  turn smallint not null check (turn in (0, 1)),
+  status text not null default 'open' check (status in ('open', 'live', 'done')),
+  home_seen timestamptz, away_seen timestamptz,
+  made_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists live_games_slot on public.live_games (league_id, slot) where league_id is not null;
+create index if not exists live_games_home on public.live_games (home);
+create index if not exists live_games_away on public.live_games (away);
+alter table public.live_games enable row level security;
+revoke all on public.live_games from anon, authenticated;
 alter table public.leagues enable row level security;
 alter table public.league_members enable row level security;
 alter table public.league_moves enable row level security;
@@ -128,7 +160,7 @@ begin
   loop
     b := uuid_send(gen_random_uuid());
     select string_agg(substr(abc, get_byte(b, i) % 32 + 1, 1), '') into s from unnest(array[0, 1, 2, 3, 4, 5, 10, 11]) i;
-    if not exists (select 1 from public.leagues where code = s) then return s; end if;
+    if not exists (select 1 from public.leagues where code = s) and not exists (select 1 from public.live_games where code = s) then return s; end if;
   end loop;
 end $$;
 create or replace function public.lg_name(p text) returns text language sql immutable set search_path = '' as $$
@@ -155,6 +187,8 @@ begin
 end $$;
 create or replace function public.lg_last(p_id uuid) returns bigint language sql stable security definer set search_path = '' as $$
   select coalesce(max(id), 0) from public.league_moves where league_id = p_id $$;
+create or replace function public.lv_here(p_who uuid, p_seen timestamptz) returns boolean language sql stable set search_path = '' as $$
+  select p_who is not null and coalesce(p_seen > now() - interval '20 seconds', false) $$;
 -- Somebody goes. Their team goes back to the computer, and a league never stays without a commissioner or without people.
 create or replace function public.lg_out(p_id uuid, p_user uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare n uuid;
@@ -162,6 +196,8 @@ begin
   perform 1 from public.leagues where id = p_id for update;
   update public.league_trades set status = 'withdrawn', done_at = now() where league_id = p_id and status = 'open' and p_user in (from_user, to_user);
   delete from public.league_members where league_id = p_id and user_id = p_user;
+  update public.live_games set home = nullif(home, p_user), away = nullif(away, p_user) where league_id = p_id and p_user in (home, away);
+  delete from public.live_games where league_id = p_id and home is null and away is null and status <> 'done';
   select user_id into n from public.league_members where league_id = p_id order by joined_at, user_id limit 1;
   if n is null then delete from public.leagues where id = p_id;
   else update public.leagues set commish = n where id = p_id and (commish = p_user or commish is null); end if;
@@ -211,8 +247,9 @@ begin
   return jsonb_build_object('ok', true, 'id', x);
 end $$;
 
--- Everything a member's screen needs. The save itself only comes along when they do not have this version yet.
-create or replace function public.league_get(p_id uuid, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+-- Everything a member's screen needs. The save only comes along when they do not have this version yet, and only the moves after p_move.
+drop function if exists public.league_get(uuid, integer);
+create or replace function public.league_get(p_id uuid, p_rev integer, p_move bigint default 0) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); l record; d text;
 begin
   if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
@@ -225,9 +262,26 @@ begin
   return jsonb_build_object('id', l.id, 'name', l.name, 'rev', l.rev, 'meta', l.meta, 'updated_at', l.updated_at, 'boss', l.commish = me, 'data', d,
     'code', case when l.commish = me then l.code end,
     'people', (select jsonb_agg(jsonb_build_object('tid', tid, 'name', name, 'you', user_id = me, 'boss', user_id = l.commish) order by joined_at) from public.league_members where league_id = p_id),
-    'moves', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'a', a, 'b', b, 'give', give, 'get', get) order by id), '[]') from public.league_moves where league_id = p_id),
+    'moves', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'a', a, 'b', b, 'give', give, 'get', get) order by id), '[]') from public.league_moves where league_id = p_id and id > coalesce(p_move, 0)),
+    'games', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'status', status, 'brief', brief, 'mine', coalesce(me in (home, away), false), 'here', jsonb_build_array(public.lv_here(home, home_seen), public.lv_here(away, away_seen))) order by made_at), '[]') from public.live_games where league_id = p_id),
     'trades', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'mine', from_user = me, 'a', a, 'b', b, 'give', give, 'get', get, 'status', status, 'at', at, 'done_at', done_at) order by at desc), '[]')
       from public.league_trades where league_id = p_id and me in (from_user, to_user) and (status = 'open' or done_at > now() - interval '7 days')));
+end $$;
+-- Quarter length and difficulty for the games people play themselves.
+create or replace function public.league_rules(p_id uuid, p_q integer, p_diff integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.lg_boss(p_id);
+  if p_q not in (120, 180, 240, 300) or p_diff not between 0 and 4 or p_q is null or p_diff is null then raise exception 'bad_rules' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.leagues where id = p_id and rev = p_rev) then return jsonb_build_object('ok', false, 'stale', true); end if;
+  delete from public.league_moves where league_id = p_id and kind = 'rules';
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'rules', 0, 0, '[]', jsonb_build_object('q', p_q, 'diff', p_diff));
+  return jsonb_build_object('ok', true);
+end $$;
+-- Games that were started and not finished: the commissioner's device plays them out from where they stand when it sims the week.
+create or replace function public.league_live(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.lg_boss(p_id);
+  return (select coalesce(jsonb_agg(jsonb_build_object('slot', slot, 'state', translate(encode(state, 'base64'), E'\n', ''))), '[]') from public.live_games where league_id = p_id and status = 'live' and state is not null);
 end $$;
 
 -- The commissioner's new save, after simulating. Answers {ok:false} when a trade or another save got in between, and changes nothing.
@@ -239,6 +293,7 @@ begin
   update public.leagues set rev = rev + 1, meta = p_meta, data = decode(p_data, 'base64'), updated_at = now() where id = p_id and rev = p_rev returning rev into n;
   if n is null then return jsonb_build_object('ok', false); end if;
   delete from public.league_moves where league_id = p_id;
+  delete from public.live_games where league_id = p_id; -- that week is over
   delete from public.league_trades where league_id = p_id and status <> 'open' and done_at < now() - interval '14 days';
   return jsonb_build_object('ok', true, 'rev', n);
 end $$;
@@ -293,10 +348,137 @@ begin perform public.lg_boss(p_id); update public.leagues set commish = m.user_i
 create or replace function public.league_delete(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin perform public.lg_boss(p_id); delete from public.leagues where id = p_id; end $$;
 
+-- ==== Live games ====
+-- Locks the game and answers with the caller's side.
+create or replace function public.lv_seat(p_id uuid) returns smallint language plpgsql security definer set search_path = '' as $$
+declare s smallint;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select case auth.uid() when home then 0 when away then 1 end into s from public.live_games where id = p_id for update;
+  if s is null then raise exception 'game_gone' using errcode = 'P0001'; end if;
+  return s;
+end $$;
+-- The two people in a game may talk on its channel. Used by the rules on realtime.messages below.
+create or replace function public.live_channel(p_topic text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.live_games where 'live:' || id::text = p_topic and auth.uid() in (home, away)) $$;
+
+-- A league game: find it, or start it. Both teams' owners get the same one.
+create or replace function public.live_open(p_id uuid, p_league uuid, p_rev integer, p_slot text, p_home integer, p_away integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_league); g public.live_games; u public.league_members; v public.league_members; s smallint;
+begin
+  if not exists (select 1 from public.leagues where id = p_league and rev = p_rev) then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if p_home = p_away or m.tid not in (p_home, p_away) or least(p_home, p_away) < 0 or greatest(p_home, p_away) > 31 then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.league_moves where league_id = p_league and kind = 'result' and (m.tid in (a, b))) then return jsonb_build_object('ok', false, 'stale', true); end if;
+  s := case when m.tid = p_home then 0 else 1 end;
+  select * into g from public.live_games where league_id = p_league and slot = p_slot for update;
+  if g.id is not null then
+    if m.user_id in (g.home, g.away) then return jsonb_build_object('ok', true, 'id', g.id); end if;
+    if g.status <> 'open' then raise exception 'seat_taken' using errcode = 'P0001'; end if; -- the other side went on against the computer
+    delete from public.live_games where id = g.id; -- the team changed hands before the kickoff
+  end if;
+  select * into u from public.league_members where league_id = p_league and tid = p_home; select * into v from public.league_members where league_id = p_league and tid = p_away;
+  insert into public.live_games (id, league_id, slot, h, a, maker, home, away, home_name, away_name, live, turn)
+    values (p_id, p_league, p_slot, p_home, p_away, s, u.user_id, v.user_id, coalesce(u.name, ''), coalesce(v.name, ''), u.user_id is not null and v.user_id is not null, s);
+  return jsonb_build_object('ok', true, 'id', p_id);
+end $$;
+
+-- An exhibition: one person makes it and shares the code, the other joins with it.
+create or replace function public.live_host(p_id uuid, p_who text, p_seat integer, p_meta jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); c text;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtext(me::text));
+  select code into c from public.live_games where id = p_id and me in (home, away); if c is not null then return jsonb_build_object('ok', true, 'code', c); end if; -- the first answer got lost
+  if p_seat is null or p_seat not in (0, 1) or jsonb_typeof(p_meta) is distinct from 'object' then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  delete from public.live_games where league_id is null and (updated_at < now() - interval '3 days' or home is null and away is null or status = 'open' and me = case maker when 0 then home else away end);
+  if (select count(*) from public.live_games where league_id is null and me in (home, away) and status <> 'done') >= 5 then raise exception 'game_limit' using errcode = 'P0001'; end if;
+  c := public.lg_code();
+  insert into public.live_games (id, code, maker, home, away, home_name, away_name, live, turn, meta)
+    values (p_id, c, p_seat, case p_seat when 0 then me end, case p_seat when 1 then me end, case p_seat when 0 then public.lg_name(p_who) else '' end, case p_seat when 1 then public.lg_name(p_who) else '' end, true, p_seat, p_meta - 'guest');
+  return jsonb_build_object('ok', true, 'code', c);
+end $$;
+create or replace function public.live_peek(p_code text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare g public.live_games;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select * into g from public.live_games where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g')) and league_id is null and status <> 'done';
+  if g.id is null then return null; end if;
+  return jsonb_build_object('id', g.id, 'meta', g.meta, 'name', case g.maker when 0 then g.home_name else g.away_name end, 'in', coalesce(auth.uid() in (g.home, g.away), false), 'full', g.home is not null and g.away is not null or g.status <> 'open');
+end $$;
+create or replace function public.live_join(p_code text, p_who text, p_tid integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); g public.live_games;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select * into g from public.live_games where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g')) and league_id is null for update;
+  if g.id is null then raise exception 'bad_code' using errcode = 'P0001'; end if;
+  if me in (g.home, g.away) then return jsonb_build_object('ok', true, 'id', g.id); end if;
+  if g.status <> 'open' or g.home is not null and g.away is not null then raise exception 'game_full' using errcode = 'P0001'; end if;
+  if p_tid is null or p_tid not between 0 and 31 or to_jsonb(p_tid) = g.meta -> 'mine' then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  update public.live_games set home = coalesce(home, me), away = coalesce(away, me), home_name = case when home is null then public.lg_name(p_who) else home_name end, away_name = case when away is null then public.lg_name(p_who) else away_name end,
+    meta = meta || jsonb_build_object('guest', p_tid), updated_at = now() where id = g.id;
+  return jsonb_build_object('ok', true, 'id', g.id);
+end $$;
+create or replace function public.live_mine() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'code', code, 'status', status, 'meta', meta, 'brief', brief, 'seat', case auth.uid() when home then 0 else 1 end, 'names', jsonb_build_array(home_name, away_name), 'at', updated_at) order by updated_at desc), '[]')
+  from public.live_games where league_id is null and status <> 'done' and auth.uid() in (home, away) and updated_at > now() - interval '3 days' $$;
+
+-- What is going on. Asking also tells the other side that you are here. The setup comes along the first time (no p_seq), the game when it is newer.
+create or replace function public.live_get(p_id uuid, p_seq integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare g public.live_games; s smallint;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select * into g from public.live_games where id = p_id for update;
+  s := case auth.uid() when g.home then 0 when g.away then 1 end; if s is null then return jsonb_build_object('gone', true); end if;
+  update public.live_games set home_seen = case s when 0 then now() else home_seen end, away_seen = case s when 1 then now() else away_seen end where id = p_id;
+  return jsonb_build_object('id', g.id, 'league', g.league_id, 'slot', g.slot, 'h', g.h, 'a', g.a, 'code', g.code, 'maker', g.maker, 'seat', s, 'live', g.live, 'names', jsonb_build_array(g.home_name, g.away_name), 'meta', g.meta,
+    'seq', g.seq, 'turn', g.turn, 'status', g.status, 'other', case s when 0 then g.away else g.home end is not null, 'away', extract(epoch from now() - case s when 0 then g.away_seen else g.home_seen end)::integer,
+    'setup', case when p_seq is null then translate(encode(g.setup, 'base64'), E'\n', '') end, 'state', case when p_seq is distinct from g.seq then translate(encode(g.state, 'base64'), E'\n', '') end);
+end $$;
+
+-- Store the game after a play. Only the side whose turn it is may, and it names who goes next. A finished league game counts for the league.
+create or replace function public.live_put(p_id uuid, p_seq integer, p_turn integer, p_state text, p_brief jsonb, p_setup text default null, p_result jsonb default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare g public.live_games; s smallint; x bytea := decode(p_state, 'base64');
+begin
+  perform 1 from public.leagues where id = (select league_id from public.live_games where id = p_id) for update; -- the league first, as everywhere else
+  s := public.lv_seat(p_id); select * into g from public.live_games where id = p_id;
+  if p_seq is null or p_seq <= g.seq or g.status = 'done' then return jsonb_build_object('ok', p_seq = g.seq and g.state = x, 'stale', true); end if; -- ok: the first answer got lost
+  if g.turn <> s then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if x is null or g.setup is null and p_setup is null or p_turn is null or p_turn not in (0, 1) or p_turn <> s and (case p_turn when 0 then g.home else g.away end) is null or length(p_result::text) > 60000 then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  update public.live_games set seq = p_seq, turn = p_turn, state = x, brief = p_brief, setup = coalesce(setup, decode(p_setup, 'base64')), status = case when p_result is null then 'live' else 'done' end, updated_at = now(),
+    home_seen = case s when 0 then now() else home_seen end, away_seen = case s when 1 then now() else away_seen end where id = p_id;
+  if p_result is not null and g.league_id is not null then
+    insert into public.league_moves (league_id, kind, a, b, give, get) values (g.league_id, 'result', g.h, g.a, jsonb_build_array(g.slot), p_result);
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+-- The other side has been gone for a minute: go on against the computer.
+create or replace function public.live_alone(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare s smallint := public.lv_seat(p_id); g public.live_games;
+begin
+  select * into g from public.live_games where id = p_id;
+  if g.status <> 'live' or (case s when 0 then g.away else g.home end) is not null and (case s when 0 then g.away_seen else g.home_seen end) > now() - interval '60 seconds' then return jsonb_build_object('ok', false); end if;
+  update public.live_games set home = case s when 0 then home end, away = case s when 1 then away end, turn = s, live = false where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+-- Out of an exhibition for good. The other side can finish it against the computer.
+create or replace function public.live_leave(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare s smallint := public.lv_seat(p_id);
+begin
+  delete from public.live_games where id = p_id and league_id is null and (status = 'open' and maker = s or case s when 0 then away else home end is null);
+  update public.live_games set home = case s when 1 then home end, away = case s when 0 then away end, meta = case status when 'open' then meta - 'guest' else meta end where id = p_id and league_id is null;
+end $$;
+
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure as sig, p.proname as n from pg_catalog.pg_proc p join pg_catalog.pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and (p.proname like 'lg\_%' or p.proname like 'league\_%' or p.proname = 'my_leagues') loop
+  for f in select p.oid::regprocedure as sig, p.proname as n from pg_catalog.pg_proc p join pg_catalog.pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and (p.proname ~ '^(lg|lv|league|live)_' or p.proname = 'my_leagues') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
-    if f.n not like 'lg\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
+    if f.n !~ '^(lg|lv)_' then execute format('grant execute on function %s to authenticated', f.sig); end if;
   end loop;
+end $$;
+-- The channel two devices use to show each other a play while it runs. What counts is always stored through live_put.
+do $$ begin
+  if to_regclass('realtime.messages') is null then return; end if;
+  drop policy if exists "live game: listen" on realtime.messages; drop policy if exists "live game: send" on realtime.messages;
+  create policy "live game: listen" on realtime.messages for select to authenticated using (realtime.messages.extension = 'broadcast' and public.live_channel((select realtime.topic())));
+  create policy "live game: send" on realtime.messages for insert to authenticated with check (realtime.messages.extension = 'broadcast' and public.live_channel((select realtime.topic())));
 end $$;
 notify pgrst, 'reload schema';

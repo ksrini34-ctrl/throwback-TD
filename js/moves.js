@@ -96,7 +96,7 @@ Object.assign(F, {
   },
   // The picture for this moment, or null when he is just running, blocking or standing: { f: frame, x, y: shift in pixels, up: how far off the grass }.
   moving(e, X, Y, has, live, v) {
-    if (!this.rp) { if (this.moveT !== this.t) { this.moveT = this.t; for (const q of this.ents) if (q.an) { q.an.t += this.dt; if (q.an.t >= q.an.T && !q.an.hold) q.an = null; } } this.watch(e, has, live); }
+    if (!this.rp && !LV.watching) { if (this.moveT !== this.t) { this.moveT = this.t; for (const q of this.ents) if (q.an) { q.an.t += this.dt; if (q.an.t >= q.an.T && !q.an.hold) q.an = null; } } this.watch(e, has, live); }
     const pic = (n, i, o = {}) => { const f = e.spr.move(n, i, e.face > 0); return { f, x: 0, y: 0, up: 0, ...o }; }, H = this.hes, A = e.an, leg = Math.floor(e.fx) % 8, b = this.ball;
     if (has && live && H) { const p = H.t < H.stop ? H.t / H.stop * .4 : H.t < H.stop + H.hold ? .4 + (H.t - H.stop) / H.hold * .2 : .6 + Math.min(1, (H.t - H.stop - H.hold) / H.go) * .4; return pic('hesi', Math.round(p * 19)); }
     if (A) {

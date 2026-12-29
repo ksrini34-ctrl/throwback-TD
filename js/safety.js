@@ -44,7 +44,7 @@ const Safe = {
 // The game loop. An error used to end it for good, which left a frozen field.
 F.loop = ts => {
   if (!F.on) { F.raf = 0; return; }
-  try { const dt = Math.min(.05, (ts - (F.last || ts)) / 1000); F.last = ts; if ($('#modal').hidden) F.update(dt); F.draw(); } catch (e) { F.raf = 0; Safe.fail(e); if (F.on && !F.raf) F.raf = requestAnimationFrame(F.loop); return; }
+  try { const dt = Math.min(.05, (ts - (F.last || ts)) / 1000); F.last = ts; if (F.always || $('#modal').hidden) F.update(dt); F.draw(); } catch (e) { F.raf = 0; Safe.fail(e); if (F.on && !F.raf) F.raf = requestAnimationFrame(F.loop); return; }
   F.raf = requestAnimationFrame(F.loop);
 };
 addEventListener('error', e => { if (e.error) Safe.fail(e.error); });
