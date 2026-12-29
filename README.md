@@ -13,6 +13,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — The clock between plays
+- After a play that keeps the clock moving, the clock counts down in view for a moment and then stands still until the next snap. The seconds that run off are the same as before (7 in a hurry, 11 normally, 14 protecting a late lead), so games are the same length.
+- Your timeout gives those seconds back, during the count or after it.
+- On their drive each play stays up longer, Next play moves on at once, and late in a half there is more time to call a timeout. If the half would run out and you can stop it, the drive waits for your answer.
+- Test: tests/clock-browser.cjs.
+
 ## Next update — Your stats and your team up front
 
 - My Career and College My Career open on your season (eight numbers with your rank among quarterbacks) and your team (record, place, streak, points and yards with league ranks), then the division, the team leaders and the next games. Coach Career opens on the team in the same way. Before the first game the strips show ratings instead.
