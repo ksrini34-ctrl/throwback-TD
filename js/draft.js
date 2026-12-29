@@ -56,7 +56,7 @@ function draftPick(p, k) {
 }
 function aiPick() { // the better the rivals (general manager difficulty), the less a prospect's reputation fools them
   const k = onClock(), tid = k.own, eye = DIFF[L.gd].eye, later = -.12 * leanOf(tid) + v21DraftLean(tid), need = {}; for (const pos of POS) need[pos] = needAt(tid, pos);
-  draftPick(prospects().map(p => [p, lgVal(p) + need[p.pos] * v21DraftNeed(tid) + later * (lgPot(p) - raw(p)) - (1 - eye) * p.bias * .22 + gauss(0, .22 * eye) - (p.pos === 'K' && k.r < 3 ? 2 : 0)]).sort((a, b) => b[1] - a[1])[0][0], k);
+  draftPick(prospects().map(p => [p, lgVal(p) + need[p.pos] * v21DraftNeed(tid) + later * (lgPot(p) - raw(p)) - (1 - eye) * p.bias * .22 - ORG.eye * orgOf(tid) * p.bias + gauss(0, .22 * eye) - (p.pos === 'K' && k.r < 3 ? 2 : 0)]).sort((a, b) => b[1] - a[1])[0][0], k);
 }
 function draftToMe() { let n = 0; while (onClock() && onClock().own !== me() && n++ < 200) aiPick(); }
 function tradeDownOffer() { // a team behind you wants your pick

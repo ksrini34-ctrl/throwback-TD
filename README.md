@@ -27,6 +27,12 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
 ## Next update
 
+### Good and bad teams last
+
+- Simulated leagues used to drift to 32 average teams within about five seasons, because every front office spent the same cap equally well. Now some teams are run better than others: they pay less for the same player, develop young players faster and draft better. It drifts every year, so teams still rise and fall.
+- Applies to NFL leagues in every mode, older saves included. A team you run yourself gets no help and no penalty. College already had this through its programs.
+- Code: `js/orgs.js` (sizes in `ORG`). Test: `node tests/spread.cjs 14`.
+
 ### Sign in with a username or an email
 
 - Create an account or sign in with either one. An email account also asks for the name other players see; a username is that name already. Username accounts have no email, so a forgotten password cannot be reset, and the form says so.
