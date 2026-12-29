@@ -95,9 +95,7 @@ const said = ok => { const a = qc().adv ||= { n: 0, y: 0, ok: 0, bad: 0 }; a.n++
 
 // ---- during a game: fourth downs, two-point tries, onside kicks and the overtime toss ----
 const CALLS = { go4: 'going for it', fg: 'the field goal', punt: 'the punt', two: 'going for two', xp: 'the extra point', deep: 'kicking deep', onside: 'the onside kick', toss1: 'taking the ball', toss2: 'defending first' };
-function fourthWorth(G) { // the same numbers fourthAdvice() compares, in points
-  const y = G.yl, d = fgDist(G), pr = d <= 68 ? fgProb(G.tm[G.poss], d) : 0, made = clamp(.72 - .045 * G.tg, .12, .7); return { go4: made * (y + G.tg >= 100 ? 6.5 : drivePts(y + G.tg)) - (1 - made) * drivePts(100 - y), fg: pr ? pr * 2.1 - (1 - pr) * drivePts(Math.max(20, 107 - y)) : -9, punt: y < 75 ? -drivePts(clamp(60 - y, 13, 99)) - .15 : -9 };
-}
+const fourthWorth = G => { const s = fourthScores(G), v = x => Math.max(-9, x / .03); return { go4: v(s.go4), fg: v(s.fg), punt: G.yl < 75 ? v(s.punt) : -9 }; }; // what the coach weighs, in points: 3% of a win is about a point
 const sayGood = gap => .35 - Math.max(0, gap) * .25;
 Object.assign(Game, {
   ask(own, list, x) { // list: [call, title, line, how sensible it is]
@@ -109,7 +107,7 @@ Object.assign(Game, {
 {
   const mine = () => L?.mode === 'player' && !R23.ex && !Tut.on && !Game.G.you, look = x => { Game.hud(); Game.show(x); };
   const fourth = Game.fourth; Game.fourth = function () {
-    const G = this.G, lv = mine() ? sayLevel() : 0; if (!lv) return fourth.call(this); const own = fourthAdvice(G), w = fourthWorth(G), top = Math.max(...Object.values(w)), late = G.q > 3 && G.t < 60 * G.Q / 180, flat = w[own] < top - .01 || late, gap = k => flat ? 1.4 : w[own] - w[k], d = fgDist(G);
+    const G = this.G, lv = mine() ? sayLevel() : 0; if (!lv) return fourth.call(this); const own = fourthAdvice(G), w = fourthWorth(G), top = Math.max(...Object.values(w)), flat = w[own] < top - .01, gap = k => flat ? 1.4 : w[own] - w[k], d = fgDist(G);
     const list = [['go4', 'Go for it', `4th and ${100 - G.yl <= G.tg + .05 ? 'goal' : Math.max(1, Math.round(G.tg))}`], ...(d <= 62 ? [['fg', `Kick ${d}`, '']] : []), ...(G.yl < 75 ? [['punt', 'Punt', `From ${spot(G.yl)}`]] : [])].filter(x => x[0] === own || gap(x[0]) < [0, .8, 1.2, 1.5][lv]); if (list.length < 2 || !list.some(x => x[0] === own)) return fourth.call(this);
     this.clock(); this.paid = 1; if (G.over) return this.next(); look(10 + G.yl); F.setup(F.autoPlay()); F.st = 'idle'; F.carrier = null; this.pre(); this.ask(own, list.map(x => [...x, sayGood(gap(x[0]))]));
   };

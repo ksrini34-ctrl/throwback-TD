@@ -37,14 +37,6 @@ Object.assign(F, {
     this.text(`PUNT FROM ${spot(this.G.yl).toUpperCase()}`, this.VW / 2, 92, '#fff', 24); this.text(K.wind ? `WIND ${K.wind > 0 ? '↓' : '↑'} ${Math.abs(K.wind)}` : 'NO WIND', this.VW / 2, 112, '#ffd23f', 17); this.text(K.ph ? Math.abs(K.a) > MID ? 'TOO WIDE' : Math.abs(K.a) > MID - 6.5 ? 'NO RETURN HERE' : 'TAP TO AIM' : 'TAP FOR DISTANCE', this.VW / 2, VH - 44, '#fff', 17);
   },
 });
-// What the coach would do on fourth down: compares what each choice is worth in points, and near the end only what can still win.
-// drivePts is what a drive starting at yard line y is worth on average.
-const drivePts = y => -.7 + .062 * y;
-function fourthAdvice(G) {
-  const y = G.yl, d = G.sc[G.poss] - G.sc[1 - G.poss], dist = fgDist(G), pr = dist <= 68 ? fgProb(G.tm[G.poss], dist) : 0, made = clamp(.72 - .045 * G.tg, .12, .7), short = G.q > 3 && G.t < 60, last = G.q > 4 && G.otp === 1 && d < 0;
-  if (last || (G.q > 3 && G.t < 50 && d < 0)) return d >= -3 && pr > .35 ? 'fg' : 'go4'; if (G.q === 4 && d < 0 && G.t < 100) return d >= -11 && (d < -8 || d > -4) && pr > .5 ? 'fg' : 'go4'; if (G.q === 2 && G.t < 8) return pr > .2 ? 'fg' : 'go4'; if (short && d === 0 && pr > .35) return 'fg'; if (short && d > 0) return pr > .6 && d < 9 ? 'fg' : y > 68 && G.tg > 2 && pr > .5 ? 'fg' : 'punt';
-  const go = made * (y + G.tg >= 100 ? 6.5 : drivePts(y + G.tg)) - (1 - made) * drivePts(100 - y), fg = pr ? pr * 2.1 - (1 - pr) * drivePts(Math.max(20, 107 - y)) : -9, punt = -drivePts(clamp(60 - y, 13, 99)); return go > fg && go > punt + .15 ? 'go4' : fg > punt ? 'fg' : 'punt';
-}
 const twoAdvice = G => { const d = G.sc[G.poss] - G.sc[1 - G.poss]; return G.q === 4 && [-10, -5, -2, 1, 5, 12].includes(d) ? 'two' : 'xp'; };
 // The team numbers side by side, used at halftime and in the box score. l and r are the two teams' places in G.tot.
 function teamCmp(tot, l, r) {

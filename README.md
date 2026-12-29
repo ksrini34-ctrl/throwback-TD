@@ -13,6 +13,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Smarter fourth downs
+
+- Your coach in My Career, the Coach's pick label and every computer team now choose between going for it, kicking and punting by the chance to win after each choice: yards to go, spot, score, time left, timeouts, the kicker and the matchup. Before, your coach went for it on 4th and 4 or shorter from anywhere on the field, and short quarters made it misread the clock.
+- The chances come from tables built backwards from the final whistle out of what drives do in this game's simulator (`DRIVES` in `js/fourth.js`). Times are in seconds of a full-length game, so every quarter length is judged alike. Measure `DRIVES` again after a big change to scoring in `js/sim.js`.
+- Test: `node tests/fourth.cjs`.
+
 ## Next update — Asking for a trade
 
 - NFL My Career, My QB > Contract: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.

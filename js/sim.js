@@ -218,21 +218,6 @@ function tackler(D, y,kind='run',exclude=null) {
   const pass=kind==='pass',g=y<3?(pass?{DL:.22,LB:1.1,DB:1.1}:{DL:1.15,LB:1.55,DB:.26}):y<10?(pass?{DL:.08,LB:1.12,DB:1.45}:{DL:.34,LB:1.65,DB:.78}):{DL:.025,LB:.48,DB:1.65};
   return wpick([...D.lu.DL,...D.lu.LB,...D.lu.DB].filter(p=>p!==exclude),p=>g[p.pos]*Math.max(1,D.e(p,'tkl'))**1.25*(p.spot==='S'&&y>6?1.18:1));
 }
-// What a computer offense does on fourth down: 'fg', 'go' or 'punt'. s: seconds left in a full-length game (9999 before the 4th quarter), pr: the
-// odds of the kick. Late and behind, the score decides. Otherwise it is the distance and where they are, and nobody punts from inside the 38.
-function fourthCall(G, pr, lead, s, last) {
-  const y = G.yl, tg = G.tg; if(G.q===4&&lead<=-4&&s<110&&(y>20||s<60)&&!last)return 'go'; if (last) return lead >= -3 && pr > .4 ? 'fg' : 'go';
-  if (G.q >= 4 && lead < 0) {
-    if (lead >= -3) { if (s < 150) return pr > .4 ? 'fg' : 'go'; if (s < 300 && pr <= .55 && y > 45 && tg <= 4) return 'go'; }
-    else if (lead >= -8) { if (s < 170 || (s < 270 && (tg <= 4 || y > 60))) return 'go'; } // a field goal is not enough any more
-    else if (lead >= -11) { if (s < 240) return pr > .5 ? 'fg' : 'go'; if (s < 480 && pr <= .55 && y > 40 && tg <= 6) return 'go'; } // two scores: take the sure one first
-    else if (s < 300 ? y > 20 : s < 600 && y > 35 && tg <= 10) return 'go';
-  }
-  if (G.q > 4 && !G.po && lead === 0 && s < 130) return pr > .4 ? 'fg' : 'go'; // regular season overtime: a punt now is a tie
-  if (G.q === 2 && G.t < 15 * G.spp / 28) return pr > .12 ? 'fg' : y > 40 ? 'go' : 'punt'; // last snap of the half
-  if (pr > .55) return tg <= 1 && y > 60 && s > 300 && chance(.35) ? 'go' : 'fg'; if (lead > 0 && s < 300) return y > 62 && tg <= 2 && lead<=8 ? 'go' : 'punt';
-  if (y > 62) return chance(tg <= 2 ? .85 : tg <= 5 ? .6 : tg <= 8 ? .3 : 0) ? 'go' : pr > .38 ? 'fg' : y > 72 ? 'go' : 'punt'; return tg <= 2 && y > 45 && chance(.5) ? 'go' : 'punt';
-}
 // ---- one simulated play ----
 // How much of a runner a quarterback is: 0 for a statue, about .7 for a speed of 8, 1 for the very fastest.
 const legs = (o,q) => clamp((o.e(q,'spd')-4.8)/4.2,0,1);
@@ -298,7 +283,7 @@ function simStep(G) {
   }
   const last = G.q > 4 && G.otp === 1 && lead < 0, desperate = last || (left < 240 * k && lead < 0) || (G.q > 4 && !G.po && lead === 0 && G.t < 200 * k); // last: overtime, and this is their only chance to answer
   if (G.dn === 4) {
-    const d = fgDist(G), pr = fgProb(o, d), c = fourthCall(G, pr, lead, left / k, last);
+    const d = fgDist(G), pr = fgProb(o, d), c = fourthCall(G);
     if (c === 'fg') { doFg(G, chance(pr), d); return; } if (c === 'punt') { doPunt(G); return; }
   }
   if (((G.q === 2 && G.t < 12 * k) || (G.q >= 4 && G.t < 12 * k && lead <= 0 && lead >= -3)) && fgProb(o, fgDist(G)) > .35) { const d = fgDist(G); doFg(G, chance(fgProb(o, d)), d); return; }
