@@ -17,4 +17,12 @@
 /* asking for a trade in My Career */
 .qtlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:10px 0}
 .qtlist .v2offer{width:100%;cursor:pointer;font:inherit}.qtlist .v2offer.on{outline:2px solid #ead391;outline-offset:-2px}
-.v2shell.v2shell.v2shell .qtlist .v2offer.on :is(small,strong,b){color:#10201d!important}
+.v2shell.v2shell.v2shell .qtlist .v2offer.on{background:color-mix(in srgb,var(--flag) 16%,var(--bg))!important}.v2shell.v2shell.v2shell .qtlist .v2offer.on :is(small,strong,b){color:var(--ink)!important}
+/* the contract buttons and the talks in My Career */
+.qnbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:14px}
+#mc .qnbtns .qnbig{display:grid;gap:3px;text-align:left;padding:11px 14px;min-height:62px;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,var(--bg));border:1px solid var(--line);border-left:5px solid var(--flag);border-radius:4px}
+#mc .qnbtns .qnbig b{font-weight:400;font-size:21px;color:var(--ink)}#mc .qnbtns .qnbig small{font-size:16px;color:var(--dim)}#mc .qnbtns .qnbig:is(.selected,:hover){border-color:var(--flag)}#mc#mc .qnbtns .qnbig.selected{background:color-mix(in srgb,var(--flag) 16%,var(--bg))!important}#mc#mc .qnbtns .qnbig.selected :is(b,small){color:var(--ink)!important}
+.qnact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto!important}
+.qnrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.qnrow strong{font-weight:400;font-size:30px;min-width:150px;text-align:center}.qnrow strong small{font-size:16px}
+.qnoffer{display:flex;gap:14px;align-items:center;margin:8px 0}.qnoffer strong{display:block;font-weight:400;font-size:27px}
+@media(max-width:700px){#mc .v2offer:has(.qnact){flex-wrap:wrap}.qnact{flex:1 0 100%!important}}

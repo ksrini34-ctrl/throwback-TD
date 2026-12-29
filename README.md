@@ -13,6 +13,13 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Your contract in My Career
+
+- NFL My Career has two contract buttons on the home page (Your contract) and on Career > Contract: Request a trade, and Talk about an extension. Each says where things stand and opens right under the buttons.
+- Extension talks open with two years left, or earlier at 70 coach trust. In free agency every offer has a Negotiate button, and your agent can call more clubs once.
+- In talks you name a salary and 1 to 5 years. The club agrees, moves toward you or makes its last offer after about three tries. What a club would pay at most depends on your rating, how much it needs a quarterback, its cap room, your agent, your image and, for your own club, the coach's trust. An extension replaces the old deal, so cheap years you still owe pull the price down.
+- Code: `js/qbdeal.js`. Test: `tests/qbtrade-browser.cjs` goes through trade, extension and free agency.
+
 ## Next update — Smarter fourth downs
 
 - Your coach in My Career, the Coach's pick label and every computer team now choose between going for it, kicking and punting by the chance to win after each choice: yards to go, spot, score, time left, timeouts, the kicker and the matchup. Before, your coach went for it on 4th and 4 or shorter from anywhere on the field, and short quarters made it misread the clock.
@@ -21,7 +28,7 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
 ## Next update — Asking for a trade
 
-- NFL My Career, My QB > Contract: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.
+- NFL My Career, Career > Contract > Request a trade: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.
 - When they agree they look for a deal every week until Week 12 and at each step of the offseason. The offers follow the same trade values and cap rules as Franchise. You hear every offer first and can take it, turn it down or stay. Your contract goes with you, and you start over with a new coach. One trade a season.
 - Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, hurt, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
 

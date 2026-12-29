@@ -2,7 +2,7 @@
 const fs = require('fs'), src = fs.readFileSync(__dirname + '/careers.cjs', 'utf8').split('\n').slice(5, 11).join('\n');
 globalThis.FAILS = 0; globalThis.PARTS = process.argv[2] ? [process.argv[2]] : ['ask', 'move', 'hurt', 'real', 'spread', 'seasons'];
 require('./load.cjs')(src + `
-const fresh = (o = {}, v = {}, wk = 4) => { start('player', { tier: 'great', ...v }, { stories: 0, life: 0, ...o }); clear(); let n = 0; while ((L.phase !== 'reg' || L.week < wk) && n++ < 30) { clear(); ACT.v2advance(); } clear(); v2PrepRoster(); };
+const fresh = (o = {}, v = {}, wk = 4) => { start('player', { tier: 'great', ...v }, { stories: 0, life: 0, ...o }); clear(); let n = 0; while ((L.phase !== 'reg' || L.week < wk) && n++ < 30) { clear(); ACT.v2advance(); } clear(); v2PrepRoster(); UI.qcv = 'trade'; };
 const legal = t => POS.every(k => activeN(t, k) >= LIMIT[k]) && capUsed(t) <= CAP + 8, force = f => { const h = compHash; compHash = x => String(x).startsWith('qt:') ? f : h(x); return () => compHash = h; };
 const T_ = {
   ask() {
