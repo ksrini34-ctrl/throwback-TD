@@ -1,5 +1,5 @@
 // Presentation and career-history extension. No business/contract rules modified.
-const POL={defaults:{theme:'dark',names:1,advanced:1,stadium:1,cinema:1,crowd:70,effects:100,menu:70,motion:1},prefs:{},drag:null};
+const POL={defaults:{theme:'dark',names:1,advanced:1,stadium:1,cinema:1,crowd:70,effects:100,menu:70,motion:1,recap:1},prefs:{},drag:null};
 try{POL.prefs={...POL.defaults,...JSON.parse(localStorage.getItem('td-polish-settings')||'{}')}}catch(e){POL.prefs={...POL.defaults}}
 function polSet(k,v){if(!(k in POL.defaults))return;POL.prefs[k]=k==='theme'?v:+v;try{localStorage.setItem('td-polish-settings',JSON.stringify(POL.prefs))}catch(e){}polTheme();}
 function polTheme(){const r=document.documentElement;r.setAttribute('data-td-theme',POL.prefs.theme);r.setAttribute('data-td-motion',POL.prefs.motion?'on':'off');r.setAttribute('data-td-team',L?'yes':'no');r.setAttribute('data-td-stage',L?.phase==='post'?(L.round===3?'championship':'playoffs'):'regular');}
