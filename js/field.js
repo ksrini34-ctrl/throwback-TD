@@ -492,7 +492,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     // Down the field a defender who got to the spot is playing the ball too, and a second man makes it a jump ball in a crowd.
     const jump=contested?clamp((b.d-20)/12,0,1)*(.16*clamp(contest/1.2,0,1)+(ds[1]&&ds[1][1]<2.2?.12:0)+.24*this.deepHab()):0;
     // A ball that missed its spot is behind him, low or high: harder to hold, and he loses his stride for it.
-    const errant=clamp(((b.wild||0)-.7)*(.27-.016*hnd),0,.5);
+    const errant=clamp(((b.wild||0)-.9)*(.27-.016*hnd),0,.5);
     const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-errant-stretch*.04-deep*stretch*.035-deny-jump+(gameArcade()?.02:0),.18,.995);
     b.off=Math.max(stretch,clamp(((b.wild||0)-.5)/2,0,.8));
     if(chance(hands)){
