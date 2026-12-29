@@ -113,3 +113,14 @@ html{font-size:calc(var(--ts)*min(calc((100vw - env(safe-area-inset-left) - env(
  .v2body{padding:8px 0 10px;gap:8px}.v2foot{padding:6px 0 8px}.v2foot>.v2btn{min-height:36px;padding:5px 12px}
  .v2panel{padding:10px 12px}
 }
+/* ---- text follows the theme: titles take the theme's own accent, and nothing keeps a color of its own ---- */
+:root{--title:color-mix(in srgb,var(--flag) 62%,var(--ink))}
+:root:not([data-td-theme=retro]) :is(.v2shell,.dlg,.v2event,.pg) :is(h1,.v2modecopy h2,.v2tier h2,.v2role h2,.v2match h2,.v2heroname h2,.c302-menu strong):not(.good,.badc){color:var(--title)}
+:root:not([data-td-theme=retro]) .v2tierbadge{color:var(--title)}
+:root:not([data-td-theme=retro]) .pg :is(.dim,.v2muted){color:var(--dim)!important}
+.pol-legend span{color:var(--ink)!important}:root:is([data-td-theme=light],[data-td-theme=paper]) .pol-legend span{filter:none}
+/* The franchise calendar sits on the team's color, whatever the theme. */
+:root:not([data-td-theme=retro]) .pg .nd:not(.now) .flag{color:var(--ti)!important}
+/* Before a team is picked the main button takes the theme's color instead of a fixed red. */
+:root[data-td-team=no]:not([data-td-theme=retro]) :is(.v2shell,.dlg) .v2btn.v2primary{background:var(--flag);color:var(--bg);border-color:var(--flag)}
+:root[data-td-theme=retro] .v2schedulegame.current small{color:#cddac8}

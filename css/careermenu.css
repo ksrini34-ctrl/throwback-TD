@@ -1,0 +1,109 @@
+/* My Career, NFL and college (js/careermenu.js). Everything hangs on #mc, so no other mode changes. Colors only come from the theme. */
+#mc{--mct:var(--title);--mcr:color-mix(in srgb,var(--line) 62%,transparent);--mcteam:color-mix(in srgb,var(--t1) 24%,var(--deep));max-width:1360px;background:var(--bg);color:var(--ink);border:0;box-shadow:none}
+#mc h1{color:var(--mct);text-shadow:none;font-size:clamp(30px,3.6vw,46px);line-height:.95}
+#mc .v2eyebrow{display:none}
+#mc .v2head{border:0;background:none;min-height:0;padding:20px 0 12px}#mc .v2head p{color:var(--dim)}
+#mc .v2body{background:none;padding:4px 0 28px;gap:22px;scrollbar-color:var(--line) transparent}
+/* ---- the frame ---- */
+#mc.mcgrid{padding:0;grid-template:"id head" auto "nav main" minmax(0,1fr) "save main" auto / 218px minmax(0,1fr)}
+#mc>.mcid,#mc>.mcnav,#mc>.mcsave{background:var(--deeper)}
+#mc>.mcid{grid-area:id;display:flex;align-items:center;gap:12px;padding:20px 16px 14px;min-width:0}
+.mcid>div{min-width:0}.mcid b{display:block;font:400 21px/1.05 var(--head);color:var(--ink)}#mc .mcid small{display:block;margin-top:4px;font-size:16px;color:var(--dim)}.mcid img{flex:none;width:52px;height:auto}
+#mc.mcgrid>.v2head{grid-area:head;padding-inline:28px}#mc.mcgrid>.v2body{grid-area:main;padding-inline:28px}#mc.mcgrid>.v2foot{grid-area:main;align-self:end;z-index:2;margin:0 28px}
+#mc>.mcnav{grid-area:nav;display:flex;flex-direction:column;gap:2px;padding:10px 0;overflow-y:auto;scrollbar-width:thin}
+#mc .mcnav .v2btn{display:flex;align-items:center;gap:13px;width:100%;min-height:48px;margin:0;padding:0 16px;font-size:21px;text-align:left;text-transform:none;letter-spacing:0;color:var(--dim);background:none;border:0;border-left:5px solid transparent;border-radius:0;box-shadow:none}
+#mc .mcnav .v2btn:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);filter:none}
+#mc .mcnav .v2btn.selected{color:var(--flag);background:var(--bg);border-left-color:var(--flag)}
+#mc .mcnav .v2btn:focus-visible{outline:3px solid var(--flag);outline-offset:-3px}
+.mcicon{flex:none;width:22px;height:22px}
+#mc>.mcsave{grid-area:save;display:flex;gap:8px;padding:12px 16px 18px}
+#mc .mcsave .r232-save{flex:1;min-width:0;min-height:40px;margin:0;font-size:18px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;box-shadow:none}
+/* ---- panels: a title on a line, then the content. No box inside a box. ---- */
+#mc :is(.v2panel,.pn){background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+#mc .v2panel h2{margin:0 0 10px;padding:0 0 7px;font-size:25px;line-height:1;color:var(--mct)!important;border-bottom:2px solid var(--line)}
+#mc .v2panel h3{color:var(--flag)!important;font-size:20px;margin:18px 0 4px}
+#mc .v2panel p{color:var(--ink)}#mc .v2panel p.v2muted{color:var(--dim)!important}
+#mc .v2panel.v2gold{background:color-mix(in srgb,var(--flag) 13%,var(--deep));border-left:5px solid var(--flag);padding:14px 16px}#mc .v2panel.v2gold h2{border:0;padding:0}
+#mc .cihead{margin-bottom:12px;padding-bottom:7px;border-bottom:2px solid var(--line)}#mc .cihead h2{border:0;padding:0;margin:0}
+#mc :is(.cxtwo,.v2dashboardgrid,.cxstack,.v2builder,.v2teamsetup,.cxsetup){gap:24px 32px}
+/* ---- buttons ---- */
+#mc :is(.v2body,.v2foot) .v2btn{min-height:42px;padding:7px 15px;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,var(--bg));border:1px solid transparent;border-radius:4px;box-shadow:none;text-transform:none;letter-spacing:0}
+#mc :is(.v2body,.v2foot) .v2btn:hover{border-color:var(--flag);filter:none}
+#mc :is(.v2body,.v2foot) .v2btn:is(.selected,.on){color:var(--bg);background:var(--flag)}
+:root:not([data-td-team=no]) #mc :is(.v2body,.v2foot) .v2btn.v2primary{color:var(--ti);background:var(--t1);border-color:color-mix(in srgb,var(--t1),var(--ink) 45%)}
+#mc .cihead .v2btn{min-height:34px;padding:4px 11px;font-size:17px}
+[data-td-team=no] #mc :is(.v2body,.v2foot) .v2btn.v2primary{color:var(--bg);background:var(--flag);border-color:var(--flag)}
+/* the choices at the top of a page read as tabs */
+#mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar){display:flex;flex-wrap:nowrap;gap:0;margin:0;padding:0;border:0;border-bottom:2px solid var(--line);background:none;overflow-x:auto;scrollbar-width:none}
+#mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar)>.v2btn{flex:none;min-width:0;min-height:44px;margin:0;padding:6px 18px 4px;font-size:19px;white-space:nowrap;color:var(--dim);background:none;border:0;border-bottom:4px solid transparent;border-radius:0}
+#mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar)>.v2btn:hover{color:var(--ink)}
+#mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar)>.v2btn.selected{color:var(--flag);border-bottom-color:var(--flag)}
+#mc .cilinks>.v2btn{color:var(--ink)}
+/* ---- numbers: one strip with hairlines ---- */
+#mc :is(.citiles,.v2statgrid,.v2info){gap:14px 0}
+#mc .v2stat{background:none;border:0;border-left:1px solid var(--mcr);padding:0 8px 0 13px}
+#mc .v2stat small{color:var(--dim)!important;font-size:15px;letter-spacing:0;text-transform:none;margin:0}
+#mc .v2stat strong{color:var(--ink);font-size:clamp(24px,2.5vw,33px);line-height:1.1}
+#mc .v2stat em{margin-top:1px;font-size:15px}
+#mc .v2meter{height:10px;border:0;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--ink) 14%,var(--bg))}#mc .v2meter i{background:var(--flag)}
+#mc .cxcap:after{background:var(--ink)}#mc .cxbar em{font-size:25px}
+/* ---- rows ---- */
+#mc .v2rows{gap:0}
+#mc :is(.v2schedulegame,.v2playerrow,.v2historyrow,.v2offer,.v2trainrow){min-height:44px;padding:7px 8px;background:none;border:0;border-bottom:1px solid var(--mcr);border-radius:0;box-shadow:none;color:var(--ink)}
+#mc .v2rows>:last-child{border-bottom:0}
+#mc .v2playerrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);filter:none}
+#mc .v2schedulegame.current{background:color-mix(in srgb,var(--flag) 16%,var(--bg));box-shadow:inset 4px 0 var(--flag)}
+#mc :is(.v2schedulegame>b,.v2playerrow>b){color:var(--dim)}#mc :is(.v2playerrow,.v2offer,.v2historyrow,.v2schedulegame) strong:not(.good,.badc){color:var(--ink)}
+#mc .v2schedulegame small{color:var(--dim)}
+#mc .cxres,#mc .cst,#mc .cxperson,#mc .v2newsrow,#mc .v2setting,#mc .v2attribute{border-color:var(--mcr)}#mc .v2panel>.cxres:first-of-type,#mc :is(.v2newsrow,.cst):first-of-type{border-top:0}
+#mc :is(.v2setting b,.cxsw b,.cxpick b,.cxcore b,.cxgoals b,.cxbar b,.cxgrade b,.v2teambig h2){color:var(--ink)}#mc :is(.cxgoals,.cxcore) div{border-color:var(--flag)}#mc .cxsay{color:var(--ink)}
+/* ---- cards you press ---- */
+#mc :is(.c302-menu,.cxpick button,.cxsw,.v2role,.v2fate,.v2tier,.v2teamgrid button,.c302-roster,.c302-face,.c271-conf,.c271-school,.c271-profile){color:var(--ink);background:var(--deep);border:1px solid transparent;border-radius:4px;box-shadow:none}
+#mc .c271-conf-title{color:var(--mct)}#mc .c271-school{border-left:6px solid var(--school)}
+#mc :is(.c302-menu,.cxpick button,.cxsw,.v2role,.v2fate,.v2tier,.v2teamgrid button,.c271-conf,.c271-school):not(:disabled):hover{border-color:var(--flag);filter:none}
+#mc :is(.cxpick button.on,.cxsw.on,.v2role.selected,.v2fate.selected,.v2teamgrid button.selected){border-color:var(--flag);box-shadow:inset 0 0 0 1px var(--flag)}
+#mc .c302-menu{min-height:84px;padding:14px 16px}#mc .c302-menu strong{color:var(--mct);font-size:25px}#mc :is(.v2fate b,.v2role h2){color:var(--mct)}#mc .v2fate span{color:var(--dim)}
+#mc .v2tier{border-top:5px solid var(--tier)}#mc .v2tier :is(h2,.v2tierbadge){color:var(--mct)}#mc .v2tierbadge{background:none;border-color:var(--mcr)}#mc .v2tier p{color:var(--dim)}#mc .v2tierpts small{color:var(--dim)}#mc .v2tier>b{border-radius:3px}
+#mc .v2attribute button{color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,var(--bg));border:1px solid transparent;border-radius:4px;box-shadow:none}#mc .v2attribute button:not(:disabled):hover{border-color:var(--flag)}
+#mc .s231-advanced{background:var(--deep);border:0;border-radius:4px}#mc :is(input[type=text],select){color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:4px}
+#mc .ciscroll .qs :is(td,th){border-color:var(--mcr)}#mc .ciscroll .qs th{color:var(--dim);font-weight:400}
+/* ---- home: you against the next team ---- */
+.mcstage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);background:var(--mcteam);border-top:6px solid var(--t1);box-shadow:0 3px 0 var(--t2) inset}
+#mc .mcstage>:is(.v2hero,.v2match){background:none;border:0;box-shadow:none;min-height:0;padding:24px 24px 20px;margin:0}
+#mc .mcstage>.v2match{border-left:1px solid color-mix(in srgb,var(--ink) 22%,transparent);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-content:space-between}
+#mc .mcstage>.v2match>div:first-child:not(:has(img)){grid-column:1/-1}
+#mc .mcstage>.v2match>:is(.v2row,.v2btn){grid-column:1/-1;margin:0}#mc .mcstage>.v2match>.v2row{display:flex;gap:8px;flex-wrap:wrap}
+#mc .mcstage .v2match .v2row .v2btn{flex:1 1 auto}#mc .mcstage .v2btn.v2primary{order:-1;flex:2 1 150px;min-height:50px;font-size:23px}
+#mc .mcstage .v2btn:not(.v2primary){background:color-mix(in srgb,var(--ink) 13%,transparent)}
+#mc .mcstage .v2hero>img{display:none}#mc .mcstage .v2hero{gap:22px;align-items:center}
+#mc .mcstage .v2heronum{min-width:112px;font-size:clamp(74px,8.4vw,112px);line-height:.72;color:var(--mct)!important;gap:7px}#mc .mcstage .v2heronum>small{font-size:15px;letter-spacing:.02em;color:var(--ink)!important}
+#mc .mcstage :is(.v2heroname,.v2match) :is(small,p){color:var(--ink)!important;letter-spacing:.02em;font-size:17px}#mc .mcstage h2{color:var(--ink);font-size:clamp(30px,3.5vw,46px);line-height:.95;margin:5px 0 7px;padding:0;border:0}
+#mc .mcstage .v2calendaricon{color:var(--bg);background:var(--flag);border-radius:4px}
+#mc .mcseason .v2stat strong{font-size:clamp(28px,3.3vw,44px)}#mc .mcseason .citiles>:first-child{border:0;padding-left:0}
+.mccols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px 36px;align-items:start}.mccol{display:grid;gap:30px;min-width:0}.mccols>.mccol:empty{display:none}
+#mc .mccol .citiles{grid-template-columns:repeat(4,minmax(0,1fr))}#mc .mccol .citiles>:nth-child(4n+1){border:0;padding-left:0}#mc .mccol .cihead{row-gap:6px}#mc .mccol .cxbar{grid-template-columns:minmax(0,1fr) minmax(70px,1.1fr) 34px}
+.mcmore{display:flex;flex-wrap:wrap;gap:8px}
+#mc.mchome .v2head{padding-bottom:10px}
+/* ---- making a quarterback ---- */
+#mc.mcset .v2foot{background:none;border-top:2px solid var(--line)}#mc.mcset .v2stamp{color:var(--mct);border-color:var(--line);box-shadow:none;background:none}
+/* ---- smaller windows ---- */
+@media(max-width:1080px){#mc.mcgrid{grid-template-columns:184px minmax(0,1fr)}#mc>.mcid{padding-inline:12px;gap:9px}.mcid img{width:42px}#mc .mcnav .v2btn{padding-inline:12px;font-size:19px}#mc>.mcsave{padding-inline:12px}#mc.mcgrid>.v2head,#mc.mcgrid>.v2body{padding-inline:18px}#mc .mccol .v2stat.ci{padding:0 3px 0 8px}#mc .mccol .v2stat.ci :is(small,em){font-size:14px}.mccols{gap:26px}#mc .mcstage>:is(.v2hero,.v2match){padding:18px 16px}}
+@media(max-width:920px){.mcstage,.mccols{grid-template-columns:minmax(0,1fr)}#mc .mcstage>.v2match{border-left:0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}}
+@media(orientation:landscape) and (max-height:480px){#mc>.mcid{padding:8px 12px}.mcid img{width:32px}#mc .mcid b{font-size:18px}#mc>.mcnav{padding:2px 0}#mc .mcnav .v2btn{min-height:40px}#mc>.mcsave{padding-block:5px 8px}#mc .mcsave .r232-save{min-height:36px}#mc.mcgrid>.v2head{padding-block:10px 6px}#mc .mcstage{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}#mc .mcstage>.v2match{border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}#mc .mcstage>:is(.v2hero,.v2match){padding:12px}#mc h1{font-size:26px}}
+/* a phone: who you are on top, the menu along the bottom */
+@media(max-width:700px){
+ #mc.mcgrid{grid-template:"id save" auto "head head" auto "main main" minmax(0,1fr) "nav nav" auto / minmax(0,1fr) auto}
+ #mc>.mcid{padding:9px 12px;gap:10px}.mcid img{width:36px}#mc .mcid b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mc .mcid small{margin-top:1px;font-size:15px}
+ #mc>.mcsave{padding:9px 12px;align-items:center}#mc .mcsave .r232-save{min-height:36px;padding:3px 11px;font-size:16px}
+ #mc.mcgrid>.v2head{padding:12px 14px 8px}#mc h1{font-size:30px}#mc.mcgrid>.v2body{padding:4px 14px 22px}#mc.mcset{padding-inline:14px}
+ #mc>.mcnav{flex-direction:row;gap:0;padding:0 2px env(safe-area-inset-bottom);overflow:visible;border-top:2px solid var(--line)}
+ #mc .mcnav .v2btn{flex:1 1 0;min-width:0;width:auto;min-height:58px;padding:5px 0 4px;flex-direction:column;justify-content:center;gap:4px;font-size:15px;line-height:1;white-space:nowrap;text-align:center;border-left:0;border-top:4px solid transparent}
+ #mc .mcnav .v2btn.selected{border-top-color:var(--flag)}.mcicon{width:20px;height:20px}
+ #mc .mcstage>:is(.v2hero,.v2match){padding:16px 14px}#mc .mcstage .v2heronum{min-width:92px;font-size:72px}#mc .mcstage h2{font-size:31px}
+ #mc :is(.citiles,.mccol .citiles){grid-template-columns:repeat(4,minmax(0,1fr))}#mc .v2stat.ci{padding:0 4px 0 8px}#mc .citiles>.v2stat:nth-child(4n+1){border:0;padding-left:0}#mc .mcseason .v2stat strong{font-size:27px}#mc .v2stat strong{font-size:23px}#mc .v2stat.ci :is(small,em){font-size:14px}
+ #mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar){margin-inline:-14px;padding-inline:4px}#mc :is(.v2body>.cxsub,.cilinks,.s231-tabbar)>.v2btn{padding-inline:12px;font-size:18px}
+ #mc .cihead{display:flex}#mc .cihead .v2row{order:0;margin:0}#mc .cihead .v2btn{flex:0 1 auto;min-height:38px}#mc .cihome{display:block}
+ #mc .mccol .cxbar{grid-template-columns:minmax(0,1.3fr) minmax(50px,.8fr) 30px}
+}
+@media(max-width:700px){[data-td-text=xl] #mc .citiles,[data-td-text=large] #mc .citiles{grid-template-columns:repeat(2,minmax(0,1fr))}[data-td-text=xl] #mc .citiles>:nth-child(odd),[data-td-text=large] #mc .citiles>:nth-child(odd){border:0;padding-left:0}[data-td-text=xl] #mc .citiles>:nth-child(even),[data-td-text=large] #mc .citiles>:nth-child(even){border-left:1px solid var(--mcr);padding-left:8px}}
+@media(max-width:350px){#mc :is(.citiles,.mccol .citiles){grid-template-columns:repeat(2,minmax(0,1fr))}#mc .mcnav .v2btn{font-size:14px}#mc .mcstage .v2hero{gap:12px}}

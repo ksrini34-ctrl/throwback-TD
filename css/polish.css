@@ -1,6 +1,6 @@
 /* Shared presentation layer. Classic keeps the source palette; other themes share team accents. */
-:root[data-td-theme=dark]{--bg:#101e23;--deep:#182a30;--deeper:#101b20;--line:#335056;--edge:#0c171c;--ink:#eff3ef;--dim:#bbc9c9;--flag:#e7bd71;--bad:#ffa49a;--good:#9dd8a4;--go:#a66a30}
-:root[data-td-theme=light]{color-scheme:light;--bg:#e9ede9;--deep:#f7f9f7;--deeper:#dce3e0;--line:#b5c5c0;--edge:#c7cfca;--ink:#17272d;--dim:#344a4d;--flag:#805000;--bad:#9a292a;--good:#19663b;--go:#9e5b20}
+:root[data-td-theme=dark]{--bg:#101e23;--deep:#182a30;--deeper:#101b20;--line:#335056;--edge:#0c171c;--ink:#f4ead4;--dim:#b7c8c4;--flag:#e7bd71;--bad:#ffa49a;--good:#9dd8a4;--go:#a66a30}
+:root[data-td-theme=light]{color-scheme:light;--bg:#e9ede9;--deep:#f7f9f7;--deeper:#dce3e0;--line:#b5c5c0;--edge:#c7cfca;--ink:#0f3340;--dim:#3c5a63;--flag:#8a4b00;--bad:#9a292a;--good:#19663b;--go:#9e5b20}
 :root[data-td-theme=dark] .v2shell,:root[data-td-theme=light] .v2shell{--v2bg:var(--bg);--v2card:var(--deep);--v2line:var(--line);--v2paper:var(--ink);--v2muted:var(--dim);--v2gold:var(--flag);background:var(--bg);border:0;box-shadow:none;color:var(--ink)}
 :root:not([data-td-theme=retro]) .v2panel,:root:not([data-td-theme=retro]) .pn{background:var(--deep);border:1px solid var(--line);box-shadow:none;border-radius:8px}
 :root:not([data-td-theme=retro]) .v2panel h2,:root:not([data-td-theme=retro]) .v2panel h3,:root:not([data-td-theme=retro]) .v2head h1,:root:not([data-td-theme=retro]) .v2panel p{color:var(--ink);text-shadow:none}
