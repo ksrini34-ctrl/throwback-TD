@@ -289,12 +289,25 @@ for(const k of v2Restricted){if(typeof ACT[k]!=='function')continue;const old=AC
 const v2HeadOnField=()=>L?.mode==='coach'&&L.coachCareer?.role==='hc';
 const v2OnlyOffense=()=>L&&!v2Franchise()&&!v2HeadOnField();
 const v2OldFourth=Game.fourth,v2OldPat=Game.pat,v2OldKickChoice=Game.kickChoice,v2OldToss=Game.toss,v2OldOppDraw=Game.oppDraw,v2OldMenu=Game.act.menu,v2OldTimeout=Game.act.timeout,v2OldFG=Game.act.fg;
-Game.fourth=function(){if(!v2OnlyOffense())return v2OldFourth.call(this);const G=this.G;this.clock();this.paid=1;if(G.over)return this.next();const c=fourthAdvice(G);if(c==='go4')return this.line();if(c==='fg'){const d=fgDist(G);doFg(G,chance(fgProb(G.tm[G.poss],d)),d);}else doPunt(G);G.running=false;this.next();};
+Game.fourth=function(){if(!v2OnlyOffense())return v2OldFourth.call(this);const G=this.G;this.clock();this.paid=1;if(G.over)return this.next();const c=fourthAdvice(G);if(c==='go4')return this.line();if(c==='fg'&&this.clutch())return this.sendKick();if(c==='fg'){const d=fgDist(G);doFg(G,chance(fgProb(G.tm[G.poss],d)),d);}else doPunt(G);G.running=false;this.next();};
 Game.pat=function(){if(!v2OnlyOffense())return v2OldPat.call(this);const G=this.G;if(twoAdvice(G)==='two')return this.line(true);const k=G.tm[G.poss].lu.K[0],ok=chance(clamp(.90+G.tm[G.poss].e(k,'kac')*.009,0,.99));rec(G,k,'xpa');if(ok)rec(G,k,'xpm');doPat(G,ok);return this.next();};
 Game.kickChoice=function(){if(!v2OnlyOffense())return v2OldKickChoice.call(this);this.G.on=0;this.next();};
 Game.toss=function(){if(!v2OnlyOffense())return v2OldToss.call(this);this.G.toss=0;this.next();};
 Game.act.timeout=function(){if(v2OnlyOffense()&&Game.G.poss!==Game.mine)return nope('The head coach manages defensive timeouts.');return v2OldTimeout();};
-Game.act.fg=function(){if(v2OnlyOffense())return nope('Your special teams coach makes that call.');return v2OldFG();};
+// Late kicks when you only run the offense. The Kick button is there when the coach would allow it, on any down, and you aim the kick.
+// With time for no more than one play he sends the kicker out himself, whatever the down. Seconds are those on the game clock.
+Object.assign(Game,{
+  lead(){const G=this.G;return G.sc[this.mine]-G.sc[1-this.mine];},
+  kickOdds(){const G=this.G;return fgProb(G.tm[this.mine],fgDist(G));},
+  kickOk(){const G=this.G;return (G.q===2||G.q>3&&this.lead()>=-3)&&this.kickOdds()>=.15;},
+  // A kick that wins or ties the game at the end is always yours to aim.
+  clutch(){const G=this.G,d=this.lead();return d<=0&&d>=-3&&(G.q===4&&G.t<60||G.q>4);},
+  lastKick(){const G=this.G,d=this.lead();return G.phase==='play'&&G.poss===this.mine&&G.dn<4&&G.t<=7&&(G.q===2||(G.q===4||G.q>4&&!G.po)&&d<=0&&d>=-3)&&this.kickOdds()>=.2;},
+  sendKick(){const G=this.G,d=this.lead();this.hud();this.show(10+G.yl);F.setup(F.autoPlay());F.st='idle';F.carrier=null;this.pre();if(d<=0&&G.q>3)toast(d<-2?'This kick ties it.':'This kick is for the lead.');v2OldFG();},
+});
+Game.act.fg=function(){if(v2OnlyOffense()&&!Game.kickOk())return nope('A field goal does not help enough here.');return v2OldFG();};
+{const old=Game.hud;Game.hud=function(){old.call(this);if(!Tut.on&&this.G&&v2OnlyOffense()&&!this.kickOk())for(const b of document.querySelectorAll('#sb [data-a="fg"]'))b.remove();};}
+{const old=Game.line;Game.line=function(two){const G=this.G;if(two||Tut.on||!v2OnlyOffense()||G.dn>3)return old.call(this,two);this.clock();this.paid=1;if(!this.lastKick())return old.call(this,two);if(G.q>3)return this.sendKick();const d=fgDist(G),ok=chance(this.kickOdds());doFg(G,ok,d);toast(ok?`Field goal good from ${d}`:`Field goal missed from ${d}`);SND.play(ok?'good':'miss');G.running=false;this.next();};}
 Game.act.menu=function(){if(v2Franchise())return v2OldMenu();if(Game.G.poss!==Game.mine&&!Game.G.over&&F.st==='idle') {Game.paused=true;clearTimeout(Game.tm);Game.oppDraw();}modal('<h2>Game menu</h2><div class="gmn">'+btn('close','Back to game','go')+btn('livebox','Box score')+(L.mode==='coach'&&L.coachCareer.role==='rb'?btn('backs','Running backs'):'')+btn('howto','How to play')+btn('mute',L.set.sound?'Sound off':'Sound on')+btn('simrest','Sim rest of game')+btn('quitgame','Save and leave')+'</div>');};
 function v2DefenseScheme(n){if(!v2HeadOnField()||!D_SCHEME[n]||Game.G.poss===Game.mine||Game.G.over)return;const G=Game.G,o=G.tm[Game.mine],t=T(me()),prior=t.coach.ds;t.coach.ds=n;const s=side(me(),G.ex[Game.mine]);t.coach.ds=prior;Object.assign(s.tr,o.tr);s.adv=o.adv;G.tm[Game.mine]=s;G.v2Def=n;Game.keep();Game.oppDraw();}
 ACT.v2def=v2DefenseScheme;

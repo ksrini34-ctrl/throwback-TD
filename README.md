@@ -13,6 +13,13 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Late field goals in the careers
+
+- In NFL My Career and as an assistant coach, the Kick button late in a half was refused and the coach only kicked on fourth down, so the clock could run out on a winning kick. Now the button works on any down when a field goal helps, and you aim the kick.
+- With seven seconds or less, tied or down three or less, the coach sends the kicker out himself on any down. Before halftime he takes the points the same way.
+- Fourth down kicks that win or tie the game in the last minute are yours to aim too; others stay automatic.
+- Code: `js/v2.js` (kickOk, clutch, lastKick). Test: `tests/lastkick-browser.cjs`.
+
 ## Next update — Your contract in My Career
 
 - NFL My Career has two contract buttons on the home page (Your contract) and on Career > Contract: Request a trade, and Talk about an extension. Each says where things stand and opens right under the buttons.
