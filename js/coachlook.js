@@ -86,7 +86,7 @@ function clCol(title, a, list, v, rec, off, cl = '') { // one column of the shee
   return `<div class="clcol ${cl}"><h3>${title}</h3>${Object.entries(list).map(([k, [n, d]]) => `<button class="${String(k) === String(v) ? 'cur' : ''}" aria-pressed="${String(k) === String(v)}" ${off ? 'disabled' : ''} data-a="${a}|${k}"><b>${n}${String(k) === String(rec) ? '<u>Staff pick</u>' : ''}</b>${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
 }
 function clUnits() { // where the group you coach ranks
-  const c = cc(), pos = V2GROUPS[c.role]?.length ? V2GROUPS[c.role] : OFF_POS, a = L.teams.map(t => ({ t, v: 35 + avg(pos, k => avg(lineup(t.id)[k], raw)) * 13 })).sort((x, y) => y.v - x.v), r = a.findIndex(x => x.t.id === me());
+  const c = cc(), pos = V2GROUPS[c.role]?.length ? V2GROUPS[c.role] : OFF_POS, a = L.teams.map(t => ({ t, v: ovrLine(avg(pos, k => avg(lineup(t.id)[k], raw)), OVR_PRO) })).sort((x, y) => y.v - x.v), r = a.findIndex(x => x.t.id === me());
   return clBox('Unit comparison', [...a.slice(0, 5), ...(r >= 5 ? [a[r]] : [])].map(x => `<div class="clrank ${x.t.id === me() ? 'own' : ''}"><i>${a.indexOf(x) + 1}</i>${helmet(x.t, 28)}<span>${esc(tname(x.t))}</span>${tmBar(a.indexOf(x) + 1, 32)}<b>${Math.round(x.v)}</b></div>`).join(''), '', `<span>${isPosCoach(c.role) ? 'Your position group' : 'Starting offenses'}, best in the league first</span>`);
 }
 planPage = function () {
@@ -107,7 +107,7 @@ planPage = function () {
 
 // ---- development ----
 const clPlus = v => { const n = Math.round(v) || 0; return (n > 0 ? '+' : '') + n; };
-const clRange = p => { const w = v => clamp((35 + v * 13 - 40) / 60 * 100, 0, 100); return `<span class="clrange" aria-hidden="true"><i style="width:${w(raw(p)).toFixed(0)}%"></i><u style="left:${w(Math.max(p.pot, raw(p))).toFixed(0)}%"></u></span>`; }, clOvr = v => Math.round(35 + v * 13);
+const clRange = p => { const w = v => clamp((ovrLine(v, OVR_PRO) - 55) / 44 * 100, 0, 100); return `<span class="clrange" aria-hidden="true"><i style="width:${w(raw(p)).toFixed(0)}%"></i><u style="left:${w(Math.max(p.pot, raw(p))).toFixed(0)}%"></u></span>`; }, clOvr = v => ovrOf(v);
 const clSkills = (note = 1) => clBox('Your skills', Object.entries(SK).map(([k, n]) => `<div class="clskill"><b>${n}</b>${clSeg(cc().sk[k] * 10, 10, '')}<strong>${cc().sk[k].toFixed(1)}</strong>${note ? `<small>${{ teach: 'How well plans take.', scheme: 'Sharper reports and plans.', lead: 'Your voice with the team, the GM and owners.' }[k]}</small>` : ''}</div>`).join(''));
 devPage = function () {
   const c = coachReady(), slots = c.role === 'qb' ? Math.min(PLAN_SLOTS.qb, planPlayers().length * 2) : PLAN_SLOTS[c.role], out = ['Went backwards', 'Leveled off', 'On track', 'Breakthrough'], who = p => `<button class="clname" data-a="v2profile|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${spotOf(p)}, ${p.age}${p.res ? ', reserve' : ''}${p.inj && !p.inj.play ? ', <i class="badc">injured</i>' : ''}</small></span></button>`;
