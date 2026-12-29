@@ -3,6 +3,8 @@ let L = null; // the whole league save
 const STAR_TEAM = [], allStarTeam = id => !L?.college && id > 31, T = id => allStarTeam(id) ? STAR_TEAM[id - 32] : L.teams[id]; // 32 and 33 are the two All-Star teams
 const P = id => L.pl[id] || L.nflDepth?.[id];
 const ONLINE_HOLD = new Set(); // teams that belong to people in an online league, only filled while the computer looks for trades (online.js)
+// In My Career you are only the quarterback and in Coach Career only a coach: the team has its own general manager.
+const runsTeam = () => (!L.mode || L.mode === 'franchise' || !!L.college) && !L.collegeCareer, qbOnly = () => L.mode === 'player' || !!L.collegeCareer;
 const me = () => L.me, isMine = id => ONLINE_HOLD.has(id) || id === L.me && !L.auto && (!L.mode || L.mode === "franchise" || L.college); // L.auto: the computer runs your team too, for the season before you arrive
 const tm0 = t => typeof t === 'number' ? T(t) : t, solo = t => tm0(t).city === tm0(t).name; // solo: known by the city alone
 const tname = t => solo(t) ? tm0(t).city : tm0(t).city + ' ' + tm0(t).name, theT = t => (solo(t) ? '' : 'the ') + tm0(t).name;

@@ -137,7 +137,15 @@ function rankGMs() {
   }
 }
 const gmScore = t => (t.id === me() ? L.gq : t.gq) ?? 50;
-const gmName = t => { if (t.id === me()) return 'You'; if (!t.gm) { const c = makeCoach(5); t.gm = `${c.fn[0]}. ${c.ln}`; } return t.gm; };
+// Older career saves put your name where the team's own coach and general manager belong.
+function fixRoles() {
+  if (!L || runsTeam() || L.online) return; const own = c => c && c.fn ? `${c.fn} ${c.ln}` : 'The head coach', hc = L.mode === 'coach' && L.coachCareer?.role === 'hc';
+  if (qbOnly() && !L.college) { const c = T(me())?.coach; if (c?.player) { delete c.player; if (c.fn === 'Head' && c.ln === 'Coach') Object.assign(c, { fn: pick(FN), ln: pick(LN) }); if (c.yrs > 99) c.yrs = 3; } }
+  for (const aw of [L.aw, ...(L.hist || []).map(h => h.aw)]) { const x = aw?.x; if (!x) continue; if (x.gm?.n === 'You') x.gm.n = gmOf(x.gm.tid).n; if (qbOnly() && x.coach?.n === 'You') x.coach.n = own(T(x.coach.tid)?.coach); }
+  for (const a of L.night?.list || []) for (const w of a.nom || []) if (w.gm && w.n === 'You') { w.n = gmOf(w.tid).n; const f = gmFace(T(w.tid)); for (const k of ['c', 'face']) if (w[k]?.ln === 'Boss') w[k] = f; } else if (qbOnly() && w.c?.player) { delete w.c.player; w.n = own(w.c); }
+  if (!hc) for (const n of L.news || []) if (n.x) n.x = n.x.replace(/You are (\d+-\d+) against them since you took over/, 'Your team is $1 against them since you arrived');
+}
+const gmName = t => { if (!runsTeam()) return gmOf(t.id).n; if (t.id === me()) return 'You'; if (!t.gm) { const c = makeCoach(5); t.gm = `${c.fn[0]}. ${c.ln}`; } return t.gm; };
 const gmRank = () => [...L.teams].sort((a, b) => gmScore(b) - gmScore(a) || winPct(b) - winPct(a) || a.id - b.id);
 function reportCard(t, al) {
   rankGMs();

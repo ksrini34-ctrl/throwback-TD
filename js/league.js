@@ -252,10 +252,11 @@ function weekly() {
 }
 const activeUp = (tid, pos) => roster(tid).filter(p => p.pos === pos && !p.res && healthy(p)).length;
 const isRival = g => !!g && g.h !== undefined && T(g.h).conf === T(g.a).conf && T(g.h).div === T(g.a).div, rivalOf = g => T(g.h === me() ? g.a : g.h);
+const seriesT = r => runsTeam() ? `You are ${r[0]}-${r[1]} against them since you took over.` : `Your team is ${r[0]}-${r[1]} against them since you arrived.`;
 function myMorale(g) {
   const t = T(me()), c = t.coach; let d = 0; if (g && g.hs !== undefined) { const s = g.h === me() ? g.hs - g.as : g.as - g.hs; d = s > 0 ? 1.8 : s < 0 ? -1.6 : 0; }
   // Rivalry weeks: a game inside the division moves morale and your reputation twice as much, and the series is remembered.
-  const rv = d && L.phase === 'reg' && isRival(g) ? rivalOf(g) : null; if (rv) { d *= 2; const r = (L.riv || (L.riv = {}))[rv.id] || (L.riv[rv.id] = [0, 0]); r[d > 0 ? 0 : 1]++; r[2] = d > 0 ? Math.max(0, r[2] || 0) + 1 : Math.min(0, r[2] || 0) - 1; news(d > 0 ? `Rivalry win over ${theT(rv)}. The locker room is loud. You are ${r[0]}-${r[1]} against them since you took over.` : `Losing to ${theT(rv)} stings more than most. You are ${r[0]}-${r[1]} against them since you took over.`, { bad: d < 0 }); }
+  const rv = d && L.phase === 'reg' && isRival(g) ? rivalOf(g) : null; if (rv) { d *= 2; const r = (L.riv || (L.riv = {}))[rv.id] || (L.riv[rv.id] = [0, 0]); r[d > 0 ? 0 : 1]++; r[2] = d > 0 ? Math.max(0, r[2] || 0) + 1 : Math.min(0, r[2] || 0) - 1; news(d > 0 ? `Rivalry win over ${theT(rv)}. The locker room is loud. ${seriesT(r)}` : `Losing to ${theT(rv)} stings more than most. ${seriesT(r)}`, { bad: d < 0 }); }
   for (const p of roster(me())) {
     let x = d + (62 - p.morale) * .035;
     if (p.res && healthy(p)) { const s = raw(p); let r = p.exp < 2 ? .4 : p.exp < 4 ? 1.2 : p.age >= DECLINE[p.pos] ? (winPct(t) > .6 ? .5 : 1.7) : 2.2 + s * .9; if (p.ment) r *= .4; if (promiseFor(p.id, 'start')) r *= .25; x -= r; }

@@ -6,7 +6,7 @@ const seasonLine = (p, s = p.st) => { const f = k => (s[k] || 0).toLocaleString(
 const nightOn = () => L.night && !L.night.done && L.night.y === L.year && (L.phase === 'off' || L.phase === 'post' && (L.round === 3 || L.night.i >= 0));
 const starsOn = () => L.stars && !L.stars.done && L.stars.y === L.year && L.phase === 'post' && L.round === 3;
 const myStars = () => L.stars ? POS.flatMap(x => L.stars.c[T(me()).conf][x]).map(P).filter(p => p && inMe(p)) : [];
-const honorsBar = () => { const m = (a, s, t) => `<button class="msg" data-a="${a}">${icon('fa', 30)}<span class="grow"><small>${s}</small>${t}</span><u>Open</u></button>`; return nightOn() ? m('night', 'Tonight', 'Awards night') : starsOn() ? m('starcard', `${myStars().length} of yours made it`, 'The Pro Bowl') : ''; };
+const honorsBar = () => { const m = (a, s, t) => `<button class="msg" data-a="${a}">${icon('fa', 30)}<span class="grow"><small>${s}</small>${t}</span><u>Open</u></button>`; return nightOn() ? m('night', 'Tonight', 'Awards night') : starsOn() ? m('starcard', `${myStars().length} ${qbOnly() ? 'from your team' : 'of yours'} made it`, 'The Pro Bowl') : ''; };
 
 // ---- the Pro Bowl: the best of each conference, played for fun before the title game ----
 const PB_LIMIT = { QB:3, RB:3, TE:2, WR:4, OT:3, IOL:4, DL:6, LB:4, DB:6, K:1 };
@@ -16,7 +16,7 @@ function pickStars(sc) {
     let chosen = ['DL','DB'].includes(pos) ? NAT[pos].flatMap(sp => list.filter(p => p.spot === sp).slice(0,3)) : list.slice(0, PB_LIMIT[pos]);
     return [pos, chosen.map(p => { p.as = (p.as || 0) + 1; return p.id; })];
   })));
-  L.stars = { y: L.year, c }; const n = myStars(); if (n.length) { news(`${n.length > 1 ? n.length : 'One'} of your players ${n.length > 1 ? 'are Pro Bowlers' : 'is a Pro Bowler'}: ${n.map(nm).join(', ')}.`, { big: 1 }); for (const p of n) p.morale = clamp(p.morale + 4, 0, 100); }
+  L.stars = { y: L.year, c }; const n = myStars(); if (n.length) { news(`${n.length > 1 ? n.length : 'One'} ${qbOnly() ? 'from your team' : 'of your players'} ${n.length > 1 ? 'are Pro Bowlers' : 'is a Pro Bowler'}: ${n.map(nm).join(', ')}.`, { big: 1 }); for (const p of n) p.morale = clamp(p.morale + 4, 0, 100); }
   if (typeof skillsNight === 'function') skillsNight();
 }
 function buildStars() {
@@ -95,7 +95,9 @@ const awWon = N => N?.y === L.year ? N.list.filter(a => a.nom[a.w].tid === me())
 const ACH_KEY = 'rb2-ach', achAll = () => { try { return { ...JSON.parse(localStorage.getItem(ACH_KEY)), ...L?.ach }; } catch (e) { return { ...L?.ach }; } };
 function unlock(id) { if (L.auto) return; const A = L.ach || (L.ach = {}); if (A[id]) return; const all = achAll(), old = all[id]; A[id] = { y: L.year, t: T(me()).ab }; all[id] ??= A[id]; try { localStorage.setItem(ACH_KEY, JSON.stringify(all)); } catch (e) {} if (!old) { UI.won = [...(UI.won || []), ACHV.find(a => a.id === id).n]; clearTimeout(UI.wonT); UI.wonT = setTimeout(showWon, 500); } }
 function showWon() { const a = UI.won || []; UI.won = []; if (!a.length) return; toast(a.length > 3 ? `${a.length} achievements unlocked. See League, History` : `Achievement${a.length > 1 ? 's' : ''} unlocked: ${a.join(', ')}`); SND.play('prize'); }
-function checkAch(w, c = {}) { if (L.auto) return; for (const a of ACHV) if (a.w === w && a.f && !L.ach?.[a.id]) { let ok = false; try { ok = a.f(c); } catch (e) {} if (ok) unlock(a.id); } }
+// What the front office does is not yours to earn as a player or a coach.
+const ACH_GM = new Set(['ringg', 'goal', 'gm1', 'aaa', 'trade', 'steal', 'cap', 'cheap', 'staff', 'tree', 'num', 'gmy']), achFits = a => !L || runsTeam() || !ACH_GM.has(a.id);
+function checkAch(w, c = {}) { if (L.auto) return; for (const a of ACHV) if (achFits(a) && a.w === w && a.f && !L.ach?.[a.id]) { let ok = false; try { ok = a.f(c); } catch (e) {} if (ok) unlock(a.id); } }
 function gameFacts(g, G) { // everything the game achievements look at
   const m = g.h === me() ? 0 : 1, a = G.sc[m], b = G.sc[1 - m], mine = {}; for (const id in G.box) if (P(id)?.tid === me()) mine[id] = G.box[id];
   return { a, b, d: a - b, won: a > b, mine, ot: G.q > 4, played: !!G.played, wx: G.wx, audTd: !!G.audTd, rival: isRival(g), down: Math.max(0, ...G.log.map(l => l.sc[1 - m] - l.sc[m])) };
@@ -109,8 +111,8 @@ function honorsPage(k, w, h, port) {
   if (k === 'room') return roomPage(w, h, port); if (k === 'sea') return seasonsPage(w, h, port);
   if (k === 'hof') return hallPage1(w, h, port);
   if (k === 'ach') {
-    const all = achAll(), n = ACHV.filter(a => all[a.id]).length, kd = UI.sub.ak || '', list = ACHV.filter(a => !kd || (kd === 'left' ? !all[a.id] : achKind(a) === kd));
-    return tabs('ak', ACH_KIND, kd).replace('class="tabs', 'class="tabs one') + `<div class="achb"><span>${n} of ${ACHV.length} on this device</span>${bar(n, ACHV.length)}</div>` + scroller('ach', h - tabH(port) - 2.6, `<div class="achs">${list.sort((a, b) => !!all[b.id] - !!all[a.id]).map(a => { const x = all[a.id], g = !x && ACH_PROG[a.id]?.(); return `<div class="ach ${x ? 'on' : ''}"><b>${a.n}</b><small>${a.d}</small>${x ? `<em>${x.t} ${x.y}</em>` : g ? `<u>${bar(g[0], g[1])}${Math.min(g[0], g[1])}/${g[1]}</u>` : ''}</div>`; }).join('')}</div>`);
+    const all = achAll(), fit = ACHV.filter(achFits), n = fit.filter(a => all[a.id]).length, kd = UI.sub.ak || '', list = fit.filter(a => !kd || (kd === 'left' ? !all[a.id] : achKind(a) === kd));
+    return tabs('ak', ACH_KIND, kd).replace('class="tabs', 'class="tabs one') + `<div class="achb"><span>${n} of ${fit.length} on this device</span>${bar(n, fit.length)}</div>` + scroller('ach', h - tabH(port) - 2.6, `<div class="achs">${list.sort((a, b) => !!all[b.id] - !!all[a.id]).map(a => { const x = all[a.id], g = !x && ACH_PROG[a.id]?.(); return `<div class="ach ${x ? 'on' : ''}"><b>${a.n}</b><small>${a.d}</small>${x ? `<em>${x.t} ${x.y}</em>` : g ? `<u>${bar(g[0], g[1])}${Math.min(g[0], g[1])}/${g[1]}</u>` : ''}</div>`; }).join('')}</div>`);
   }
   const a = (L.hof || []).filter(x => x.my >= 3); return a.length ? scroller(k, h, `<div class="hofs">${a.map(hofCard).join('')}</div>`) : `<p class="none">Good players who spend three seasons or more with you are remembered here when they retire. You can retire their numbers.</p>`;
 }
