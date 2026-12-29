@@ -8,7 +8,7 @@
 #tt304nickname{display:block;width:100%;min-width:0;margin:8px 0 12px;box-sizing:border-box}
 #pre .tt304-highlight{white-space:nowrap}
 #pre .tt304-highlight:disabled{opacity:.7}
-.v2shell :is(.v2head,.v2body,.v2foot,.pol-panel,.v2row,.v2playerrow,.v3-clipline){min-width:0}
+.v2shell :is(.v2head,.v2body,.v2foot,.pol-panel,.v2row,.v2playerrow){min-width:0}
 .v2shell :is(.v2head h1,.v2head p,.pol-row span,.pol-row strong,.v2playerrow span,.v2playerrow strong){overflow-wrap:anywhere}
 .v2shell .v2row{flex-wrap:wrap;gap:8px}
 .v2shell .v2foot{gap:8px;flex-wrap:wrap}
@@ -16,8 +16,6 @@
 .nfl250-player .v2playerrow strong small{display:block;font-size:14px;line-height:1.1;max-width:150px;white-space:normal}
 .nfl250-player .v2playerrow{min-height:48px;gap:8px}
 .nfl250-player .v2row{margin:3px 0 10px;gap:5px}
-.v3-replay-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.v3-replay-controls input{min-width:90px;flex:1}
 #sheet .gmn{gap:8px}
 @media(max-width:500px){
  .v2shell .v2head{gap:8px}
@@ -25,7 +23,6 @@
  .v2shell .v2headteam .v2btn{white-space:normal}
  .v2shell .v2foot{justify-content:flex-start}
  .nfl250-player .v2playerrow strong small{max-width:94px}
- .v3-clipline{flex-wrap:wrap}
  #pre{max-width:calc(100vw - 22px);gap:5px}
  #game #pre button{font-size:17px;padding:4px 8px;min-height:38px}
  #panel .calls{gap:7px}

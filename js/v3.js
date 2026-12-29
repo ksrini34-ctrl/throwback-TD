@@ -1,6 +1,6 @@
 // Throwback TD v3: cosmetic QB identity, offline knockout exhibitions,
-// recorded play highlights and exportable season cards. No contract or rating rules.
-const V3={tour:null,draft:null,lastClip:null,bestClip:null,clipKey:'td-v3-highlights',clipFrame:0,raf:0,summaryYear:null,clipSeq:0};
+// and exportable season cards. Saved highlights live in clips.js. No contract or rating rules.
+const V3={tour:null,draft:null,lastClip:null,bestClip:null,clipKey:'td-v3-highlights',summaryYear:null,clipSeq:0};
 const v3QB=()=>L?.collegeCareer?P(L.collegeCareer.pid):L?.mode==='player'&&!L.career?.done?v2QB():null;
 const V3_HAIR=[[0,'Bald'],[1,'Buzz cut'],[2,'Short'],[3,'Flat top'],[4,'Afro'],[5,'Long'],[6,'Locs'],[7,'Mohawk'],[8,'Curls'],[9,'Side part'],[10,'Headband'],[11,'Bun'],[12,'Line cut'],[13,'High fade'],[14,'Short locs'],[15,'Cornrows'],[16,'Messy'],[17,'Mullet'],[18,'Combed back']];
 const V3_BEARD=[[0,'Clean shaven'],[1,'Stubble'],[2,'Short beard'],[3,'Full beard'],[4,'Mustache'],[5,'Goatee'],[6,'Heavy beard']];
@@ -58,50 +58,7 @@ ACT.v3tourReturn=()=>{const t=V3.tour;if(!t)return;clearTimeout(Game.tm);F.stop(
 {const old=ACT.r23exexit;ACT.r23exexit=()=>R23.ex?.tournament?ACT.v3tourReturn():old();const a=ACT.r23exagain;ACT.r23exagain=()=>R23.ex?.tournament?ACT.v3tourReturn():a()}
 {const old=r23ExScreen;r23ExScreen=function(){return old().replace('</main>','<div class="v2row">'+polBtn('v3tourNew','4 / 8-team tournament')+(V3.tour?polBtn('v3tourResume','Resume tournament'):'')+'</div></main>')}}
 
-// Actual play coordinates are sampled from the existing replay reel. A compact,
-// independent tactical replay works after the game and never mutates a saved career.
-function v3ClipOwner(){return R23.ex?'Exhibition':L?String(L.v3HighlightId||L.created||slot||'career'):'Exhibition'}
-function v3ClipCapture(F){const G=F.G,r=F.res,f=F.reel?.f;if(!G||!r||!f||f.length<5||Tut.on||G.tut||!L||!F.ents?.length)return null;
- const q=n=>Math.round(Number.isFinite(n)?n*10:0),first=f[0].t,step=Math.max(1,Math.ceil(f.length/100)),taken=f.filter((_,i)=>i%step===0||i===f.length-1),off=G.poss===0?G.h:G.a,def=G.poss===0?G.a:G.h,pt=T(off),dt=T(def);
- const who=r.car||r.tgt||r.by||F.carrier?.p||F.qb?.p,what=r.dtd?'Pick six':r.td?(F.two?'Two-point conversion':'Touchdown'):r.k==='inc'?'Incomplete pass':r.k==='int'?'Interception':r.k==='fum'?'Fumble':r.k==='sack'?'Sack':r.k==='ret'?'Kick return':r.k==='pass'?'Completion':'Rush',yards=Number.isFinite(r.y)?Math.round(r.y):0;
- const players=F.ents.map(e=>[+!!e.sd,+e.p?.num||0,String(e.p?nm(e.p):'Player').slice(0,32)]),frames=taken.map(a=>{const ball=a.b&&a.st==='air'?a.b:null,pos=a.e[a.c];return [Math.round((a.t-first)*1000),a.c,ball?q(ball.x):pos?q(pos[0]):-999,ball?q(ball.y):pos?q(pos[1]):-999,...a.e.flatMap(e=>[q(e[0]),q(e[1])])];});
- const final=F.ents.indexOf(F.carrier),fp=F.ents[final];frames.push([frames.at(-1)[0]+40,final,fp?q(fp.x):-999,fp?q(fp.y):-999,...F.ents.flatMap(e=>[q(e.x),q(e.y)])]);
- return {id:Date.now().toString(36)+'-'+(++V3.clipSeq).toString(36),owner:v3ClipOwner(),title:what+' · '+yards+' yd',player:who?full(who):'',match:pt.ab+' vs '+dt.ab,year:L.year,week:R23.ex?'Exhibition':weekLabel(),q:G.q,t:Math.ceil(G.t),td:!!r.td,kind:r.k,y:yards,colors:[pt.c1,dt.c1],abbr:[pt.ab,dt.ab],los:q(F.los),togo:q(F.togo),w:q(W),players,frames};
-}
-function v3RememberClip(F){const clip=v3ClipCapture(F);if(!clip)return;V3.lastClip=clip;if(clip.td||clip.y>=20||clip.kind==='int')V3.bestClip=clip}
-{const old=F.dead;F.dead=function(...a){const was=this.st==='dead',out=old.apply(this,a);if(!was)v3RememberClip(this);return out}}
-{const old=Game.start;Game.start=function(...a){V3.lastClip=null;V3.bestClip=null;return old.apply(this,a)}}
-function v3Clips(){try{const a=JSON.parse(ttSaveDecode(localStorage.getItem(V3.clipKey))||'[]');return Array.isArray(a)?a.filter(v3ValidClip):[]}catch{return []}}
-function v3ValidClip(c){return !!(c&&typeof c.id==='string'&&typeof c.title==='string'&&typeof c.match==='string'&&Array.isArray(c.players)&&c.players.length>0&&c.players.length<=33&&c.players.every(p=>Array.isArray(p)&&p.length===3)&&Array.isArray(c.frames)&&c.frames.length>=2&&c.frames.length<=105&&c.frames.every(f=>Array.isArray(f)&&f.length===4+c.players.length*2&&f.every(Number.isFinite))&&Array.isArray(c.colors)&&c.colors.length===2&&Array.isArray(c.abbr)&&c.abbr.length===2&&Number.isFinite(c.w)&&c.w>0)}
-function v3StoreClip(c){if(!v3ValidClip(c))return 'No recorded play available.';const list=v3Clips();if(list.some(x=>x.id===c.id))return 'Already saved.';const next=[c,...list];if(next.length>20)return 'All 20 highlight slots are used. Delete a clip first.';try{localStorage.setItem(V3.clipKey,ttSaveEncode(JSON.stringify(next)));return 'Highlight saved.'}catch{return 'Storage is full. Delete a highlight or export a career backup.'}}
-ACT.v3saveClip=k=>{const c=k==='best'?V3.bestClip:V3.lastClip;toast(v3StoreClip(c))};
-function v3ClipScreen(){const a=v3Clips();return v2Shell('Saved highlights','Local device · '+a.length+' / 20 clips',a.length?a.map(c=>polPanel(esc(c.title),'<div class="v3-clipline"><div><b>'+esc(c.player||c.match)+'</b><small>'+esc(c.match)+' · '+c.year+' · '+esc(c.week)+' · Q'+c.q+'</small></div><div class="v2row">'+polBtn('v3watch|'+c.id,'Watch','v2primary')+polBtn('v3deleteClip|'+c.id,'Delete')+'</div></div>')).join(''):'<p class="v2muted">After a live play, open the game menu and save the last play or a recent big play. Recorded replays are stored separately from careers.</p>',polBtn('close','Back'))}
-ACT.v3clips=()=>screen(v3ClipScreen);
-ACT.v3deleteClip=id=>{if(!v3Clips().some(c=>c.id===id))return;modal('<h2>Delete highlight?</h2><p>This only removes the saved clip.</p>'+polBtn('v3clips','Cancel')+polBtn('v3removeClip|'+id,'Delete','pol-danger'))};
-ACT.v3removeClip=id=>{try{localStorage.setItem(V3.clipKey,ttSaveEncode(JSON.stringify(v3Clips().filter(c=>c.id!==id))));screen(v3ClipScreen)}catch{nope('Could not delete highlight.')}};
 const v3Hex=(s,f='#e4b667')=>/^#[0-9a-f]{6}$/i.test(s)?s:f;
-function v3DrawClip(c,i,cv){if(!cv||!c)return;const g=cv.getContext('2d'),f=c.frames[clamp(i,0,c.frames.length-1)];if(!g||!f)return;const sx=x=>32+x/1200*896,sy=y=>42+y/c.w*354;
- g.fillStyle='#101a20';g.fillRect(0,0,960,430);g.fillStyle='#2c704c';g.fillRect(32,42,896,354);
- for(let yard=10;yard<110;yard+=10){g.fillStyle=yard%20?'#307c54':'#276b47';g.fillRect(sx(yard*10),42,896/12,354)}
- for(const [x,col] of [[0,c.colors[0]],[1100,c.colors[1]]]){g.fillStyle=v3Hex(col);g.fillRect(sx(x),42,896/12,354)}
- g.fillStyle='#b8d9bf';for(let yard=10;yard<=110;yard+=5)g.fillRect(sx(yard*10),42,yard%10?1:2,354);
- g.font='20px "Jersey 15", monospace';g.textAlign='center';for(let yard=20;yard<=100;yard+=10){g.fillStyle='#d4eee0';g.fillText(Math.min(yard-10,110-yard),sx(yard*10),66);g.fillText(Math.min(yard-10,110-yard),sx(yard*10),394)}
- for(const [x,col] of [[c.los,'#79c6ff'],[c.los+c.togo,'#ffe264']])if(x>=0&&x<=1200){g.fillStyle=col;g.fillRect(sx(x)-1,42,3,354)}
- c.players.forEach((p,j)=>{const x=sx(f[4+j*2]),y=sy(f[5+j*2]);g.fillStyle='#081219';g.fillRect(x-8,y-8,16,16);g.fillStyle=v3Hex(c.colors[p[0]],p[0]?'#d3907a':'#8bb5ee');g.fillRect(x-6,y-6,12,12);g.strokeStyle=p[0]?'#eef1ed':'#10141b';g.lineWidth=2;g.strokeRect(x-6,y-6,12,12);if(p[1]){g.font='10px sans-serif';g.textAlign='center';g.fillStyle='#ffffff';g.strokeStyle='#080b10';g.lineWidth=2;g.strokeText(String(p[1]),x,y+3.5);g.fillText(String(p[1]),x,y+3.5)}if(j===f[1]){g.strokeStyle='#ffe264';g.lineWidth=3;g.strokeRect(x-10,y-10,20,20)}});
- if(f[2]>-900){const x=sx(f[2]),y=sy(f[3]);g.fillStyle='#fbe0a0';g.fillRect(x-3,y-3,7,7);g.fillStyle='#61321b';g.fillRect(x-2,y-2,5,5)}
- g.textAlign='left';g.font='24px "Jersey 15", monospace';g.fillStyle='#f4e8c3';g.fillText(c.title+'  ·  '+c.match,32,29,800);g.textAlign='right';g.fillText((f[0]/1000).toFixed(1)+'s',928,29);
-}
-function v3StopClip(){if(V3.raf)cancelAnimationFrame(V3.raf);V3.raf=0}
-function v3WatchScreen(){const c=v3Clips().find(x=>x.id===V3.watch);if(!c)return v3ClipScreen();return v2Shell(esc(c.title),esc(c.player||c.match)+' · '+esc(c.match),'<canvas id="v3-replay" width="960" height="430" aria-label="Recorded tactical replay" class="v3-replay"></canvas><div class="v3-replay-controls">'+polBtn('v3clipPlay','Play','v2primary')+polBtn('v3clipPause','Pause')+'<input type="range" aria-label="Replay position" id="v3-replay-scrub" min="0" max="'+(c.frames.length-1)+'" value="0">'+polBtn('v3clipReset','Restart')+'</div><p class="v2muted">Tactical replay of the recorded play. Jersey numbers identify players; the gold outline marks the ball carrier. Blue line: scrimmage · yellow: first down.</p>',polBtn('v3clips','Back'))}
-ACT.v3watch=id=>{const c=v3Clips().find(x=>x.id===id);if(!c)return;v3StopClip();V3.watch=id;V3.clipFrame=0;screen(v3WatchScreen);v3DrawClip(c,0,$('#v3-replay'))};
-function v3ClipAt(i){const c=v3Clips().find(x=>x.id===V3.watch),cv=$('#v3-replay');if(!c||!cv)return;V3.clipFrame=clamp(Math.round(i),0,c.frames.length-1);v3DrawClip(c,V3.clipFrame,cv);const s=$('#v3-replay-scrub');if(s)s.value=V3.clipFrame}
-ACT.v3clipPlay=()=>{const c=v3Clips().find(x=>x.id===V3.watch);if(!c||!$('#v3-replay'))return;v3StopClip();if(V3.clipFrame===c.frames.length-1)v3ClipAt(0);const origin=performance.now()-c.frames[V3.clipFrame][0],tick=now=>{const cv=$('#v3-replay');if(!cv||$('#modal').hidden||UI.scr!==v3WatchScreen){V3.raf=0;return}const time=now-origin;let i=V3.clipFrame;while(i<c.frames.length-1&&c.frames[i+1][0]<=time)i++;V3.clipFrame=i;v3DrawClip(c,i,cv);const slider=$('#v3-replay-scrub');if(slider)slider.value=i;V3.raf=i<c.frames.length-1?requestAnimationFrame(tick):0};V3.raf=requestAnimationFrame(tick)};
-ACT.v3clipPause=v3StopClip;ACT.v3clipReset=()=>{v3StopClip();v3ClipAt(0)};
-document.addEventListener('input',e=>{if(e.target.id==='v3-replay-scrub'){v3StopClip();v3ClipAt(+e.target.value)}});
-{const old=Game.act.menu;Game.act.menu=function(){old.call(this);if(Tut.on)return;const box=$('#sheet .gmn');if(box&&V3.lastClip)box.insertAdjacentHTML('beforeend',polBtn('v3saveClip|last','Save last play')+(V3.bestClip&&V3.bestClip.id!==V3.lastClip.id?polBtn('v3saveClip|best','Save recent big play'):''))}}
-{const old=boxCard;boxCard=function(B,...a){const out=old(B,...a),el=$('#sheet .bxh')?.parentElement;if(el&&!B.live&&V3.lastClip&&Game.G?.h===B.h&&Game.G?.a===B.a&&B.sc?.every((n,i)=>n===Game.G.sc[i]))el.insertAdjacentHTML('beforeend',polBtn('v3saveClip|'+(V3.bestClip?'best':'last'),'Save highlight'));return out}}
-{const old=v2ModePage;v2ModePage=function(){return old().replace('</footer>',polBtn('v3clips','Highlights')+'</footer>')}}
-
 // Season cards use recorded statistics only. All exports are created on-device.
 const v3Fmt=n=>Number(n||0).toLocaleString('en-US');
 function v3SummaryYears(){const c=L.collegeCareer||v2Career(),past=L.college?L.college.history.map(x=>x.year):(c?c.history.map(x=>x.y):(L.legacy||[]).map(x=>x.y));return [...new Set([L.year,...past,...(L.career?.collegeOrigin?.history||[]).map(h=>h.y)])].sort((a,b)=>b-a)}

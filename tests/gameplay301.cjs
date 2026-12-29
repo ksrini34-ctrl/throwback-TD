@@ -92,7 +92,7 @@ for(const [league,style] of [['nfl','realistic'],['college','realistic'],['nfl',
  check(G.over&&n<400&&G.sc.every(Number.isFinite),'complete live game');
  Game.end();check(UI.box&&UI.box.sc.every(Number.isFinite),'final box score rendered');report.games++;console.log('FINAL LIVE GAME',league,style,G.sc,'human-controlled snaps',live,'total snaps',G.plays);
 }
-check(v3ValidClip(V3.lastClip),'actual live play produces valid tactical replay');const cr=v3StoreClip(V3.lastClip);check(cr==='Highlight saved.'&&v3Clips().some(c=>c.id===V3.lastClip.id),'actual clip saved');v3DrawClip(V3.lastClip,0,cv);v3DrawClip(V3.lastClip,V3.lastClip.frames.length-1,cv);console.log('PASS live highlight capture, storage and canvas playback');
+check(v3ValidClip(V3.lastClip),'actual live play produces valid tactical replay');const cr=v3StoreClip(V3.lastClip);check(cr==='Highlight saved.'&&v3Clips().some(c=>c.id===V3.lastClip.id),'actual clip saved');{const o=hlStage(V3.lastClip,cv);hlDraw(o,0);hlDraw(o,o.len)}console.log('PASS live highlight capture, storage and canvas playback');
 check(report.runs>=30&&report.scrambles>=30&&report.passes>=55&&report.deepCompletions>0&&report.completions>20,'meaningful live snap sample');
 if(process.env.V3_IMAGE_DIR)fs.writeFileSync(path.join(process.env.V3_IMAGE_DIR,'tt301-live.png'),cv.toBuffer('image/png'));
 console.log('PASS gameplay through actual pointer handlers, frame loop, canvas renderer, direct snap + pass + run + scramble, full games',JSON.stringify(report));
