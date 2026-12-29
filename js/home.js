@@ -61,7 +61,7 @@ HS.title = function (c, w, h, free) { // free: rows of sky the name needs
 };
 HS.night = function (g, w, h, a, b, line, r, night = true) { const top = night ? '#0b1330' : '#6fb4dc', low = night ? '#27335f' : '#bfe2ee', st = Math.round(line * .42 / 6) * 6 + 1; this.sky(g, w, line, top, low, night, r); if (night) this.towers(g, [w * .14 | 0, w * .86 | 0], Math.max(9, line - st - 16), 18); this.crowd(g, w, line - st - 4, st, a, b, r, night); this.wall(g, w, line - 4, a); this.grass(g, w, line, h - line, night, 36, 8); };
 const HS_PICS = {
-  nfl(g, w, h, r) { const [a, b] = HS.sides(), L1 = Math.round(h * .5), z = h > 74 ? 2 : 1; HS.night(g, w, h, a, b, L1, r); const m = w / 2, A = HS.kit(a), B = HS.kit(b, 1), y = h - Math.round(h * .08); for (const [i, d] of [[0, .24], [1, .12], [2, 0]]) { const Y = y - h * d; HS.man(g, A, i + 1, 'stance', m - 21 * z - i * 2, Y, z); HS.man(g, B, 3 - i, 'stance', m + 2 * z + i * 2, Y, z, 1); } HS.man(g, A, 1, 'ready', m - 46 * z, y - h * .1, z); HS.man(g, B, 2, 'ready', m + 28 * z, y - h * .1, z, 1); },
+  nfl(g, w, h, r) { const [a, b] = HS.sides(), L1 = Math.round(h * .5), z = h > 74 ? 2 : 1; HS.night(g, w, h, a, b, L1, r); const m = w / 2, A = HS.kit(a), B = HS.kit(b, 1), y = h - Math.round(h * .08); const tall = h > w * .9, k = tall ? 1.6 : 1, o = tall ? 7 * z : 2; for (const [i, d] of [[0, .24 * k], [1, .12 * k], [2, 0]]) { const Y = y - h * d; HS.man(g, A, i + 1, 'stance', m - 21 * z - i * o, Y, z); HS.man(g, B, 3 - i, 'stance', m + 2 * z + i * o, Y, z, 1); } if (tall) return; HS.man(g, A, 1, 'ready', m - 46 * z, y - h * .1, z); HS.man(g, B, 2, 'ready', m + 28 * z, y - h * .1, z, 1); },
   college(g, w, h, r) {
     const a = { c1: '#7a1f2b', c2: '#f0c75e' }, b = { c1: '#1f4a7a', c2: '#ffffff' }, L1 = Math.round(h * (h < 74 ? .6 : .55)), st = h < 74 ? 7 : 19, z = h > 74 ? 2 : 1; HS.sky(g, w, L1, '#6fb4dc', '#cfe9ee', false, r);
     const tx = w * .74 | 0, ty = Math.max(1, L1 - st - 46); g.fillStyle = '#9c5138'; g.fillRect(tx - 34, L1 - st - 17, 80, 32); g.fillStyle = '#6d3526'; g.fillRect(tx - 36, L1 - st - 20, 84, 3); for (let x = tx - 30; x < tx + 44; x += 8) { g.fillStyle = '#f2dca4'; g.fillRect(x, L1 - st - 14, 4, 6); } g.fillStyle = '#b0604a'; g.fillRect(tx, ty + 9, 13, L1 - ty); g.fillStyle = '#5a4a55'; g.fillRect(tx - 1, ty + 7, 15, 2); g.fillRect(tx + 2, ty + 4, 9, 3); g.fillRect(tx + 5, ty, 3, 4); g.fillStyle = '#fff6de'; g.fillRect(tx + 3, ty + 12, 7, 7); g.fillStyle = '#2a2230'; g.fillRect(tx + 6, ty + 13, 1, 3); g.fillRect(tx + 6, ty + 15, 3, 1);
@@ -175,6 +175,7 @@ function hsPage(sheet, h1) {
       return my(1, { t: esc(V2ROLES[x.role] || 'Coach Career'), d: esc(x.name || '') });
     }
     if (UI.step === 'setup' && UI.nw) { const t = TEAM_DATA[UI.nw.tid]; return my(2, { sides: hsVs(hsTeam(UI.nw.tid)), t: t[0], d: 'Your franchise', change: 1 }); }
+    if (/^Online (leagues|exhibition)$/.test(h1)) return { pic: 'online', t: 'Online', d: h1 === 'Online leagues' ? 'One league for you and your friends' : 'A live game against a friend' };
     return {};
   }
   const x = UI.r23ex, pick = UI.c271Picker, c = UI.c260setup, mode = c?.career ? 'collegePlayer' : 'college', col = (i, o = {}) => ({ steps: HS_STEPS[mode], i, pic: HS_MODES[mode][0], t: HS_MODES[mode][1], d: HS_MODES[mode][2], ...o });
@@ -185,7 +186,6 @@ function hsPage(sheet, h1) {
   if (/challenges$/.test(h1)) return { pic: UI.c271League === 'college' ? 'college' : 'nfl', t: 'Challenges', d: 'Three goals in every one' };
   if (/^Road to /.test(h1)) return { pic: 'dynasty', t: 'Playoff run', d: 'Four rounds to win it all' };
   if (h1 === 'Exhibition tournament') return { pic: 'dynasty', t: 'Tournament', d: '4 or 8 teams' };
-  if (h1 === 'Online exhibition') return { pic: 'online', t: 'Online', d: 'A live game against a friend' };
   if (h1 === 'Keyboard controls') return { pic: 'pad', t: 'Controls', d: 'Keys you can change' };
   return {};
 }
