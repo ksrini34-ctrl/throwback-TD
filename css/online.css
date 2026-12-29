@@ -34,3 +34,10 @@
 .dlg #ol-kill{font:500 19px/1.2 var(--body);width:100%;min-height:46px;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--deeper);color:var(--ink)}
 @media(max-width:760px){.ol-cols{grid-template-columns:minmax(0,1fr)}.ol-teams{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.v2shell .ol-teams button{font-size:15px}}
 @media(max-width:560px){.ol-sides{grid-template-columns:minmax(0,1fr)}}
+/* Your own offseason */
+.og-up{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px;font:600 21px/1.25 var(--body)}.og-up span{display:flex;align-items:center;gap:8px;min-width:0}.og-up.me{color:var(--flag)}
+#og-clock{font:600 30px/1 var(--body);font-variant-numeric:tabular-nums}
+.og-next{display:flex;flex-wrap:wrap;gap:10px}.og-next span{display:grid;justify-items:center;color:var(--dim)}.og-next small{font:500 14px/1.3 var(--body)}
+.og-pick{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font:500 17px/1.2 var(--body)}.og-pick em{font-style:normal;color:var(--dim)}.og-pick b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.og-sal{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0}.og-sal b{min-width:96px;text-align:center;font:600 26px/1 var(--body)}
+@media(max-width:560px){.og-sal .v2btn{min-width:44px;padding:6px}.og-yrs .v2btn{flex:1 1 0;min-width:0;padding:6px 2px}}

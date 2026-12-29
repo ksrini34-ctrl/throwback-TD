@@ -60,6 +60,14 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - Limits of the free Supabase plan (100 realtime messages a second): about 15 live games at the same moment. A live game sends 5 to 6 messages a second.
 - Code: `js/live.js`, `css/live.css`, and the live part of `supabase/schema.sql` (run the whole file again in the SQL editor; it can be repeated). Test: `tests/live-browser.cjs`, with the stand-in service in `tests/online-service.cjs`.
 
+## Next update — Your own offseason in online leagues
+
+- In the offseason every manager can take over from the computer: new contracts, releases, offers to free agents and draft picks. Whoever does nothing leaves it to the computer, for that offseason.
+- Free agency has three rounds. Offers are secret and settled when the commissioner moves on: every player takes the offer he likes best, computer teams included.
+- The commissioner opens the draft. Computer teams pick right away, people have 60 seconds, then the computer picks for them. Two missed picks in a row and it takes over.
+- Still done by the computer: coaches and undrafted players. A team whose manager took over does not use the franchise tag.
+- Code: `js/olgm.js`, moves of the kind `gm`, and `league_gm`, `league_bid` and `league_market` in `supabase/schema.sql`. Test: `tests/olgm-browser.cjs`, run like `tests/online-browser.cjs`.
+
 ## Next update — Online leagues
 
 - NFL > Franchise > Online: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.

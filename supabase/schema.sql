@@ -83,6 +83,7 @@ create table if not exists public.leagues (
   updated_at timestamptz not null default now()
 );
 alter table public.leagues alter column data set storage external;
+alter table public.leagues add column if not exists bids integer not null default 0; -- goes up with every offer to a free agent since the last save
 create table if not exists public.league_members (
   league_id uuid not null references public.leagues (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -101,9 +102,19 @@ create table if not exists public.league_moves (
   at timestamptz not null default now()
 );
 -- 'result': the game between team a (home) and team b was played; give holds [which game], get the score and the stats. 'rules': get holds {q, diff}.
+-- 'gm': something the manager of team a does in the offseason, see league_gm.
 alter table public.league_moves drop constraint if exists league_moves_kind_check;
-alter table public.league_moves add constraint league_moves_kind_check check (kind in ('user', 'cpu', 'result', 'rules'));
+alter table public.league_moves add constraint league_moves_kind_check check (kind in ('user', 'cpu', 'result', 'rules', 'gm'));
 create index if not exists league_moves_league on public.league_moves (league_id, id);
+-- Offers to free agents. Nobody else sees them: they go to the commissioner's device when it sims that round, and are gone after it.
+create table if not exists public.league_bids (
+  league_id uuid not null references public.leagues (id) on delete cascade,
+  tid integer not null, player integer not null,
+  sal numeric(5, 1) not null check (sal between 1.5 and 60), yrs integer not null check (yrs between 1 and 5),
+  primary key (league_id, tid, player)
+);
+alter table public.league_bids enable row level security;
+revoke all on public.league_bids from anon, authenticated;
 create table if not exists public.league_trades (
   id uuid primary key default gen_random_uuid(),
   league_id uuid not null references public.leagues (id) on delete cascade,
@@ -187,6 +198,9 @@ begin
 end $$;
 create or replace function public.lg_last(p_id uuid) returns bigint language sql stable security definer set search_path = '' as $$
   select coalesce(max(id), 0) from public.league_moves where league_id = p_id $$;
+-- Seconds since the last pick of a draft, or since it started. Empty when there is none going on.
+create or replace function public.lg_clock(p_id uuid) returns integer language sql stable security definer set search_path = '' as $$
+  select floor(extract(epoch from clock_timestamp() - max(at)))::integer from public.league_moves where league_id = p_id and (kind = 'user' or kind = 'gm' and get ->> 't' in ('start', 'pick', 'skip')) $$;
 create or replace function public.lv_here(p_who uuid, p_seen timestamptz) returns boolean language sql stable set search_path = '' as $$
   select p_who is not null and coalesce(p_seen > now() - interval '20 seconds', false) $$;
 -- Somebody goes. Their team goes back to the computer, and a league never stays without a commissioner or without people.
@@ -195,6 +209,8 @@ declare n uuid;
 begin
   perform 1 from public.leagues where id = p_id for update;
   update public.league_trades set status = 'withdrawn', done_at = now() where league_id = p_id and status = 'open' and p_user in (from_user, to_user);
+  delete from public.league_bids b using public.league_members m where b.league_id = p_id and m.league_id = p_id and m.user_id = p_user and b.tid = m.tid;
+  if found then update public.leagues set bids = bids + 1 where id = p_id; end if;
   delete from public.league_members where league_id = p_id and user_id = p_user;
   update public.live_games set home = nullif(home, p_user), away = nullif(away, p_user) where league_id = p_id and p_user in (home, away);
   delete from public.live_games where league_id = p_id and home is null and away is null and status <> 'done';
@@ -262,6 +278,8 @@ begin
   return jsonb_build_object('id', l.id, 'name', l.name, 'rev', l.rev, 'meta', l.meta, 'updated_at', l.updated_at, 'boss', l.commish = me, 'data', d,
     'code', case when l.commish = me then l.code end,
     'people', (select jsonb_agg(jsonb_build_object('tid', tid, 'name', name, 'you', user_id = me, 'boss', user_id = l.commish) order by joined_at) from public.league_members where league_id = p_id),
+    'bids', (select coalesce(jsonb_agg(jsonb_build_object('p', b.player, 'sal', b.sal, 'yrs', b.yrs)), '[]') from public.league_bids b join public.league_members m on m.league_id = b.league_id and m.tid = b.tid where b.league_id = p_id and m.user_id = me),
+    'clock', public.lg_clock(p_id),
     'moves', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'a', a, 'b', b, 'give', give, 'get', get) order by id), '[]') from public.league_moves where league_id = p_id and id > coalesce(p_move, 0)),
     'games', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'status', status, 'brief', brief, 'mine', coalesce(me in (home, away), false), 'here', jsonb_build_array(public.lv_here(home, home_seen), public.lv_here(away, away_seen))) order by made_at), '[]') from public.live_games where league_id = p_id),
     'trades', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'mine', from_user = me, 'a', a, 'b', b, 'give', give, 'get', get, 'status', status, 'at', at, 'done_at', done_at) order by at desc), '[]')
@@ -285,15 +303,18 @@ begin
 end $$;
 
 -- The commissioner's new save, after simulating. Answers {ok:false} when a trade or another save got in between, and changes nothing.
-create or replace function public.league_save(p_id uuid, p_rev integer, p_move bigint, p_meta jsonb, p_data text) returns jsonb language plpgsql security definer set search_path = '' as $$
+-- p_bids: how many changes to the offers it had seen, so an offer sent while a round was being simmed is not lost.
+drop function if exists public.league_save(uuid, integer, bigint, jsonb, text);
+create or replace function public.league_save(p_id uuid, p_rev integer, p_move bigint, p_meta jsonb, p_data text, p_bids integer default 0) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare n integer;
 begin
   perform public.lg_boss(p_id);
   if public.lg_last(p_id) <> p_move then return jsonb_build_object('ok', false); end if;
-  update public.leagues set rev = rev + 1, meta = p_meta, data = decode(p_data, 'base64'), updated_at = now() where id = p_id and rev = p_rev returning rev into n;
+  update public.leagues set rev = rev + 1, meta = p_meta, data = decode(p_data, 'base64'), updated_at = now(), bids = 0 where id = p_id and rev = p_rev and bids = coalesce(p_bids, 0) returning rev into n;
   if n is null then return jsonb_build_object('ok', false); end if;
   delete from public.league_moves where league_id = p_id;
   delete from public.live_games where league_id = p_id; -- that week is over
+  delete from public.league_bids where league_id = p_id;
   delete from public.league_trades where league_id = p_id and status <> 'open' and done_at < now() - interval '14 days';
   return jsonb_build_object('ok', true, 'rev', n);
 end $$;
@@ -334,6 +355,49 @@ begin
   if (select count(*) from public.league_moves where league_id = p_id) >= 400 then raise exception 'move_limit' using errcode = 'P0001'; end if;
   insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'cpu', m.tid, p_to, p_give, p_get) returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
+end $$;
+
+-- What a manager does in the offseason. p_do: {t: 'hand', on} run it yourself or leave it to the computer, {t: 'keep', p, y} a new contract,
+-- {t: 'cut', p} release, {t: 'pick', p} draft, {t: 'start'} the commissioner opens the draft, {t: 'skip'} whoever is on the clock took too long.
+-- Every device checks again whether it makes sense: that he is on that team, that there is cap room, whose turn it is.
+create or replace function public.league_gm(p_id uuid, p_do jsonb, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_id); t text := p_do ->> 't'; l record; d jsonb; n bigint;
+begin
+  if t = 'start' then perform public.lg_boss(p_id); end if;
+  select rev, meta into l from public.leagues where id = p_id;
+  if public.lg_last(p_id) <> p_move or l.rev <> p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if t in ('keep', 'cut', 'pick') and coalesce(p_do ->> 'p', '') !~ '^[0-9]{1,9}$' then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  d := case when t = 'hand' and p_do ->> 'on' in ('0', '1') then jsonb_build_object('t', t, 'on', (p_do ->> 'on')::integer)
+    when t = 'keep' and p_do ->> 'y' in ('1', '2', '3', '4', '5') then jsonb_build_object('t', t, 'p', (p_do ->> 'p')::integer, 'y', (p_do ->> 'y')::integer)
+    when t in ('cut', 'pick') then jsonb_build_object('t', t, 'p', (p_do ->> 'p')::integer)
+    when t in ('start', 'skip') then jsonb_build_object('t', t) end;
+  if d is null or l.meta ->> 'ph' is distinct from 'off' or (t in ('start', 'pick', 'skip') and l.meta ->> 'stage' is distinct from 'draft') then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  if t = 'skip' and coalesce(public.lg_clock(p_id), 0) < 60 then return jsonb_build_object('ok', false, 'early', true); end if;
+  if (select count(*) from public.league_moves where league_id = p_id) >= 700 then raise exception 'move_limit' using errcode = 'P0001'; end if;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', d) returning id into n;
+  return jsonb_build_object('ok', true, 'move', n);
+end $$;
+-- An offer to a free agent. Without a salary it is taken back.
+create or replace function public.league_bid(p_id uuid, p_player integer, p_sal numeric, p_yrs integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_id); l record;
+begin
+  select rev, meta into l from public.leagues where id = p_id;
+  if l.rev is distinct from p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if p_player is null or l.meta ->> 'ph' is distinct from 'off' or coalesce(l.meta ->> 'stage', '') !~ '^fa[123]$' then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  if p_sal is null then delete from public.league_bids where league_id = p_id and tid = m.tid and player = p_player;
+  else
+    if p_sal not between 1.5 and 60 or p_yrs is null or p_yrs not between 1 and 5 then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+    if (select count(*) from public.league_bids where league_id = p_id and tid = m.tid and player <> p_player) >= 25 then raise exception 'bid_limit' using errcode = 'P0001'; end if;
+    insert into public.league_bids (league_id, tid, player, sal, yrs) values (p_id, m.tid, p_player, p_sal, p_yrs) on conflict (league_id, tid, player) do update set sal = excluded.sal, yrs = excluded.yrs;
+  end if;
+  update public.leagues set bids = bids + 1 where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+-- All offers, for the device that sims the round.
+create or replace function public.league_market(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.lg_boss(p_id);
+  return jsonb_build_object('n', (select bids from public.leagues where id = p_id), 'bids', (select coalesce(jsonb_agg(jsonb_build_object('tid', tid, 'p', player, 'sal', sal, 'yrs', yrs) order by player, tid), '[]') from public.league_bids where league_id = p_id));
 end $$;
 
 create or replace function public.league_leave(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
