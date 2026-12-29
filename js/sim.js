@@ -103,7 +103,7 @@ const teamRate = tid => (offRate(tid) + defRate(tid)) / 2;
 // Not used in an All-Star game you skip, or in the season before you arrive. G.lv marks a game simulated at your level.
 // In a career, games you do not play follow the "Keeping your job" difficulty instead: Easy, Normal, Hard.
 const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? SIM_LV[L.diff] : CAR_SIM[opt('car')];
-const SIM_LV = [1.4, .3, -.45, -1, -1.65], SIM_REST = [3.9, 2.9, 1.9, 1.1, .8];
+const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
 function newGame(h, a, o = {}) {
   const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? DIFF[L.diff].opp : 0, star = ex ? DIFF[L.diff].star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
