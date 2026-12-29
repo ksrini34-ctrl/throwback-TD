@@ -22,7 +22,7 @@
 #hs .hshero>.hsacc{position:absolute;top:clamp(14px,2.6vh,24px);right:max(clamp(14px,3.2vw,44px),calc((100vw - 1500px)/2))}
 /* ---- choices: a picture with its name on a plate under it ---- */
 .hsrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-height:0}
-.hsrow.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.hsrow.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hsrow.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.hsrow.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.hsrow.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
 #hs .hstile{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;text-align:left;min-width:0;color:var(--ink);background:var(--deep);border:0;outline-offset:0;box-shadow:0 0 0 2px var(--line);transition:box-shadow .12s}
 #hs .hstile:hover{box-shadow:0 0 0 4px var(--flag);filter:none;transform:none}#hs .hstile:active{box-shadow:0 0 0 2px var(--flag)}
 .hscopy{position:relative;display:grid;gap:5px;padding:13px 16px 15px}
@@ -71,13 +71,13 @@
 .v2shell .cld-away{flex:none}
 .hsmanage>.v2body>.hssaves{margin-bottom:8px}
 /* ---- windows between a phone and a desktop ---- */
-@media(max-width:900px){.hsrow.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.hsmodes .hsrow.n4{grid-auto-rows:minmax(230px,1fr);max-height:none}#hs>.v2body{gap:14px}.hsrow{gap:14px}}
+@media(max-width:900px){.hsrow.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.hsrow.n5{grid-template-columns:repeat(6,minmax(0,1fr))}.hsrow.n5>*{grid-column:span 2}.hsrow.n5>:nth-child(n+4){grid-column:span 3}.hsmodes .hsrow:is(.n4,.n5){grid-auto-rows:minmax(230px,1fr);max-height:none}#hs>.v2body{gap:14px}.hsrow{gap:14px}}
 /* ---- phones: the picture sits beside its name ---- */
 @media(max-width:700px){
  #hs>.v2body{gap:12px;padding-block:14px 16px}
- .hsrow,.hsrow.n3,.hsrow.n4,.hstitle .hsrow.has{grid-template-columns:minmax(0,1fr);gap:12px;max-height:none!important}
+ .hsrow,.hsrow.n3,.hsrow:is(.n4,.n5),.hstitle .hsrow.has{grid-template-columns:minmax(0,1fr);gap:12px;max-height:none!important}
  #hs.hstitle{grid-template-rows:minmax(min(230px,42vh),1fr) auto auto}
- .hstitle .hsrow{grid-auto-rows:auto}.hsmodes .hsrow,.hsmodes .hsrow.n4{grid-auto-rows:minmax(100px,1fr);flex:0 1 auto}
+ .hstitle .hsrow{grid-auto-rows:auto}.hsmodes .hsrow,.hsmodes .hsrow:is(.n4,.n5){grid-auto-rows:minmax(100px,1fr);flex:0 1 auto}.hsrow.n5>:nth-child(n){grid-column:auto}
  #hs .hshero h1{font-size:19.5vw;line-height:.8}#hs .hshero h1 span{display:block}#hs>.hshero>.hsacc{top:calc(18px + 16.5vw)}#hs .hshero small{margin-top:6px}
  #hs .hscopy i{position:static}.hsmodes .hsgo em:first-of-type{display:none}
  #hs.hslist>.v2body{display:flex;align-items:stretch}.hsside{height:auto;position:static;grid-template-rows:170px auto;flex:none}
@@ -94,7 +94,7 @@
 @media(orientation:landscape) and (max-height:480px){
  #hs.hstitle{display:block;height:100dvh;overflow:hidden auto}#hs>.hshero{height:56vh}#hs .hshero small{display:none}.hsmodes .hsgo em:first-of-type{display:none}#hs>.v2body{padding-block:10px 14px;gap:10px}#hs.hstitle>.v2body{overflow:visible}.hstitle .hsrow{grid-auto-rows:minmax(150px,auto)}#hs.hstitle .hsgo{padding:12px 16px!important}.hstitle .hsgo>.hm{width:56px}
  #hs>.hshead{min-height:50px;padding-block:6px}#hs .hshead h1{font-size:28px}#hs .hsback{width:40px;height:38px}#hs .hsswitch button{font-size:30px}
- .hsrow.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.hsmodes .hsrow,.hsmodes .hsrow.n4,.hsask .hsrow{grid-auto-rows:minmax(170px,1fr)}#hs .hscopy{padding:8px 10px 10px}#hs .hscopy i{display:none}#hs .hscopy b{font-size:25px}#hs .hscopy em{font-size:16px}
+ .hsrow.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.hsrow.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.hsrow.n5>:nth-child(n){grid-column:auto}.hsmodes .hsrow,.hsmodes .hsrow:is(.n4,.n5),.hsask .hsrow{grid-auto-rows:minmax(170px,1fr)}#hs .hscopy{padding:8px 10px 10px}#hs .hscopy i{display:none}#hs .hscopy b{font-size:25px}#hs .hscopy em{font-size:16px}
  #hs .hsfoot button{min-height:38px}#hs .hsgo{padding-block:8px}
 }
 @media(prefers-reduced-motion:reduce){#hs .hstile{transition:none}}
