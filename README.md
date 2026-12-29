@@ -23,7 +23,7 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
 - NFL My Career, My QB > Contract: ask the front office for a trade, to any club or up to three you name. The page shows which clubs would make a fair offer, how likely the front office is to agree and why. If they say no you can ask again four weeks later or go public, which works more often and costs trust, image and the locker room.
 - When they agree they look for a deal every week until Week 12 and at each step of the offseason. The offers follow the same trade values and cap rules as Franchise. You hear every offer first and can take it, turn it down or stay. Your contract goes with you, and you start over with a new coach. One trade a season.
-- Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
+- Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, hurt, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
 
 ## Next update — A bigger playbook
 - 22 new premade pass plays (45 in all) and 3 new runs: up the middle, a cutback and a counter that crosses behind the quarterback. Each offense calls 18 to 35 pass plays, picked to suit it.
