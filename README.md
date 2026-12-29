@@ -23,10 +23,12 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 ## Next update — From quarterback to coach, and playing until 45
 
 - When an NFL My Career ends, the farewell page has a Become a coach button. You go through a hiring cycle (offers, open jobs, interviews) and carry on in the same league as Coach Career. Careers that already ended in an older save get the button too.
-- Your playing career counts: seasons and honors set your teaching, football IQ sets your scheme, rings, honors and your coaches' trust set your leadership. Quarterbacks learn 15% faster with you, your name helps with promotions (most in the first years), and your old team thinks more of you.
+- Starting skills are a sum of what happened in the playing career, and the page lists every part. Teaching: completions and interceptions next to the league, football IQ, seasons, the coaches you had. Scheme: football IQ most, deep passing, the systems you played in. Leadership: how much your teams won, your longest stay, running, rings, your coaches' trust.
+- How you played also sets a type (precise, deep, running, balanced) that keeps helping: who learns faster from you and which game plans work better. Football IQ also speeds up quarterbacks you train, your own learning and promotions.
+- Old clubs are likelier to hire you, winning ones and long stays most, and so is the club your old head coach runs. Their owner and GM start out on your side.
 - Career > Legacy shows both careers together. Career > Playing career keeps the farewell page, history and all stats of the quarterback. In the save, the playing career moves from `L.career` to `L.qbPast` and `L.mode` becomes `coach`.
 - The quarterback you play can go on through the season he turns 45. From 38 on he loses more every year and training cannot stop it (`OLD_QB`, `LAST_QB` in `js/universe.js`). Clubs then offer one year at a time, bring in competition every summer and can start the season with him on the bench. Computer players age as before.
-- Code: `js/secondact.js`, plus `js/qblife.js` for the end of a career. Test: `tests/secondact-browser.cjs` (about a minute).
+- Code: `js/secondact.js`, plus `js/qblife.js` for the end of a career. Tests: `tests/secondact-skills.cjs` (a few seconds) and `tests/secondact-browser.cjs` (about a minute).
 
 ## Next update — Your contract in My Career
 
