@@ -19,6 +19,7 @@ const HS = {
   css: k => { const v = getComputedStyle(document.documentElement).getPropertyValue(k).trim(); return /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map(c => c + c).join('') : /^#[0-9a-f]{6}$/i.test(v) ? v : '#101e23'; },
   // Your last team plays at home on the title page. Without a career it is a different game every time.
   sides() {
+    if (this.look?.sides) return this.look.sides;
     const t = i => ({ c1: TEAM_DATA[i][3], c2: TEAM_DATA[i][4] }), s = saves().find(x => !x.bad), a = s ? { c1: s.c1, c2: s.c2 } : t(this.seed % 32), far = (x, y) => [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(x.slice(i, i + 2), 16) - parseInt(y.slice(i, i + 2), 16)), 0);
     let b = t((this.seed >> 5) % 32); for (let i = 1; i < 32 && far(a.c1, b.c1) < 220; i++) b = t(((this.seed >> 5) + i) % 32); return [a, b];
   },
@@ -80,27 +81,40 @@ const HS_PICS = {
   },
   exhibition(g, w, h, r) { const [a, b] = HS.sides(), L1 = Math.round(h * .5), z = Math.max(2, Math.floor(Math.min(w / 2.2 / 16, h * .62 / 13))); HS.night(g, w, h, a, b, L1, r); const y = h * .64 - 6.5 * z; g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(w / 2 - 17 * z, y + 12 * z, 14 * z, 3); g.fillRect(w / 2 + 3 * z, y + 12 * z, 14 * z, 3); HS.hat(g, a, w / 2 - 17 * z, y, z); HS.hat(g, b, w / 2 + z, y, z, 1); },
   dynasty(g, w, h, r) { // the trophy and the banners
-    const a = { c1: '#7a1f2b', c2: '#f0c75e' }; g.fillStyle = '#3b2430'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 12) { g.fillStyle = '#442a37'; g.fillRect(x, 0, 6, h); } for (let i = 0, n = Math.floor((w - 6) / 24); i < n; i++) { const x = Math.round((w - n * 24) / 2 + i * 24 + 3), l = 24 + (i % 2) * 5, c = i % 2 ? a.c2 : '#a8323f'; g.fillStyle = c; g.fillRect(x, 0, 18, l); for (let k = 0; k < 8; k++) { g.fillRect(x + k, l + k, 18 - k * 2, 1); } g.fillStyle = i % 2 ? '#7a1f2b' : '#f7e3a6'; g.fillRect(x + 6, 8, 6, 2); g.fillRect(x + 8, 10, 2, 7); g.fillRect(x + 6, 17, 6, 2); }
+    const a = HS.look?.sides?.[0] || { c1: '#7a1f2b', c2: '#f0c75e' }; g.fillStyle = '#3b2430'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 12) { g.fillStyle = '#442a37'; g.fillRect(x, 0, 6, h); } for (let i = 0, n = Math.floor((w - 6) / 24); i < n; i++) { const x = Math.round((w - n * 24) / 2 + i * 24 + 3), l = 24 + (i % 2) * 5, c = i % 2 ? a.c2 : '#a8323f'; g.fillStyle = c; g.fillRect(x, 0, 18, l); for (let k = 0; k < 8; k++) { g.fillRect(x + k, l + k, 18 - k * 2, 1); } g.fillStyle = i % 2 ? '#7a1f2b' : '#f7e3a6'; g.fillRect(x + 6, 8, 6, 2); g.fillRect(x + 8, 10, 2, 7); g.fillRect(x + 6, 17, 6, 2); }
     const m = w / 2 | 0, z = h > 104 ? 3 : h > 76 ? 2 : 1; const R = (c, x, q, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(m + x * z), Math.round(h - 40 * z + 12 * z + q * z), ww * z, hh * z); };
     R('#3a2418', -11, 20, 22, 12); R('#5d3a26', -11, 20, 22, 2); R('#d9b04a', -5, 24, 10, 4); R('#c99a34', -6, 17, 12, 3); R('#e9c24e', -2, 11, 4, 6); R('#e9c24e', -8, -3, 16, 9); R('#e9c24e', -6, 6, 12, 3); R('#e9c24e', -4, 9, 8, 2); R('#fff1b0', -6, -2, 3, 7); R('#c99a34', 5, -2, 2, 8); R('#c99a34', -11, -1, 3, 1); R('#c99a34', -11, 0, 1, 5); R('#c99a34', -10, 5, 3, 1); R('#c99a34', 8, -1, 3, 1); R('#c99a34', 10, 0, 1, 5); R('#c99a34', 7, 5, 3, 1);
     for (let i = 0; i < w / 5; i++) { g.fillStyle = ['#f0c75e', '#e86a5a', '#ffffff', '#7fb4e0'][i % 4]; g.fillRect(r() * w | 0, 26 + r() * (h - 30) | 0, z > 1 ? 2 : 1, i % 3 ? 1 : 2); }
   },
   recruit(g, w, h) { // a freshman at his locker
-    const z = h > 96 ? 3 : 2, a = { c1: '#1f5a48', c2: '#f0c75e' }; g.fillStyle = '#274437'; g.fillRect(0, 0, w, h); const n = Math.max(3, Math.round(w / 36)) | 1, lw = w / n; for (let i = 0; i < n; i++) { const x = Math.round(i * lw); g.fillStyle = i === n >> 1 ? '#13261f' : '#356351'; g.fillRect(x + 1, 6, lw - 2, h - 12); if (i === n >> 1) { g.fillStyle = '#ffe9b0'; g.fillRect(x + 4, 7, lw - 8, 2); continue; } g.fillStyle = '#417a63'; g.fillRect(x + 1, 6, lw - 2, 2); g.fillStyle = '#1d392e'; for (let k = 0; k < 4; k++) g.fillRect(x + 7, 14 + k * 4, lw - 14, 1); g.fillStyle = '#f0c75e'; g.fillRect(x + lw - 7 | 0, h * .5 | 0, 2, 6); }
-    HS.hat(g, a, w * .06, h - 30, 2); g.fillStyle = '#7a5230'; g.fillRect(0, h - 5, w, 5); const im = HS.face({ skin: SKIN[2], hair: '#17110f', hs: 13, bs: 0, c1: a.c1, c2: a.c2, num: 7, smile: 1 }); if (im) g.drawImage(im, Math.round(w / 2 - 13 * z), h - 27 * z + z, 26 * z, 27 * z);
+    const z = h > 96 ? 3 : 2, a = HS.look?.sides?.[0] || { c1: '#1f5a48', c2: '#f0c75e' }; g.fillStyle = '#274437'; g.fillRect(0, 0, w, h); const n = Math.max(3, Math.round(w / 36)) | 1, lw = w / n; for (let i = 0; i < n; i++) { const x = Math.round(i * lw); g.fillStyle = i === n >> 1 ? '#13261f' : '#356351'; g.fillRect(x + 1, 6, lw - 2, h - 12); if (i === n >> 1) { g.fillStyle = '#ffe9b0'; g.fillRect(x + 4, 7, lw - 8, 2); continue; } g.fillStyle = '#417a63'; g.fillRect(x + 1, 6, lw - 2, 2); g.fillStyle = '#1d392e'; for (let k = 0; k < 4; k++) g.fillRect(x + 7, 14 + k * 4, lw - 14, 1); g.fillStyle = '#f0c75e'; g.fillRect(x + lw - 7 | 0, h * .5 | 0, 2, 6); }
+    HS.hat(g, a, w * .06, h - 30, 2); g.fillStyle = '#7a5230'; g.fillRect(0, h - 5, w, 5); const im = HS.face({ skin: SKIN[2], hair: '#17110f', hs: 13, bs: 0, num: 7, smile: 1, ...HS.look?.face, c1: a.c1, c2: a.c2 }); if (im) g.drawImage(im, Math.round(w / 2 - 13 * z), h - 27 * z + z, 26 * z, 27 * z);
   },
   tv(g, w, h, r, x, y, tw, th, a, b, day) { g.fillStyle = '#17131c'; g.fillRect(x - 1, y - 1, tw + 2, th + 2); g.fillStyle = '#6a4a38'; g.fillRect(x, y, tw, th); g.fillStyle = '#87604a'; g.fillRect(x, y, tw, 2); g.fillStyle = '#17131c'; g.fillRect(x + 4, y + 5, tw - 20, th - 10); const v = document.createElement('canvas'), W = v.width = tw - 24, H = v.height = th - 14, q = v.getContext('2d'); q.imageSmoothingEnabled = false; HS.night(q, W, H, a, b, Math.round(H * .55), r, !day); const z = H > 80 && W > 90 ? 2 : 1; HS.man(q, HS.kit(a), 1, 'thrown', W * .1, H - 4, z); HS.man(q, HS.kit(b, 1), 2, 'run', W * .5, H - 8, z); HS.man(q, HS.kit(a), 2, 'reach', W * .7, H - 4, z); HS.ball(q, W * .5, H * .34); g.drawImage(v, x + 6, y + 7); g.fillStyle = '#e8cf9c'; g.fillRect(x + tw - 11, y + 9, 6, 6); g.fillRect(x + tw - 11, y + 19, 6, 6); g.fillStyle = '#3a2a22'; for (let k = 0; k < 4; k++) g.fillRect(x + tw - 12, y + 29 + k * 3, 8, 1); g.fillStyle = '#9aa2b4'; for (let k = 0; k < 9; k++) { g.fillRect(x + tw / 2 - 2 - k, y - 2 - k, 1, 1); g.fillRect(x + tw / 2 + 2 + k, y - 2 - k, 1, 1); } },
   room(g, w, h, c) { g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = mix(c, '#ffffff', .06); for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 8, h); g.fillStyle = '#5a3a28'; g.fillRect(0, h - 14, w, 14); g.fillStyle = '#79503a'; g.fillRect(0, h - 14, w, 2); },
-  single(g, w, h, r) { const [a, b] = HS.sides(), tw = Math.min(w - 30, Math.round((h - 34) * 1.4)), th = Math.min(h - 34, Math.round(tw * .8)); HS_PICS.room(g, w, h, '#3a3550'); HS_PICS.tv(g, w, h, r, Math.round((w - tw) / 2), h - 16 - th, tw, th, a, b); },
+  single(g, w, h, r) { const [a, b] = HS.sides(), up = h < 80 ? 22 : 34, tw = Math.min(w - 30, Math.round((h - up) * 1.4)), th = Math.min(h - up, Math.round(tw * .8)); HS_PICS.room(g, w, h, '#3a3550'); HS_PICS.tv(g, w, h, r, Math.round((w - tw) / 2), h - 16 - th, tw, th, a, b); },
+  pad(g, w, h) { // the controller on the table
+    HS_PICS.room(g, w, h, '#4a3a5c'); const z = Math.max(1, Math.floor(Math.min(w / 62, h / 44))), X = Math.round(w / 2 - 27 * z), Y = Math.round(h - 14 - 27 * z), R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(X + x * z, Y + y * z, a * z, b * z); };
+    R('#17131c', 26, -14, 2, 15); R('#17131c', 28, -14, 26, 2); R('rgba(0,0,0,.3)', 1, 26, 52, 3); for (const [x, y, a, b] of [[6, 0, 42, 2], [3, 2, 48, 3], [1, 5, 52, 13], [2, 18, 17, 5], [35, 18, 17, 5], [4, 23, 11, 3], [39, 23, 11, 3]]) R('#d8d4c4', x, y, a, b); R('#f4f1e6', 6, 1, 42, 1); R('#f4f1e6', 4, 3, 46, 1); R('#a7a294', 19, 17, 16, 1);
+    R('#2b2f45', 12, 5, 4, 12); R('#2b2f45', 8, 9, 12, 4); R('#4a5070', 13, 10, 2, 2); for (const [c, x, y] of [['#e8b64c', 41, 4], ['#c8553d', 46, 9], ['#4f86c6', 36, 9], ['#4a9a5c', 41, 14]]) { R('#7d796c', x - 1, y, 6, 4); R('#7d796c', x, y - 1, 4, 6); R(c, x, y, 4, 4); R('#ffffff', x, y, 1, 1); } R('#7d796c', 23, 8, 4, 2); R('#7d796c', 29, 8, 4, 2);
+  },
+  kit(g, w, h) { // one uniform on its peg, worn
+    const t = HS.sides()[0], k = HS.look?.kit, z = Math.max(1, Math.floor(Math.min(w / 24, h / 26))); HS_PICS.room(g, w, h, '#33485a'); HS.man(g, { j: k === 'away' ? '#f4f4f0' : k === 'alt' ? t.c2 : t.c1, h: t.c1, s: k === 'alt' ? t.c1 : t.c2, p: k === 'alt' ? t.c1 : k === 'away' ? t.c2 : HS.kit(t).p }, 2, 'stand', Math.round(w / 2 - 10 * z), h - 6, z);
+  },
+  shelf(g, w, h, r) { // saved careers on the shelf
+    const a = HS.sides(); HS_PICS.room(g, w, h, '#2b4450'); const rows = Math.max(1, Math.floor((h - 18) / 34)), gap = Math.floor((h - 14) / rows); for (let k = 0; k < rows; k++) { const y = 2 + (k + 1) * gap - 5; g.fillStyle = '#5a3a28'; g.fillRect(6, y, w - 12, 5); g.fillStyle = '#8a5d42'; g.fillRect(6, y, w - 12, 2);
+      for (let x = 11, n = 0; x < w - 18; n++) { if ((n + k * 2) % 5 === 2 && x < w - 44) { const i = Math.floor(r() * 32); HS.hat(g, k ? { c1: TEAM_DATA[i][3], c2: TEAM_DATA[i][4] } : a[0], x + 1, y - 26, 2); x += 38; continue; } const c = ['#b8433c', '#3f6f9e', '#d8a441', '#4c8a63', '#7a5a94', '#d8d4c4'][Math.floor(r() * 6)], t = 17 + Math.floor(r() * 3) * 2; g.fillStyle = mix(c, '#000000', .3); g.fillRect(x, y - t, 8, t); g.fillStyle = c; g.fillRect(x, y - t, 7, t); g.fillStyle = '#f4f1e6'; g.fillRect(x + 1, y - t + 4, 5, 5); x += 9; } }
+  },
   online(g, w, h, r) { const [a, b] = HS.sides(), tw = Math.floor(w / 2 - 20), th = Math.min(h - 34, Math.max(44, Math.round(tw * .72))), y = h - 16 - th; HS_PICS.room(g, w, h, '#24465a'); HS_PICS.tv(g, w, h, r, 10, y, tw, th, a, b); HS_PICS.tv(g, w, h, r, w - 10 - tw, y, tw, th, b, a); g.fillStyle = '#ffe08a'; const x0 = 10 + tw / 2, x1 = w - 10 - tw / 2; for (let i = 0; i <= 14; i++) { const k = i / 14; g.fillRect(Math.round(x0 + (x1 - x0) * k) - 1, Math.round(y - 14 - Math.sin(k * Math.PI) * Math.min(14, y - 18)), 3, 2); } },
 };
 // Portraits come back as a picture address, which needs a moment to load. The page is painted again once they are ready.
 HS.face = function (o) { const id = JSON.stringify(o), k = this.faces ||= {}; if (k[id]) return k[id].complete && k[id].naturalWidth ? k[id] : null; const im = k[id] = new Image(); im.onload = () => this.paint(); im.src = portrait(o); return im.complete && im.naturalWidth ? im : null; };
 HS.still = () => !POL.prefs.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-HS.paint = function () {
-  clearInterval(this.timer); let play = null;
-  for (const c of document.querySelectorAll('#hs canvas[data-pic]')) {
-    const k = c.dataset.pic, b = c.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; const px = k === 'title' ? b.width > 700 && b.height > 270 ? 4 : 3 : b.width > 330 ? 3 : b.height > 230 ? 3 : 2, w = Math.ceil(b.width / px), h = Math.ceil(b.height / px); c.width = w; c.height = h;
+HS.paint = function (root) { // root: only the pictures of that page, the title page keeps playing
+  let play = null; if (!root) clearInterval(this.timer);
+  for (const c of (root || document).querySelectorAll('.hspic canvas[data-pic]')) {
+    if (root && c.dataset.pic === 'title') continue; this.look = c.hsLook || null;
+    const k = c.dataset.pic, b = c.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; const px = k === 'title' ? b.width > 700 && b.height > 270 ? 4 : 3 : c.closest('.hstabpic') && b.height < 150 || k === 'kit' && b.width < 200 ? 2 : b.width > 330 ? 3 : b.height > 230 ? 3 : 2, w = Math.ceil(b.width / px), h = Math.ceil(b.height / px); c.width = w; c.height = h;
     // whole blocks: the canvas may hang over its frame by less than one block, never stretch
     c.style.width = w * px + 'px'; c.style.height = h * px + 'px';
     if (k === 'title') { const name = [...document.querySelectorAll('.hshero h1,.hshero small')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), b.top); play = this.title(c, w, h, Math.ceil((name - b.top) / px) + 3); play(this.still() ? 3 : performance.now() / 1000); if (!this.still()) this.timer = setInterval(() => { if (!c.isConnected) return clearInterval(this.timer); if (!document.hidden && $('#modal').hidden) play(performance.now() / 1000); }, 80); }
@@ -108,6 +122,7 @@ HS.paint = function () {
     c.style.width = c.style.height = '';
     c.style.setProperty('--w', w * px + 'px'); c.style.setProperty('--h', h * px + 'px');
   }
+  this.look = null;
 };
 
 // ---- the pages ----
@@ -138,10 +153,78 @@ polSaveCards = function (a, manage) { return a.length ? `<div class="hssaves">${
 { const old = ACT.polmanage; ACT.polmanage = () => { old(); const draw = UI.scr; if (!draw) return; screen(() => { // the saves first, the technical part under them
   const h = draw(), t = mcParse(h), m = t?.querySelector?.('.v2body'), s = m?.querySelector('.hssaves'); if (!s) return h; m.prepend(s); m.parentElement.classList.add('hsmanage'); const o = document.createElement('div'); o.append(t); return o.innerHTML; }); }; }
 
-{ const old = titleScreen; titleScreen = function () { old(); if (!L) HS.paint(); }; }
+
+// ---- the pages after a mode is picked, and settings ----
+// They keep their own content and every button. This changes the frame: the way back sits by the title, the steps are named, and a picture shows what you picked so far.
+const HS_STEPS = { franchise: ['Settings', 'Team', 'Start'], player: ['Settings', 'Draft stock', 'Quarterback', 'Team'], coach: ['Settings', 'Job', 'Team'], college: ['Settings', 'School'], collegePlayer: ['Profile', 'Skills', 'Offers'] };
+const HS_SET = { career: '', gameplay: 'nfl', presentation: 'single', accessibility: 'pad', god: 'dynasty', data: 'shelf' }; // the picture of each settings section
+const hsTeam = i => i >= 0 && TEAM_DATA[i] ? { c1: TEAM_DATA[i][3], c2: TEAM_DATA[i][4] } : null;
+const hsVs = a => { if (!a) return null; const b = HS.sides(); return [a, b.find(x => x.c1 !== a.c1) || b[1]]; };
+const hsFaceOf = x => { const a = C302_FACES[x.profile?.face || 0]; return { skin: SKIN[a[1]], hair: HAIRC[a[3]], hs: a[2], bs: a[4], nose: a[5], smile: a[6], num: 12 }; };
+const hsTall = x => c302HLabel(x.ht) + ', ' + x.wt + ' lb';
+// What page is this? Undefined: leave it alone. Without a picture only the frame changes.
+function hsPage(sheet, h1) {
+  const m = UI.modePick, my = (i, o = {}) => ({ steps: HS_STEPS[m], i, pic: HS_MODES[m][0], t: HS_MODES[m][1], d: HS_MODES[m][2], ...o });
+  if (!sheet) {
+    if (UI.step === 'custom') return my(0);
+    if (UI.step === 'team') return { steps: HS_STEPS.franchise, i: 1 };
+    if (UI.step === 'v2setup' && UI.v2) {
+      const x = UI.v2, t = hsTeam(x.team), where = t ? TEAM_DATA[x.team][0] : 'Let fate decide'; if (x.step === 'tier') return my(1);
+      if (x.step === 'build') return my(2, { pic: 'recruit', face: hsFaceOf(x), t: esc(x.name || 'Your quarterback'), d: x.profile ? hsTall(x.profile) : '' });
+      if (x.step === 'team') return my(x.mode === 'player' ? 3 : 2, { sides: hsVs(t), t: where, d: t ? 'Your first team' : 'You find out when you start', ...(x.mode === 'player' ? { pic: t ? 'recruit' : 'player', face: hsFaceOf(x) } : {}) });
+      return my(1, { t: esc(V2ROLES[x.role] || 'Coach Career'), d: esc(x.name || '') });
+    }
+    if (UI.step === 'setup' && UI.nw) { const t = TEAM_DATA[UI.nw.tid]; return my(2, { sides: hsVs(hsTeam(UI.nw.tid)), t: t[0], d: 'Your franchise', change: 1 }); }
+    return {};
+  }
+  const x = UI.r23ex, pick = UI.c271Picker, c = UI.c260setup, mode = c?.career ? 'collegePlayer' : 'college', col = (i, o = {}) => ({ steps: HS_STEPS[mode], i, pic: HS_MODES[mode][0], t: HS_MODES[mode][1], d: HS_MODES[mode][2], ...o });
+  if (/^(New College Dynasty|High school profile|Build your quarterback)$/.test(h1) && c) return c.career ? col(+(h1[0] === 'B'), { face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' + (c.profile ? ', ' + hsTall(c.profile) : '') }) : col(0);
+  if (/^(Recruiting offers|Choose a college team)$/.test(h1) && pick?.kind !== 'ex' && c) return c.career ? col(2, { face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' }) : col(1);
+  const ex = o => { const ts = x && r23ExTeams(), a = ts?.find(t => t.id === x.mine), b = ts?.find(t => t.id === x.opp); return { pic: 'exhibition', ...(a && b ? { sides: [{ c1: a.c1, c2: a.c2 }, { c1: b.c1, c2: b.c2 }], t: esc(a.city), d: 'against ' + esc(b.city) } : { t: 'Exhibition', d: 'One game or a tournament' }), ...o }; };
+  if (/^(Exhibition( depth chart)?|Choose a college team)$/.test(h1)) return ex();
+  if (/challenges$/.test(h1)) return { pic: UI.c271League === 'college' ? 'college' : 'nfl', t: 'Challenges', d: 'Three goals in every one' };
+  if (/^Road to /.test(h1)) return { pic: 'dynasty', t: 'Playoff run', d: 'Four rounds to win it all' };
+  if (h1 === 'Exhibition tournament') return { pic: 'dynasty', t: 'Tournament', d: '4 or 8 teams' };
+  if (h1 === 'Online exhibition') return { pic: 'online', t: 'Online', d: 'A live game against a friend' };
+  if (h1 === 'Keyboard controls') return { pic: 'pad', t: 'Controls', d: 'Keys you can change' };
+  return {};
+}
+function hsDress(rootId) {
+  if (typeof ResizeObserver !== 'function') return; const root = $(rootId), sh = root?.querySelector?.('.v2shell:not(#hs)'), head = sh?.querySelector(':scope>.v2head'), foot = sh?.querySelector(':scope>.v2foot'), body = sh?.querySelector(':scope>.v2body'); if (!head || !body || sh.classList.contains('hsset')) return;
+  const sheet = rootId === '#sheet', h1 = head.querySelector('h1').textContent.replace(/\u2011/g, '-').trim(), tabs = body.querySelector('.s231-settings'), settings = tabs && UI.step !== 'custom' || /^(Uniforms|Keyboard controls)$/.test(h1);
+  if (L && (!settings || sh.classList.contains('mcgrid'))) return; // careers have their own frame
+  const o = settings && tabs ? {} : hsPage(sheet, h1); sh.id = 'mc'; sh.classList.add('mcset', 'hsset'); head.querySelector('.v2eyebrow')?.remove(); head.querySelector('.v2stamp')?.remove(); if (!head.querySelector('p')?.textContent.trim()) head.querySelector('p')?.remove();
+  const back = foot && [...foot.querySelectorAll('[data-a]')].find(b => /^(Back|Done|Cancel|Close|All conferences|Keep)\b/i.test(b.textContent.trim()));
+  const home = !back && L && !sheet ? foot?.querySelector('[data-a="view|home"]') || body.querySelector('[data-a="c260tab|home"]') : null;
+  if (back || home) { const b = document.createElement('button'); b.className = 'hsback'; b.dataset.a = (back || home).dataset.a; b.setAttribute('aria-label', (back || home).textContent.trim()); b.innerHTML = hsIcon('back'); head.prepend(b); const f = back || home; if (f.closest('.v2foot')) { f.classList.add('hsgone'); f.tabIndex = -1; } }
+  if (foot && ![...foot.children].some(b => !b.classList.contains('hsgone'))) foot.classList.add('hsnone');
+  if (o.steps) head.insertAdjacentHTML('beforeend', `<ol class="hssteps" aria-label="Step ${o.i + 1} of ${o.steps.length}">${o.steps.map((n, i) => `<li class="${i < o.i ? 'done' : i === o.i ? 'now' : ''}" ${i === o.i ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`);
+  if (o.pic) { const a = document.createElement('aside'); a.className = 'hsside'; a.innerHTML = `${hsPic(o.pic)}<span class="hscopy"><b>${o.t}</b>${o.d ? `<em>${o.d}</em>` : ''}${o.change ? '<button class="v2btn" data-a="step|team">Change team</button>' : ''}</span>`; a.querySelector('canvas').hsLook = o; body.before(a); sh.classList.add('hshas'); }
+  if (o.change) { const p = body.querySelector('.v2teambig')?.closest('.v2panel'); p?.remove(); }
+  if (tabs && settings) hsTabs(tabs);
+  for (const b of h1 === 'Uniforms' && L ? body.querySelectorAll('[data-a^="r23uniform|"]') : []) { const t = T(me()); b.classList.add('hskit'); b.insertAdjacentHTML('afterbegin', hsPic('kit')); b.querySelector('canvas').hsLook = { kit: b.dataset.a.split('|')[1], sides: hsVs({ c1: t.c1, c2: t.c2 }) }; }
+  for (const b of body.querySelectorAll('[data-a^="v2team|"],[data-a^="nt|"]')) { const t = hsTeam(+b.dataset.a.split('|')[1]); if (t) { b.style.setProperty('--tc', t.c1); b.style.setProperty('--tc2', t.c2); } }
+  HS.paint(sh);
+}
+// Settings: a picture of the open section over the list of sections.
+function hsTabs(box) {
+  if (typeof ResizeObserver !== 'function' || box.querySelector('.hstabpic')) return; const k = box.querySelector('.s231-content')?.dataset.settingsTab, mode = L ? L.mode || 'franchise' : UI.step === 'custom' ? UI.modePick : ''; let pic = HS_SET[k] ?? ''; if (!pic) pic = HS_MODES[mode]?.[0] || 'nfl'; if (k === 'gameplay' && (L?.college || !L && UI.c271League === 'college')) pic = 'college';
+  const p = document.createElement('div'); p.className = 'hstabpic'; p.innerHTML = hsPic(pic); const t = L && T(me()); if (t) p.querySelector('canvas').hsLook = { sides: hsVs({ c1: t.c1, c2: t.c2 }) }; box.prepend(p);
+}
+// Pick your team: the eight divisions, every club on its own color.
+function hsTeams() {
+  const tile = i => { const t = TEAM_DATA[i]; return `<button data-a="nt|${i}" style="--tc:${t[3]};--tc2:${t[4]}" aria-label="${esc(t[0])}"><span>${helmet({ c1: t[3], c2: t[4] }, 96)}</span><b>${esc(t[1])}</b></button>`; };
+  return v2Shell('Pick your team', '', `<div class="hsdivs">${[0, 1].map(c => DIVS.map((n, d) => `<section><h2>${CONFS[c]} ${n}</h2>${[0, 1, 2, 3].map(j => tile(c * 16 + d * 4 + j)).join('')}</section>`).join('')).join('')}</div>`, v2Button('cu|franchise', 'Back'));
+}
+{ const old = titleScreen; titleScreen = function () {
+  old(); if (L) return; const app = $('#app'), t = app.querySelector?.('.pg .teams'); if (t && UI.step === 'team' && typeof ResizeObserver === 'function') { app.innerHTML = hsTeams(); hsDress('#app'); return; }
+  HS.paint(); hsDress('#app');
+}; }
+{ const old = screen; screen = function (...a) { const r = old(...a); hsDress('#sheet'); return r; }; }
+{ const old = render; render = function (...a) { const r = old(...a); if (L) { if (UI.view === 'more' && UI.sub?.set === 'auto') $('#app').firstElementChild?.classList?.add?.('hsauto'); const box = $('#app').querySelector?.('.s231-settings'); if (box) { hsDress('#app'); hsTabs(box); HS.paint(box); } } return r; }; }
 if (typeof addEventListener === 'function' && typeof ResizeObserver === 'function') {
-  let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!L) HS.paint(); }, 90); });
+  let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { HS.paint(); }, 90); });
   const look = () => ['theme', 'motion', 'text'].map(k => document.documentElement.getAttribute('data-td-' + k)).join(); let was = look();
-  new MutationObserver(() => { const n = look(); if (n === was) return; was = n; if (!L) HS.paint(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-td-theme', 'data-td-motion', 'data-td-text'] });
+  new MutationObserver(() => { const n = look(); if (n === was) return; was = n; HS.paint(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-td-theme', 'data-td-motion', 'data-td-text'] });
   if (!L && $('#game').hidden) titleScreen();
 }
