@@ -63,8 +63,6 @@ LG.Records = (w, h, port) => {
 };
 LGSUB.Records = () => ({ game: 'The best day anyone ever had', car: 'The most in a career, retired players included', mine: 'The best anyone has done for you' }[UI.sub.rcd || ''] || 'Best single seasons');
 
-// ---- the full standings ----
-const seedTable = (w, h, port) => { const c = UI.pg.conf ?? T(me()).conf; UI.pg.conf = c; const s = standings(c), dv = t => s.divs.findIndex(d => d.includes(t)); return arrows(table('sta', `<th></th><th>Team</th><th class="num">Record</th>${port ? '' : '<th>Division</th>'}<th class="num">Div</th><th class="num">Streak</th>${port ? '' : '<th class="num">For</th><th class="num">Against</th>'}<th class="num">Diff</th>`, s.seeds.map((t, i) => { const d = t.pf - t.pa, k = t.strk || 0; return `<tr class="click ${t.id === me() ? 'me' : ''} ${i === 7 ? 'cutr' : ''}" data-a="team|${t.id}"><td>${i + 1}</td><td>${helmet(t, 22)} ${esc(port ? t.ab : t.name)}</td><td class="num">${recStr(t)}</td>${port ? '' : `<td>${DIVS[dv(t)]}</td>`}<td class="num">${t.dw}-${t.dl}</td><td class="num">${k ? (k > 0 ? 'W' : 'L') + Math.abs(k) : '-'}</td>${port ? '' : `<td class="num">${t.pf}</td><td class="num">${t.pa}</td>`}<td class="num">${d > 0 ? '+' : ''}${d}</td></tr>`; }), w - 9, h), 'pg|conf|1|2', 'pg|conf|1|2'); };
 // How far a team moved in the power ranking since last week.
 const moved = (t, i) => { const w = L.phase === 'reg' && L.prw ? L.prw.indexOf(t.id) : -1, d = w < 0 ? 0 : w - i; return d ? `<i class="${d > 0 ? 'good' : 'badc'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''; };
 

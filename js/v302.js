@@ -136,7 +136,7 @@ function c302CollegeLeague(){const key=UI.c302CollegeLeague||'stand',tabs=[['sco
  if(key==='scores')h=c302CollegeScores();
  if(key==='stand')h=collegeStandings();
  if(key==='stats')h=collegeStats();
- if(key==='power')h=c270RankPanel()+polPanel('National rankings',collegeRank().map((t,i)=>polRow((i+1)+'. '+helmet(t,24)+' '+esc(t.city),recStr(t))).join(''));
+ if(key==='power')h=slRankings();
  if(key==='awards')h=c270AwardsPanel()+(L.college.stage==='complete'?polBtn('c270night','Award night'):'');
  if(key==='news')h=polPanel('Around the league',(L.college.upsets270||[]).map(x=>polRow('W'+x.week+' · '+esc(T(x.w).city)+' defeated '+esc(T(x.l).city),x.sc)).join('')+(L.news||[]).map(x=>'<p>'+esc(x.x||'')+'</p>').join('')||'<p>No stories recorded yet.</p>');
  if(key==='history')h=collegeHistory()+polBtn('c270hub|history','Historical rosters')+polBtn('c270hub|records','Record book');

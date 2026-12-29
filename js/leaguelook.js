@@ -1,0 +1,73 @@
+// Stat leaders and standings, one look for every mode: franchise, careers, college and online leagues.
+// Only the drawing lives here. The order of teams and players comes from the same rules as before.
+
+const slDraw = () => { if (!$('#modal').hidden && UI.scr) screen(UI.scr); else render(); };
+const slMine = p => (L.mode === 'player' || !!L.collegeCareer) && ciMe() === p;
+const slDiff = t => { const d = t.pf - t.pa; return `<td class="num sldiff"><span class="${d > 0 ? 'good' : d < 0 ? 'badc' : ''}">${d > 0 ? '+' : ''}${d}</span></td>`; };
+const slStreak = t => { const s = L.college ? ciStreak(t.id) : t.strk ? (t.strk > 0 ? 'W' : 'L') + Math.abs(t.strk) : '-'; return `<td class="num slwk">${s === '—' ? '-' : s}</td>`; };
+const slSwitch = (label, list, cur, act) => `<div class="slsw" role="group" aria-label="${label}">${list.map(([k, n]) => `<button class="plain ${k === cur ? 'slon' : ''}" aria-pressed="${k === cur}" data-a="${act}|${k}">${n}</button>`).join('')}</div>`;
+const slTop = (title, note, side = '') => `<div class="sltop"><div><h2>${title}</h2>${note ? `<p>${note}</p>` : ''}</div>${side}</div>`;
+
+const slName = t => L.college ? esc(t.city) : solo(t.id) ? esc(tname(t.id)) : `<i class="slcity">${esc(tm0(t.id).city)} </i>${esc(tm0(t.id).name)}`; // a narrow table drops the city
+
+// ---- standings ----
+const slHead = (first, wide, div = 'Div') => `<thead><tr><th class="slno"><span class="slsr">Place</span></th><th>${first}</th><th class="num">W-L</th><th class="num sldv">${div}</th>${wide ? '<th class="num slpts">PF</th><th class="num slpts">PA</th>' : ''}<th class="num sldiff">Diff</th><th class="num slwk">Streak</th></tr></thead>`;
+function slTeamRow(t, no, o = {}) { // o: note under the name, in (holds a playoff place), click
+  return `<tr class="${t.id === me() ? 'slme' : ''} ${o.in ? 'slin' : ''} ${o.click ? 'click' : ''}" ${o.click ? `data-a="team|${t.id}"` : ''}><td class="slno">${no}</td><td class="slteam"><div>${helmet(t, 28)}<span>${slName(t)}${o.note ? `<small>${o.note}</small>` : ''}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num sldv">${t.dw}-${t.dl}</td><td class="num slpts">${t.pf}</td><td class="num slpts">${t.pa}</td>${slDiff(t)}${slStreak(t)}</tr>`;
+}
+function slDivisions(c, click) {
+  const s = standings(c), on = L.teams.some(t => played(t)), seed = t => { const i = s.seeds.indexOf(t); return on && i >= 0 && i < 7 ? i + 1 : ''; };
+  return s.divs.map((d, i) => `<table class="sltab">${slHead(DIVS[i], 1)}<tbody>${d.map(t => slTeamRow(t, seed(t), { in: !!seed(t), click })).join('')}</tbody></table>`).join('');
+}
+function slRace(c, click) {
+  const s = standings(c), part = (n, a, from) => `<tbody class="slpart"><tr class="slsub"><th colspan="8" scope="rowgroup">${n}</th></tr>${a.map((t, i) => slTeamRow(t, from + i, { in: from + i < 8, click, note: [DIVS[s.divs.findIndex(d => d.includes(t))], from + i === 1 ? 'Bye' : '', typeof tt304PlayoffLabel === 'function' ? esc(tt304PlayoffLabel(t)) : ''].filter(Boolean).join(' · ') })).join('')}</tbody>`;
+  return `<table class="sltab slrace">${slHead('Seed', 1)}${part('Division leaders', s.seeds.slice(0, 4), 1)}${part('Wild card', s.seeds.slice(4, 7), 5)}${part('Outside the top 7', s.seeds.slice(7), 8)}</table>`;
+}
+const slConfs = (race, click) => `<div class="slconfs">${[0, 1].map(c => `<div class="slconf ${T(me()).conf === c ? 'slhome' : ''}"><h3 class="slname">${esc(CONFS[c])}</h3>${(race ? slRace : slDivisions)(c, click)}</div>`).join('')}</div>`;
+function slStandings() {
+  const race = UI.slView === 'race';
+  return `<section class="slk">${slTop(race ? 'Playoff race' : 'Standings', race ? 'Seven teams from each side get in. The first seed rests a week.' : L.teams.some(t => played(t)) ? 'The number beside a team is its playoff seed.' : 'The season has not started.', slSwitch('Standings view', [['', 'Divisions'], ['race', 'Playoff race']], race ? 'race' : '', 'slview'))}${slConfs(race)}</section>`;
+}
+ACT.slview = k => { UI.slView = k; slDraw(); };
+const slPower = () => `<section class="slk">${slTop('Power rankings', 'Every team by strength, with offense and defense ratings.')}<div class="slconf"><table class="sltab"><thead><tr><th class="slno"><span class="slsr">Rank</span></th><th>Team</th><th class="num">W-L</th><th class="num">Offense</th><th class="num">Defense</th></tr></thead><tbody>${power().map((t, i) => `<tr class="${t.id === me() ? 'slme' : ''}"><td class="slno">${i + 1}</td><td class="slteam"><div>${helmet(t, 28)}<span>${slName(t)}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num">${offRate(t.id).toFixed(1)}</td><td class="num">${defRate(t.id).toFixed(1)}</td></tr>`).join('')}</tbody></table></div></section>`;
+
+// ---- college: your conference beside the Top 25 ----
+const slStars = t => (t.prestige ?? t.tier).toFixed(1) + '★';
+const slChamps = () => { const a = L.college.cc || []; return `<h3 class="slname">Conference champions</h3>` + (a.length ? `<div class="slchamps">${a.map(id => `<div>${helmet(T(id), 28)}<span>${esc(T(id).city)}<small>${esc(C260_CONF[T(id).conf])}</small></span></div>`).join('')}</div>` : '<p class="slnote">Decided after the regular season.</p>'); };
+const slSchools = (a, stars) => `<div class="slconf"><table class="sltab">${slHead('School', 1, 'Conf')}<tbody>${a.map((t, i) => slTeamRow(t, i + 1, { note: stars ? `${esc(C260_CONF[t.conf])} · ${slStars(t)}` : '' })).join('')}</tbody></table></div>`;
+function slCollege() {
+  const conf = UI.c260conf ?? T(me()).conf, all = conf === -1, pick = `<select id="c260conf" aria-label="Conference"><option value="-1" ${all ? 'selected' : ''}>All FBS rankings</option>${C260_CONF.map((x, i) => `<option value="${i}" ${i === conf ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  if (all) return `<section class="slk">${slTop('National rankings', `All ${L.teams.length} schools`, pick)}${slSchools(collegeRank(), 1)}${slChamps()}</section>`;
+  const top = `<table class="sltab"><thead><tr><th class="slno"><span class="slsr">Rank</span></th><th>School</th><th class="num">W-L</th><th class="num">Prestige</th></tr></thead><tbody>${collegeRank().slice(0, 25).map((t, i) => `<tr class="${t.id === me() ? 'slme' : ''}"><td class="slno">${i + 1}</td><td class="slteam"><div>${helmet(t, 28)}<span>${esc(t.city)}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num">${slStars(t)}</td></tr>`).join('')}</tbody></table>`;
+  return `<section class="slk">${slTop(esc(C260_CONF[conf]), `Conference standings, ${L.year}`, pick)}<div class="slconfs slwide"><div>${slSchools(collegeConfRank(conf))}${slChamps()}</div><div class="slconf"><h3 class="slname">National Top 25</h3>${top}</div></div></section>`;
+}
+const slRankings = () => `<section class="slk">${slTop('National rankings', `All ${L.teams.length} schools, with conference and prestige`)}${slSchools(collegeRank(), 1)}${slChamps()}</section>`;
+
+// ---- stat leaders: every category with its leader, the top three, then the rest ----
+const SL_CATS = [['py', 'Passing yards', 'Pass yards'], ['ptd', 'Passing touchdowns', 'Pass TD'], ['ry', 'Rushing yards', 'Rush yards'], ['rtd', 'Rushing touchdowns', 'Rush TD'], ['rcy', 'Receiving yards', 'Rec yards'], ['rctd', 'Receiving touchdowns', 'Rec TD'], ['rc', 'Receptions', 'Catches'], ['tk', 'Tackles', 'Tackles'], ['sk', 'Sacks', 'Sacks'], ['int', 'Interceptions', 'Int']];
+const slBest = (pool, k) => pool.filter(p => p.st?.[k] > 0).sort((a, b) => b.st[k] - a.st[k]);
+const slWho = p => `${spotOf(p)} · ${p.tid >= 0 ? esc(T(p.tid).ab) : 'FA'}`;
+const slBtn = (p, cl, body) => L.college ? `<div class="${cl}">${body}</div>` : `<button class="plain ${cl}" data-a="p|${p.id}">${body}</button>`;
+const slMark = p => slMine(p) ? 'slme slyou' : p.tid === me() ? 'slme' : '';
+function slBoard(a, label) { // a: players in order, [player, number]
+  if (!a.length) return '<p class="slnote">Nobody has a number here yet. It fills up after the first games.</p>';
+  const max = a[0][1], lead = ([p, v], i) => { const t = p.tid >= 0 ? T(p.tid) : null; return `<li style="--tc:${t?.c1 || 'var(--line)'}">${slBtn(p, `slpod ${slMark(p)}`, `<em>${i + 1}</em>${face(p)}<span class="slpname"><b>${esc(full(p))}</b><small>${t ? helmet(t, 22) : ''}${slWho(p)}</small></span><strong>${v2Num(v)}${i ? '' : `<small>${label}</small>`}</strong>`)}</li>`; };
+  const row = ([p, v], i) => `<li>${slBtn(p, `slrow ${slMark(p)}`, `<em>${i + 4}</em>${p.tid >= 0 ? helmet(T(p.tid), 26) : ''}<span class="slpname"><b>${esc(full(p))}</b><small>${slWho(p)}</small></span><i class="slbar"><i style="width:${Math.max(2, v / max * 100).toFixed(1)}%"></i></i><strong>${v2Num(v)}</strong>`)}</li>`;
+  return `<ol class="slpods">${a.slice(0, 3).map(lead).join('')}</ol>${a.length > 3 ? `<ol class="slrows" start="4">${a.slice(3).map(row).join('')}</ol>` : ''}`;
+}
+function slPoints() {
+  return `<div class="slconf"><table class="sltab"><thead><tr><th class="slno"><span class="slsr">Rank</span></th><th>Team</th><th class="num">W-L</th><th class="num">PF</th><th class="num">PA</th><th class="num sldiff">Diff</th></tr></thead><tbody>${[...L.teams].sort((a, b) => (b.pf - b.pa) - (a.pf - a.pa)).map((t, i) => `<tr class="${t.id === me() ? 'slme' : ''}"><td class="slno">${i + 1}</td><td class="slteam"><div>${helmet(t, 28)}<span>${slName(t)}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num">${t.pf}</td><td class="num">${t.pa}</td>${slDiff(t)}</tr>`).join('')}</tbody></table></div>`;
+}
+function slStats() {
+  const col = !!L.college, mine = col && UI.c260statScope === 'team', pool = mine ? roster(me()) : Object.values(L.pl).filter(p => p.tid >= 0), cats = SL_CATS.filter(([k]) => col || k !== 'rc'), act = col ? 'c260stat' : 'polmetric', cur = (col ? UI.c260stat : UI.polMetric) || 'py', teams = !col && cur === 'teams', cat = cats.find(([k]) => k === cur) || cats[0], best = Object.fromEntries(cats.map(([k]) => [k, slBest(pool, k)]));
+  const item = (k, long, short, who, v) => `<button class="plain slcat ${k === (teams ? 'teams' : cat[0]) ? 'slon' : ''}" aria-pressed="${k === (teams ? 'teams' : cat[0])}" aria-label="${long}" data-a="${act}|${k}"><b><span class="sllong">${long}</span><span class="slshort">${short}</span></b><small>${who}</small><strong>${v}</strong></button>`;
+  const top = col ? null : [...L.teams].sort((a, b) => (b.pf - b.pa) - (a.pf - a.pa))[0], menu = cats.map(([k, a, b]) => { const p = best[k][0]; return item(k, a, b, p ? esc(shortName(full(p))) + ', ' + (p.tid >= 0 ? esc(T(p.tid).ab) : 'FA') : 'Nobody yet', p ? v2Num(p.st[k]) : ''); }).join('') + (col ? '' : item('teams', 'Team points', 'Teams', esc(tname(top.id)), (top.pf - top.pa > 0 ? '+' : '') + (top.pf - top.pa)));
+  const note = `${L.year} · ${esc(weekLabel())}${mine ? ' · ' + esc(tname(me())) : ''}`, side = col ? slSwitch('Whose players', [['all', 'FBS'], ['team', 'My team']], mine ? 'team' : 'all', 'c260scope') : '';
+  return `<section class="slk"><div class="slstats"><nav class="slcats" aria-label="Stat categories">${menu}</nav><div class="slmain">${slTop(teams ? 'Team points' : cat[1], note, side)}${teams ? slPoints() : slBoard(best[cat[0]].slice(0, col ? 50 : 40).map(p => [p, p.st[cat[0]]]), cat[2].toLowerCase().replace('td', 'TD'))}</div></div></section>`;
+}
+ACT.c260stat = k => { UI.c260stat = k; slDraw(); };
+// The top three of every category, on the awards pages.
+function slLeaders() {
+  const h = LEADERS.map(([k, n]) => { const a = leadersOf(k); return a.length ? `<div class="slcard"><h3>${n}</h3>${a.map((p, i) => `<div class="slmini ${slMark(p)}"><em>${i + 1}</em>${p.tid >= 0 ? helmet(T(p.tid), 24) : ''}<span class="slpname"><b>${esc(full(p))}</b><small>${slWho(p)}</small></span><strong>${v2Num(p.st[k])}</strong></div>`).join('')}</div>` : ''; }).join('');
+  return h ? `<section class="slk">${slTop('Season stat leaders', '')}<div class="slcards">${h}</div></section>` : '';
+}

@@ -139,10 +139,7 @@ function tt304PlayoffLabel(t){if(L.ttToday?.version!==304||L.year!==2026)return 
 {const old=polLeagueBody;polLeagueBody=function(){
  if(!L?.ttToday)return old();
  const tab=UI.polLeague||'stand';
- if(tab==='stand')return polTabs(polLeagueTabs,tab,'polleague')+[0,1].map(c=>{
-  const st=standings(c);return polPanel(CONFS[c],'<h3>Division standings</h3>'+st.divs.map((d,i)=>'<h3>'+DIVS[i]+'</h3>'+d.map(t=>polRow(helmet(t,23)+' '+esc(tname(t)),recStr(t)+' · '+(t.pf-t.pa>0?'+':'')+(t.pf-t.pa))).join('')).join('')+'<h3>Playoff picture</h3>'+st.seeds.map((t,i)=>polRow((i+1)+'. '+esc(tname(t)),recStr(t)+(i===0?' · Bye':i<4?' · Division leader':i<7?' · Wild card':' · Outside top 7')+(tt304PlayoffLabel(t)?' · '+tt304PlayoffLabel(t):''))).join(''))
- }).join('');
- if(tab==='stats')return '<p class="dim">Real season totals through Sunday of Week 16 plus simulated games. Weekly box scores do not provide every historical stat category.</p>'+old();
+ if(tab==='stats')return old()+'<p class="v2muted">Real season totals through Sunday of Week 16 plus simulated games. Weekly box scores do not provide every historical stat category.</p>';
  return old()
 }}
 // Show evolving tradeable rosters, not the old historical supplemental directory.
