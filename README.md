@@ -19,6 +19,12 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - On their drive each play stays up longer, Next play moves on at once, and late in a half there is more time to call a timeout. If the half would run out and you can stop it, the drive waits for your answer.
 - Test: tests/clock-browser.cjs.
 
+## Next update — A say in My Career, and leaving a game
+
+- NFL My Career: once the head coach trusts you (60, and four starts for a rookie) he asks your opinion on close fourth downs, late two-point tries, onside kicks and the overtime toss. At 70 and 80 he asks about more of them and agrees more often. Between games he asks about the plan, who gets the ball, the lineup, expiring deals and the draft. He makes the final call: every choice shows how likely he is to agree, and good advice raises his trust.
+- Hurt in a game, you leave it and the backup plays. Very bad days while behind bring a warning and then the bench (never with the job setting on Easy). You can watch from the sideline, sim the rest, or, with enough trust, ask to stay in. College My Career has the substitutions too; there you already make the fourth down calls.
+- Code: `js/qbsay.js`. Tests: `node tests/qbsay.cjs` (parts hurt, bench, college, say, cards, seasons) and `tests/qbsay-browser.cjs`.
+
 ## Next update — Your stats and your team up front
 
 - My Career and College My Career open on your season (eight numbers with your rank among quarterbacks) and your team (record, place, streak, points and yards with league ranks), then the division, the team leaders and the next games. Coach Career opens on the team in the same way. Before the first game the strips show ratings instead.

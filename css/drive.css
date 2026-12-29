@@ -13,3 +13,4 @@
 .lastp{flex:none}.tdm{flex:none}.tdm span{flex:none;max-width:75%}.tdm b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(orientation:portrait){.lastp{font-size:21px}.prev{white-space:nowrap}#panel:has(.drive.full){position:relative;z-index:2;margin-top:min(0px,calc(100dvh - 800px))}#panel:has(.drive.ht){position:relative;z-index:2;margin-top:min(0px,calc(100dvh - 880px))}}
 @media(max-height:340px) and (orientation:landscape){.drive.ht .ds{display:none}.drive.ht .hg{margin:2px 0}#game .drive.ht .call{min-height:34px;padding:0 12px}}
+.qs-side{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0;font-size:16px;color:#ffe3a3}
