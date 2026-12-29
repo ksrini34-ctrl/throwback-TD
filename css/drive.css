@@ -17,4 +17,4 @@
 /* asking for a trade in My Career */
 .qtlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:10px 0}
 .qtlist .v2offer{width:100%;cursor:pointer;font:inherit}.qtlist .v2offer.on{outline:2px solid #ead391;outline-offset:-2px}
-.qtlist .v2offer.on :is(small,strong,b){color:#10201d!important}
+.v2shell.v2shell.v2shell .qtlist .v2offer.on :is(small,strong,b){color:#10201d!important}
