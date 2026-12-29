@@ -13,6 +13,12 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — A Retire button in My Career
+
+- NFL My Career has a Retire button all year, at any age: on the home page, on Career > Contract and on Career > Legacy. Before, it only sat on Legacy, from age 30 or after eight seasons, and only worked between seasons.
+- Between seasons it asks once and then ends the career. During a season it marks the season as your last, which you can take back, and you are asked again when the season is over.
+- Code: `js/secondact.js` (saCanRetire and below). Test: `tests/secondact-browser.cjs`.
+
 ## Next update — The kicker kicks
 
 - In every career except head coach, and in College My Career, you never aim a kick. You can send the kicker out with the Kick button late in a half (and choose on fourth down in college); the kick then plays out by itself with the odds of that kicker and distance.

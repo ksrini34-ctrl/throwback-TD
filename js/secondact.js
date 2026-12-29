@@ -6,6 +6,20 @@ function saAsQB(f) { // draws a page of the playing career with the pages My Car
   const m = L.mode, c = L.career, y = L.qbPast; if (!y) return ''; L.mode = 'player'; L.career = y; UI.saBack = 1; try { return f(); } finally { L.mode = m; UI.saBack = 0; if (c) L.career = c; else delete L.career; }
 }
 
+// ---- retiring, at any age ----
+// Between seasons he can stop at once. During one he says it is his last, which can be taken back, and the question comes when it is over.
+const saCanRetire = () => { const c = qc(); return !!c && !c.done && c.rookieSigned !== false && !!v2QB(); };
+const saRetireSay = () => L.phase === 'off' ? 'Now, for good' : qc().last === L.year ? 'After this season' : 'When you are ready';
+const saRetireBtn = () => saCanRetire() ? `<button class="v2btn qnbig ${L.phase !== 'off' && qc().last === L.year ? 'selected' : ''}" data-a="cxretire"><b>Retire</b><small>${saRetireSay()}</small></button>` : '';
+const saRetirePanel = () => saCanRetire() ? v2Panel('Retirement', `<p>${L.phase === 'off' ? 'You can end your playing career now, at any age, and become a coach after it.' : qc().last === L.year ? 'You said this is your last season. You can still change your mind.' : 'You can retire after any season, at any age, and become a coach after it.'}</p><div class="v2row">${v2Button('cxretire', 'Retire')}</div>`) : '';
+{ const old = careerHome; careerHome = function () { const h = old(); return h.includes('data-a="cxretire"') ? h : saRetirePanel() + h; }; }
+{ const old = v2ContractsPage; v2ContractsPage = function () { const h = old(); return h.includes('data-a="cxretire"') ? h : h + saRetirePanel(); }; }
+{ const old = ACT.cxretire; ACT.cxretire = () => {
+  if (!saCanRetire()) return qc() ? undefined : old(); const last = qc().last === L.year; if (L.phase === 'off') return modal(`<h2>Retire for good?</h2><p>Your playing days end now, at ${v2QB().age}. This can’t be undone.</p><p>You see your farewell and your Hall of Fame vote. After that you can become a coach in the same league.</p><div class="row end">${v2Button('close', 'Keep playing')}${v2Button('cxgone', 'Yes, retire', 'v2primary')}</div>`);
+  modal(last ? `<h2>Your last season</h2><p>You said you retire after this season. You will be asked once more when it is over.</p><div class="row end">${v2Button('close', 'Close')}${v2Button('salast|0', 'I want to play on', 'v2primary')}</div>` : `<h2>Retire after this season?</h2><p>You finish the ${L.year} season first. When it is over you are asked once more, and then you can become a coach.</p><div class="row end">${v2Button('close', 'Not yet')}${v2Button('salast|1', 'Make this my last season', 'v2primary')}</div>`);
+}; }
+ACT.salast = v => { const c = qc(); if (!saCanRetire() || L.phase === 'off') return; if (+v) { c.last = L.year; v2Note(`You told the team that ${L.year} is your last season.`); } else delete c.last; closeModal(); save(); render(); toast(+v ? 'This is your last season.' : 'You play on.'); };
+
 // ---- what a playing career is worth on a coaching staff ----
 // Every starting skill is a sum of things that happened: how he threw and ran next to the other passers of his time, his football IQ,
 // and the teams and coaches he played for. The parts are kept in q.src, in tenths, so the page can show exactly where a skill came from.
