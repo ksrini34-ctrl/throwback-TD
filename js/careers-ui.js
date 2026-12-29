@@ -46,8 +46,8 @@ function careerSetup() {
 
 // ---- the menu: only what is switched on ----
 function careerNav() {
-  const p = L.mode === 'player', c = v2Career(); if (c.done) return [['home', 'Farewell'], ['history', 'Legacy'], ['league', 'League'], ['settings', 'Settings']];
-  return p ? [['home', 'Home'], ['stats', 'My QB', [['stats', 'My stats'], ['training', isTest(v2QB()) ? 'Ratings' : 'Training'], ['contracts', 'Contract'], ['people', 'People'], ['history', 'Legacy']]], ['team', 'Team', [['team', 'Overview'], ['roster', 'Roster'], ['schedule', 'Schedule']]], ['league', 'League'], ['settings', 'Settings']] : [['home', 'Home'], ['team', 'Team', [['team', 'Overview'], ['plan', 'Plan'], ['training', 'Develop'], ['schemes', 'Schemes'], ['roster', 'Roster'], ['schedule', 'Schedule']]], ['jobs', 'Career', [['jobs', 'Job'], ['people', 'People'], ['history', 'Legacy']]], ['league', 'League'], ['settings', 'Settings']];
+  const p = L.mode === 'player', c = v2Career(); if (c.done) return [['home', 'Farewell'], ...(p ? [['stats', 'My stats']] : []), ['history', 'Legacy'], ['league', 'League'], ['settings', 'Settings']];
+  return p ? [['home', 'Home'], ['stats', 'My stats'], ['training', 'Career', [['training', isTest(v2QB()) ? 'Ratings' : 'Training'], ['contracts', 'Contract'], ['people', 'People'], ['history', 'Legacy']]], ['team', 'Team', [['team', 'Overview'], ['roster', 'Roster'], ['schedule', 'Schedule']]], ['league', 'League'], ['settings', 'Settings']] : [['home', 'Home'], ['team', 'Team', [['team', 'Overview'], ['plan', 'Plan'], ['training', 'Develop'], ['schemes', 'Schemes'], ['roster', 'Roster'], ['schedule', 'Schedule']]], ['jobs', 'Career', [['jobs', 'Job'], ['people', 'People'], ['history', 'Legacy']]], ['league', 'League'], ['settings', 'Settings']];
 }
 const careerPages = () => careerNav().flatMap(n => n[2] || [n]);
 const careerTabs = { plan: () => planPage(), people: () => peoplePage(), offs: () => offPage() }, careerTitles = { plan: 'Game plan', people: 'People', offs: 'Offseason' };
