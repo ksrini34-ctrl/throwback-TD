@@ -13,6 +13,13 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
+## Next update — Online leagues
+
+- NFL > Online League: a signed-in player creates a league, becomes its commissioner and gets an invite code. Others join with the code and each pick a team; the computer runs the rest.
+- The commissioner sims a week, several weeks, to the deadline, the playoffs or through the offseason. Everybody can trade players and picks with each other (offer, accept, decline, counter) and with computer teams. No storylines.
+- In this first version every game is simulated, and the computer sets lineups and handles re-signings, free agency and the draft for all teams.
+- Code: `js/online.js`, `css/online.css`, and the league part of `supabase/schema.sql`. Tests: `node tests/online.cjs real` and `fiction`; `tests/online-browser.cjs` plays four people against a real Postgres.
+
 ## Next update — Fantasy draft
 
 - A new NFL franchise, with real or fictional players, can start with a fantasy draft: every roster is emptied and all 32 teams draft again in snake order (29 rounds with real players, about 27 with fictional ones). Off by default; a normal start is unchanged. It always begins in Week 1 with traded draft picks returned to their own teams.
