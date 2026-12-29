@@ -78,12 +78,14 @@ const sat = G => !!G?.you && !Tut.on;
 // ---- afterwards ----
 function afterSub(G) {
   const p = yourQB(), y = G.you; if (!p) return; if (p.inj?.play && G.stay) p.inj.play = 0; // he got through the day, the doctors decide about the next one
-  if (y && healthy(p)) playQB(p); if (L.college || !y) return; const c = qc(); if (y.why === 'hurt') return v2Note(`You left the game in ${y.q > 4 ? 'overtime' : 'quarter ' + y.q} with an injury (${p.inj?.n || 'hurt'}).`);
+  if (y && healthy(p)) playQB(p); if (L.college && y && !healthy(p)) L.collegeCareer.sub = 1; if (L.college || !y) return; const c = qc(); if (y.why === 'hurt') return v2Note(`You left the game in ${y.q > 4 ? 'overtime' : 'quarter ' + y.q} with an injury (${p.inj?.n || 'hurt'}).`);
   c.tr = clamp(c.tr - 2, 0, 100); c.happiness = clamp(c.happiness - 4, 0, 100); c.warned ||= L.week; v2Note(`${bossName()} pulled you in quarter ${y.q}. You start the next game, but your job is less safe.`);
 }
 {
   const nfl = v2GameRecord; v2GameRecord = function (g, G) { const i = yourSide(G), s = i >= 0 && !L.college && G.box[yourQB().id]; if (s) { s.pc ||= 0; s.py ||= 0; } /* out before the first completion */ nfl(g, G); if (i >= 0 && !g.star && !L.college) { planResult(G, i); afterSub(G); } };
   const col = collegeBook; collegeBook = function (g, G) { const i = yourSide(G), out = col(g, G); if (i >= 0) afterSub(G); return out; };
+  // A backup who came in for a hurt starter keeps the job only until the starter is healthy. Careers with a high school profile compete for it again.
+  const stage = collegeNextStage; collegeNextStage = function (...x) { const out = stage(...x), c = L?.collegeCareer, p = c && P(c.pid); if (p && c.sub && healthy(p)) { delete c.sub; if (c.highSchool) c271Depth(); else playQB(p); } return out; };
 }
 
 // ==== your voice ====

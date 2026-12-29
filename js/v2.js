@@ -159,6 +159,7 @@ showMoment=function(kind=pendingMoment()){if(kind==='v2event')return v2EventCard
 momentActions.v2event=['v2answer','v2offlife'];momentActions.v2rookie=['v2rookiesign'];
 function v2RookieCard(){const c=L.career,p=v2QB();modal('<div class="moment v2event" data-required="v2rookie"><small class="moment-kicker">DRAFT NIGHT · ROUND '+c.round+' · PICK '+c.pick+'</small><div class="v2draftreveal">'+helmet(T(me()),110)+'<h2>'+esc(c.name)+'</h2><p>'+esc(tname(me()))+' selects you with pick #'+c.overall+'.</p></div><h3>Rookie contract</h3>'+line('Annual salary',money(p.con.sal))+line('Length',p.con.yrs+' years')+line('Total value',money(p.con.sal*p.con.yrs))+line('Starting job',campNeeded()?'You compete for it in camp':'Yours from week 1')+'<div class="row end">'+v2Button('v2rookiesign','Sign rookie contract','v2primary')+'</div></div>');}
 function v2AfterWeek(phase,week){const c=v2Career();if(!c||v2Franchise())return;const p=v2QB();if(phase==='reg'){if(L.mode==='player'){c.cash=(c.cash||0)+(p?.con?.sal||0)/18;c.happiness=clamp(c.happiness+.4,0,100);v2ProtectQB();}else{c.cash=(c.cash||0)+.08;c.happiness=clamp(c.happiness+.25,0,100);}}
+ else if(L.mode==='player')v2ProtectQB(); // healthy again in the playoffs or once the season is over
  if(L.phase==='reg')v2MakeEvent();if(L.phase==='off')c.event=null;
  if((L.phase==='off'||L.phase==='post'&&L.round===3)&&L.night&&!v2Nominated()&&!L.night.done){nightNews();L.night.done=1;}
 }
