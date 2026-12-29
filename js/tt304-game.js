@@ -28,7 +28,7 @@ const TT304_PLAYBOOK={
  if(!c.prevent&&!c.goal&&!short&&c.spy&&chance(.42))book='spy';
  return {...c,book,name:book.replace(/\b\w/g,x=>x.toUpperCase()),spy:book==='spy',prevent:book==='prevent'||c.prevent};
 }}
-function tt304DefAlign(F,c,lb,a,b,s,f,side){
+function tt304DefAlign(F,c,lb,a,b,s,f,side,str=side){ // side: the back's side. str: the slot man's, the other one in trips
  const L0=F.los,z=W/28,mid=MID,weak=side<0?lb[0]:lb[2],strong=side<0?lb[2]:lb[0],m=lb[1],dl=F.ents.filter(e=>e.sd&&e.r==='DL'),all=[...lb,a,b,s,f];
  const home=(e,d,y)=>{e.x=e.hx=Math.min(114.5,L0+d);e.y=e.hy=clamp(mid+y*z,1,W-1)};
  const zone=(e,d,y,r,depth=d)=>{e.rush=0;e.man=null;e.zone={x:Math.min(117,L0+d),y:clamp(mid+y*z,1,W-1),r:r*z};home(e,Math.min(depth,Math.max(1,113-L0)),y)};
@@ -51,18 +51,18 @@ function tt304DefAlign(F,c,lb,a,b,s,f,side){
   case 'bear':wide();man(s,F.ws,2.5);man(strong,F.te,2.5);man(weak,F.rb,2.7);rush(m,0,1.5);zone(f,7,0,11,5);break;
   case 'hard flats':zone(a,4,-11,5.5,3.3);zone(b,4,11,5.5,3.3);hooks();twoDeep();break;
   case 'tampa':zone(a,6,-10.5,6,4);zone(b,6,10.5,6,4);zone(lb[0],8,-5,6,5);zone(lb[2],8,5,6,5);zone(m,16,0,7,6);twoDeep();break;
-  case 'sky':threeDeep();hooks();zone(s,6,side*9,6,5);break;
-  case 'buzz':threeDeep();zone(s,10,0,7,7);zone(lb[0],5,-9,6,4);zone(lb[2],5,9,6,4);zone(m,6,side*3,5,4);break;
+  case 'sky':threeDeep();hooks();zone(s,6,str*9,6,5);break;
+  case 'buzz':threeDeep();zone(s,10,0,7,7);zone(lb[0],5,-9,6,4);zone(lb[2],5,9,6,4);zone(m,6,str*3,5,4);break;
   case 'cloud':zone(a,5,-11,6,3);zone(b,17,10,8,8);zone(s,17,-10,8,11);zone(f,20,0,9,13);hooks();break;
   case 'quarters':zone(a,17,-10.5,6,8);zone(s,17,-3.6,6,10);zone(f,17,3.6,6,10);zone(b,17,10.5,6,8);hooks();break;
-  case 'cover six':if(side<0){zone(a,18,-10.5,6,8);zone(s,18,-3.6,6,11);zone(f,20,7,9,12);zone(b,5,11,6,4)}else{zone(b,18,10.5,6,8);zone(f,18,3.6,6,11);zone(s,20,-7,9,12);zone(a,5,-11,6,4)}hooks();break;
+  case 'cover six':if(str<0){zone(a,18,-10.5,6,8);zone(s,18,-3.6,6,11);zone(f,20,7,9,12);zone(b,5,11,6,4)}else{zone(b,18,10.5,6,8);zone(f,18,3.6,6,11);zone(s,20,-7,9,12);zone(a,5,-11,6,4)}hooks();break;
   case 'prevent':zone(a,25,-11,8,12);zone(b,25,11,8,12);zone(s,27,-4,8,16);zone(f,27,4,8,16);hooks();break;
   case 'two man':match();twoDeep();break;
   case 'cover zero':wide();man(s,F.ws,2.4);man(strong,F.te,2.8);man(weak,F.rb,3);rush(m,-1.5,1.7);rush(f,1.5,2.3);break;
   case 'double a gap':wide();man(s,F.ws,3);man(strong,F.te,3.5);rush(m,-1.5,1.6);rush(weak,1.5,1.6);zone(f,15,0,11,10);break;
   case 'edge overload':wide();man(s,F.ws,3);man(weak,F.rb,4);rush(strong,side*7,1.8);rush(m,side*2.7,2.3);zone(f,17,0,12,11);break;
-  case 'fire zone':{threeDeep();const drop=dl.slice().sort((u,v)=>u.y-v.y)[side>0?0:3];zone(drop,5,-side*8,6,1);zone(s,6,side*9,6,4);zone(strong,8,0,7,4);rush(weak,-side*4,2.3);rush(m,0,2);break}
-  case 'creeper':{threeDeep();const drop=dl.slice().sort((u,v)=>u.y-v.y)[side>0?0:3];zone(drop,5,-side*8,6,1);zone(s,7,side*9,6,5);zone(weak,8,-side*3,6,5);zone(m,9,0,6,5);rush(strong,side*5,2.1);break}
+  case 'fire zone':{threeDeep();const drop=dl.slice().sort((u,v)=>u.y-v.y)[str>0?0:3];zone(drop,5,-str*8,6,1);zone(s,6,str*9,6,4);zone(strong,8,0,7,4);rush(weak,-side*4,2.3);rush(m,0,2);break}
+  case 'creeper':{threeDeep();const drop=dl.slice().sort((u,v)=>u.y-v.y)[str>0?0:3];zone(drop,5,-str*8,6,1);zone(s,7,str*9,6,5);zone(weak,8,-side*3,6,5);zone(m,9,0,6,5);rush(strong,side*5,2.1);break}
  }
  F.light=['hard flats','tampa','quarters','cover six','two man','prevent','bracket'].includes(c.book)?1:0;
 }

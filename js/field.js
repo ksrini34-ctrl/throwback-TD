@@ -1,6 +1,6 @@
 // On-field play. World units are yards: x runs 0 to 120 (end zones 0-10 and 110-120), y runs 0 to W.
 // The rules always count upfield as +x. The picture is mirrored when it is drawn, so your team always drives to the left.
-// There is no play menu: autoPlay() picks a formation and routes for the situation. Every play can be thrown or handed off.
+// There is no play menu: autoPlay() picks a formation and routes for the situation (FORMATIONS has the formations). Every play can be thrown or handed off.
 const JAM = { read: .1, push: .12, fall: .35 }; // inside the five, on handoffs: how much sooner they read it, how much less the line moves them, how much less he falls forward
 const GOAL = { react: .48, hold: .3, soft: 1, spd: .03, run: .05 }; // how much tougher the defense gets at the goal line; run gives handoffs part of the blocking back
 const W = 40, PXX = 14, MID = W / 2, SPEED = 1.06, // everything on the field runs this much faster than the clock on the wall
@@ -37,7 +37,34 @@ const PLAYS = [
   { n: 'stick', d: 0, r: { N: [[4, 0], [4, 5]], F: [[2, 0], [7, 6]], S: [[6, 0], [6, -5]], E: [[7, 0], [7, 5]] }, b: ['weak', 'arrow', 'over'] },
   { n: 'spacing', d: 0, r: { N: [[2, 0], [2, 8]], F: [[3, 0], [3, 7]], S: [[7, 0], [7, -4]], E: [[6, 0], [6, -5]] }, b: ['over', 'angle', 'weak'] },
   { n: 'ladder', d: 0, r: { N: [[2, 0], [7, 6]], F: [[6, 0], [6, 8]], S: [[3, 0], [3, 6]], E: [[6, 0], [6, -5]] }, b: ['arrow', 'out', 'over'] },
+  // More from the usual formation.
+  { n: 'slantflat', d: 0, r: { N: [[3, 0], [8, 6]], F: [[3, 0], [8, 6]], S: [[1.5, 0], [1.5, -6]], E: [[2, 0], [2, -7]] }, b: ['over', 'angle', 'weak'] },
+  { n: 'levels', d: 0, r: { N: [[3, 0], [3, 13]], F: [[12, 0]], S: [[5, 0], [5, -5]], E: [[8, 0], [8, 9]] }, b: ['arrow', 'out', 'weak'] },
+  { n: 'texas', d: 0, r: { N: [[12, 0]], F: [[5, 0], [5, 6]], S: [[9, 0], [9, -5]], E: [[7, 0], [7, -5]] }, b: ['angle'] },
+  { n: 'ycross', d: 1, r: { N: [[13, 0]], F: [[10, 0], [10, 7]], S: [[4, 0], [4, -5]], E: [[8, 0], [8, 14]] }, b: ['arrow', 'weak', 'out'] },
+  { n: 'stairs', d: 1, r: { N: [[11, 0], [11, 8]], F: [[7, 0], [7, 9]], S: [[13, 0]], E: [[4, 0], [4, 8]] }, b: ['wheel', 'arrow', 'out'] },
+  { n: 'pinch', d: 2, r: { N: [[13, 0], [13, 8]], F: [[13, 0]], S: [[8, 0], [8, 8]], E: [[4, 0], [4, -6]] }, b: ['arrow', 'weak', 'out'] },
+  { n: 'divide', d: 2, r: { N: [[13, 0]], F: [[9, 0], [9, 6], [15, 6]], S: [[4, 0], [4, -5]], E: [[12, 0]] }, b: ['weak', 'over', 'angle'] },
+  { n: 'leak', d: 2, r: { N: [[10, 0], [10, 9]], F: [[13, 0]], S: [[4, 0], [4, -5]], E: [[3, 0], [3, 9], [13, 9]] }, b: ['arrow', 'out'] },
+  // Trips: three on the tight end's side, F alone on the other.
+  { n: 'snag', d: 0, f: 'trips', r: { N: [[2, 0], [6, 5]], F: [[9, 0], [9, 8]], S: [[8, 0], [8, -5]], E: [[2, 0], [2, -7]] }, b: ['weak', 'over', 'arrow'] },
+  { n: 'tristick', d: 0, f: 'trips', r: { N: [[12, 0]], F: [[2, 0], [7, 6]], S: [[2, 0], [2, -5]], E: [[6, 0], [6, -4]] }, b: ['arrow', 'over', 'out'] },
+  { n: 'fly', d: 0, f: 'trips', r: { N: [[1.5, 0], [1.5, 16]], F: [[12, 0]], S: [[7, 0], [7, -5]], E: [[10, 0]] }, b: ['arrow', 'out', 'over'] },
+  { n: 'sail', d: 1, f: 'trips', r: { N: [[13, 0]], F: [[7, 0], [7, 10]], S: [[9, 0], [9, -6]], E: [[3, 0], [3, -7]] }, b: ['arrow', 'weak', 'over'] },
+  { n: 'spotdig', d: 1, f: 'trips', r: { N: [[10, 0], [10, 9]], F: [[13, 0]], S: [[3, 0], [3, -5]], E: [[5, 0], [5, 8]] }, b: ['out', 'arrow', 'wheel'] },
+  { n: 'backside', d: 1, f: 'trips', r: { N: [[5, 0], [5, 4]], F: [[8, 0], [8, 7]], S: [[11, 0]], E: [[3, 0], [3, 10]] }, b: ['wheel', 'arrow', 'out'] },
+  { n: 'tripverts', d: 2, f: 'trips', r: { N: [[13, 0]], F: [[10, 0], [10, 8]], S: [[13, 0]], E: [[5, 0], [5, 7]] }, b: ['arrow', 'out', 'weak'] },
+  { n: 'scissors', d: 2, f: 'trips', r: { N: [[11, 0], [11, 8]], F: [[3, 0], [8, 6]], S: [[12, 0], [12, -6]], E: [[4, 0], [4, -6]] }, b: ['over', 'arrow', 'wheel'] },
+  // Tight: both outside men line up closer in, with room to break toward the sideline.
+  { n: 'rub', d: 0, f: 'tight', r: { N: [[2, 0], [2, 12]], F: [[5, 0], [5, 11]], S: [[2, 0], [2, -6]], E: [[9, 0]] }, b: ['weak', 'out', 'over'] },
+  { n: 'quickouts', d: 0, f: 'tight', r: { N: [[4, 0], [4, -4]], F: [[4, 0], [4, -4]], S: [[8, 0], [8, 5]], E: [[6, 0], [6, 5]] }, b: ['weak', 'arrow', 'out'] },
+  { n: 'curtain', d: 1, f: 'tight', r: { N: [[9, 0], [9, -4]], F: [[9, 0], [9, -4]], S: [[3, 0], [3, 6]], E: [[11, 0]] }, b: ['arrow', 'over', 'weak'] },
+  { n: 'waggle', d: 1, f: 'tight', r: { N: [[11, 0], [11, -4]], F: [[7, 0], [7, 13]], S: [[13, 0]], E: [[3, 0], [3, -7]] }, b: ['arrow', 'out'] },
+  { n: 'yankee', d: 2, f: 'tight', r: { N: [[12, 0], [12, 12]], F: [[7, 0], [7, 13]], S: [[3, 0], [3, -5]], E: [[4, 0], [4, -6]] }, b: ['arrow', 'over', 'out'] },
+  { n: 'outgo', d: 2, f: 'tight', r: { N: [[5, 0], [5, -3], [15, -3]], F: [[5, 0], [5, -3], [15, -3]], S: [[9, 0], [9, 6]], E: [[4, 0], [4, 6]] }, b: ['weak', 'over', 'arrow'] },
 ];
+// Formations. in: how far from the sideline the outside men stand (a play's own split still moves F). trips: the slot man joins the tight end's side.
+const FORMATIONS = { base: { in: 3.8 }, trips: { in: 3.8, trips: 1 }, tight: { in: 6.4 } }, formationOf = p => FORMATIONS[p?.f] || FORMATIONS.base;
 // The back's pass routes. The second number is toward the sideline on his side, so a minus crosses the formation. He starts
 // about six yards behind the line. He turns 90 degrees like everyone else, and only the angle route breaks on a diagonal.
 const BACKS = {
@@ -50,7 +77,8 @@ const BACKS = {
   wheel: [[0, 9.5], [20, 9.5]], // wide, then up the sideline
 };
 // The back's blue line is his handoff path. Each one is aimed at a gap: between guard and tackle, off the tackle, around the end, or wide of everybody.
-const RUNS = { inside: [[11, 0]], tackle: [[0, 3.7], [11, 3.7]], sweep: [[0, 5.1], [11, 5.1]], stretch: [[0, 6.6], [11, 6.6]] };
+// dive goes straight up the middle, cutback and counter cross behind the quarterback to the same gaps on the tight end's side.
+const RUNS = { dive: [[0, -1.8], [11, -1.8]], cutback: [[0, -5.4], [11, -5.4]], counter: [[0, -7.3], [11, -7.3]], inside: [[11, 0]], tackle: [[0, 3.7], [11, 3.7]], sweep: [[0, 5.1], [11, 5.1]], stretch: [[0, 6.6], [11, 6.6]] };
 // Route audibles. Tapping a receiver before the snap moves him to the next route on his list, so each tap is a clear change.
 const AUDIBLES = {
   wide: [['Slant', [[2, 0], [7, 6]]], ['In', [[5, 0], [5, 8]]], ['Post step', [[6, 0], [6, 4], [12, 4]]], ['Deep in', [[10, 0], [10, 8]]], ['Go', [[13, 0]]]],
@@ -88,10 +116,10 @@ const F = {
   wide() { return this.VW / PXX; },
   camGoal(x) { const v = this.wide(), ran = this.st === 'live' && !this.passing || this.gotAt > 0; return clamp(x - v * (v < 32 ? ran ? .42 : .34 : .41), -5, 125 - v); }, // an upright phone shows a little more behind a runner
   // ---- choosing a play ----
-  autoPlay(two) {
+  autoPlay(two, ok) { // ok: only plays that pass this test
     const G = this.G, o = G.tm[G.poss], s = o.c.os, tg = two ? 2 : G.tg, short = /goal|power/.test(backJob(two ? 1 : G.dn, tg, two ? 2 : 100 - G.yl)?.[0]), long = G.dn >= 3 && tg > 7, near = two || G.yl > 88, late = (G.q % 2 === 0 || G.q > 4) && G.t < 60;
-    const B = bookOf(s), w = PLAYS.map(p => (B.plays[p.n] || 0) * (p === this.lastPlay ? .15 : 1) * (near && p.d === 2 ? .15 : near && p.d === 0 ? 1.6 : short ? [1.6, .8, .5][p.d] : long || late ? [.5, 1.4, 1.3][p.d] : 1) * (p.d === 2 ? o.deep || 1 : p.d === 0 ? 1 / (o.deep || 1) : 1)); let k = Math.random() * sum(w, x => x), i = 0; while ((k -= w[i]) > 0 && i < w.length - 1) i++;
-    this.lastPlay = PLAYS[i]; const rs = Object.keys(B.runs), run = wpick(rs, r => B.runs[r] * (short ? r === 'inside' ? 2 : r === 'tackle' ? 1 : .3 : 1)); const bs = PLAYS[i].b.filter(b => !near || (b !== 'wheel' && b !== 'outup')), back = pick(bs.length ? bs : ['arrow']); return { ...PLAYS[i], r: { ...PLAYS[i].r, R: BACKS[back] }, back, run, gun: chance(short && !long ? B.gun * .45 : B.gun), side: chance(.5) ? 1 : -1 };
+    const B = bookOf(s), w = PLAYS.map(p => (ok && !ok(p) ? 0 : B.plays[p.n] || 0) * (p === this.lastPlay ? .15 : this.recent?.includes(p.n) ? .5 : 1) * (near && p.d === 2 ? .15 : near && p.d === 0 ? 1.6 : short ? [1.6, .8, .5][p.d] : long || late ? [.5, 1.4, 1.3][p.d] : 1) * (p.d === 2 ? o.deep || 1 : p.d === 0 ? 1 / (o.deep || 1) : 1)); let k = Math.random() * sum(w, x => x), i = 0; if (!k) i = PLAYS.indexOf(pick(PLAYS.filter(ok || (() => 1)))); else while ((k -= w[i]) > 0 && i < w.length - 1) i++;
+    this.lastPlay = PLAYS[i]; this.recent = [PLAYS[i].n, ...(this.recent || [])].slice(0, 4); const rs = Object.keys(B.runs), run = wpick(rs, r => B.runs[r] * (short ? r === 'inside' || r === 'dive' ? 2 : r === 'tackle' ? 1 : .3 : 1)); const bs = PLAYS[i].b.filter(b => !near || (b !== 'wheel' && b !== 'outup')), back = pick(bs.length ? bs : ['arrow']); return { ...PLAYS[i], r: { ...PLAYS[i].r, R: BACKS[back] }, back, run, gun: chance(short && !long ? B.gun * .45 : B.gun), side: chance(.5) ? 1 : -1 };
   },
   // ---- set up a snap ----
   // Close to the end zone the defense has less room to cover, so it plays faster and sheds blocks sooner. Full effect inside the 5, none outside the 15.
@@ -100,14 +128,14 @@ const F = {
     const G = this.G, Z = W / 28; this.goalLine(10 + (two ? 98 : G.yl)); this.changed = 0; this.gave = 0; this.two = two; this.play = play; const L0 = 10 + (two ? 98 : G.yl); this.los = L0; this.togo = two ? 2 : G.tg; const O = G.tm[G.poss], D = G.tm[1 - G.poss]; this.O = O; this.Dn = D; this.ents = []; this.ball = null; this.res = {}; this.ttTimeout=false; this.t = 0; this.msg = null; this.ret = 0; this.rp = null; this.reel = null; this.presser = null; this.carrier = null; this.giveAt = 0;
     const ks = this.kit[G.poss], kd = this.kit[1 - G.poss], big = p => ['OT', 'IOL', 'DL'].includes(p.pos);
     const E = (p, sd, x, y, o) => { const e = { p, sd, x, y, vx: 0, vy: 0, fx: rnd(0, 8), spr: manSprites(sd ? kd : ks, p.sk || 0, big(p), p.v3Look), face: sd ? -1 : 1, hx: x, hy: y, stun: 0, spd: fieldSpeed((sd ? D : O).e(p,'spd')), ag: (sd ? D : O).e(p, 'agi'), sta: (sd ? D : O).e(p, 'sta'), ...o }; this.ents.push(e); return e; };
-    const [LT, LG, C, RG, RT] = O.ol, gun = play.gun, sd = play.side;
+    const [LT, LG, C, RG, RT] = O.ol, gun = play.gun, sd = play.side, form = formationOf(play), str = form.trips ? -sd : sd; // str: the side with the slot man
     this.ol = [LT, LG, C, RG, RT].map((p, i) => E(p, 0, L0 - [1.5, 1.2, 1, 1.2, 1.5][i], MID + (i - 2) * 1.8, { r: 'OL', pb: O.e(p, 'pbk'), rb: O.e(p, 'rbk') * .75 + O.e(p, 'str') * .25 }));
     this.qb = E(O.lu.QB[0], 0, L0 - (gun ? 5 : 2.3), MID, { r: 'QB' });
     const back = pickBack(O, two ? 1 : G.dn, this.togo, two ? 98 : G.yl);
     this.rb = E(back, 0, L0 - (gun ? 5.8 : 6.4), MID + sd * 2.7, { r: 'R', pb: 2 + O.e(back, 'pow') * .35, rb: 2 + O.e(back, 'pow') * .35 });
     this.te = E(O.lu.TE[0], 0, L0 - 1.2, MID - sd * 5.5, { r: 'E', pb: O.e(O.lu.TE[0], 'blk'), rb: O.e(O.lu.TE[0], 'blk') });
-    this.wa = E(O.lu.WR[0], 0, L0 - 1, sd < 0 && play.split || 3.8, { r: 'A', pb: 4, rb: 4 }); this.wb = E(O.lu.WR[1], 0, L0 - 1, W - (sd > 0 && play.split || 3.8), { r: 'B', pb: 4, rb: 4 });
-    this.ws = E(O.lu.WR[2], 0, L0 - 1.9, MID + sd * 9.4, { r: 'S', pb: 4, rb: 4 }); this.late = late(G);
+    this.wa = E(O.lu.WR[0], 0, L0 - 1, sd < 0 && play.split || form.in, { r: 'A', pb: 4, rb: 4 }); this.wb = E(O.lu.WR[1], 0, L0 - 1, W - (sd > 0 && play.split || form.in), { r: 'B', pb: 4, rb: 4 });
+    this.ws = E(O.lu.WR[2], 0, L0 - 1.9, MID + str * 9.4, { r: 'S', pb: 4, rb: 4 }); this.late = late(G);
     for (const e of [this.wa, this.wb, this.ws, this.te]) e.spd = routeSpeed(O.e(e.p, 'spd'), O.e(e.p, 'rte') || 5);
     this.elig = [this.wa, this.te, this.wb, this.rb, this.ws];
     // defense: pick a call from the situation
@@ -118,20 +146,20 @@ const F = {
     [-.85, .95, -4.5, 4.6].forEach((y, i) => { const p = dl[i], ed = i > 1 ? p.spot === 'EDGE' : p.spot === 'IDL'; const e = mk(p, L0 + 1, MID + y, { r: 'DL', rush: 1 }); if (!ed) { e.pr -= .6; e.rn -= .6; } if (p.spot === 'EDGE') e.pr += .5; else e.rn += .5; });
     const gl = L0 > 101, lbx = L0 + (gl ? 2.6 - .5 * this.stack + .9 * this.ease : box ? 3.7 : 5), lb = D.lu.LB.map((p, i) => mk(p, lbx, MID + [-5.6, 0, 5.8][i] * (1 - .3 * this.stack), { r: 'LB' })), db = [...D.lu.DB].sort((a,b)=>Number(a.spot==='S')-Number(b.spot==='S')); const [c1, c2] = [db[0], db[1]], deep = v => Math.min(L0 + v, 114.5);
     const cb1 = mk(c1, deep((press ? 3.1 : call.prevent?10.5:call.shell?7.8:6.8) - hab.tight), this.wa.y + .2, { r: 'DB', cb:1 }), cb2 = mk(c2, deep((press ? 3.1 : call.prevent?10.5:call.shell?7.8:6.8) - hab.tight), this.wb.y - .2, { r: 'DB', cb:1 });
-    const ss = mk(db[2], deep(deep2 ? (call.prevent?18:13) : cov === 'c4' ? (call.prevent?17:12) : box ? 4.4 : nick ? 5 : 7), deep2 ? MID - 9 : cov === 'c4' ? MID - 5 : MID + sd * (box ? 8.2 : 9.2), { r: 'DB' }), fs = mk(db[3], deep(deep2 ? (call.prevent?18:13) : cov === 'c4' ? (call.prevent?18:13) : 15), deep2 ? MID + 9 : cov === 'c4' ? MID + 5 : MID, { r: 'DB', fs: 1 });
+    const ss = mk(db[2], deep(deep2 ? (call.prevent?18:13) : cov === 'c4' ? (call.prevent?17:12) : box ? 4.4 : nick ? 5 : 7), deep2 ? MID - 9 : cov === 'c4' ? MID - 5 : MID + str * (box ? 8.2 : 9.2), { r: 'DB' }), fs = mk(db[3], deep(deep2 ? (call.prevent?18:13) : cov === 'c4' ? (call.prevent?18:13) : 15), deep2 ? MID + 9 : cov === 'c4' ? MID + 5 : MID, { r: 'DB', fs: 1 });
     if (this.stack) { fs.x = fs.hx = L0 + 3.2 + 2.3 * this.ease; fs.y = fs.hy = MID + sd * 1.8; ss.x = ss.hx = L0 + 3 + 2.5 * this.ease; } // both safeties are down on the line: throw over them. When they stay back, run
     const man = (e, t) => e.man = t, zone = (e, x, y, r) => e.zone = { x: Math.min(L0 + x+(call.prevent&&x>=14?3:0), 117), y: MID + y * Z, r: r * Z };
     this.stunt = 0; if (cov === '2man') { this.light = 1; man(cb1, this.wa); man(cb2, this.wb); man(sd < 0 ? lb[2] : lb[0], this.te); man(sd < 0 ? lb[0] : lb[2], this.rb); man(lb[1], this.ws); zone(ss, 18, -7, 9); zone(fs, 18, 7, 9); }
     else if (press) { man(cb1, this.wa); man(cb2, this.wb); man(sd < 0 ? lb[2] : lb[0], this.te); if (nick) { ss.rush = 1; man(lb[1], this.ws); } else man(ss, this.ws); const free = sd < 0 ? lb[0] : lb[2]; if (cov === 'blitz') { if (!nick) lb[1].rush = 1; if (chance(nick ? .2 : .35)) free.rush = 1; else man(free, this.rb); if (chance(SHOW[L.diff])) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7; } else { man(free, this.rb); zone(lb[1], 6, 0, 7); } if (this.stack) zone(fs, 4, sd * 1.5, 8); else zone(fs, 18, 0, 13); }
     else if (cov === 'c4') { this.light = 1; zone(cb1, 16, -10.5, 6); zone(ss, 15.5, -3.6, 6); zone(fs, 15.5, 3.6, 6); zone(cb2, 16, 10.5, 6); zone(lb[0], 6, -7.5, 6); zone(lb[1], 7.5, 0, 6); zone(lb[2], 6, 7.5, 6); }
     else if (cov === 'zblitz') { // one end drops into the flat while two linebackers come, so the hot throw is not where it looks
-      const [far, near] = sd > 0 ? [lb[0], lb[2]] : [lb[2], lb[0]], ends = this.ents.filter(e => e.r === 'DL').sort((a, b) => a.y - b.y), drop = sd > 0 ? ends[0] : ends[3];
-      zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); zone(ss, 6, sd * 8, 6); drop.rush = 0; zone(drop, 5, sd * -7, 6); zone(near, 7.5, 0, 7); far.rush = lb[1].rush = 1; if (chance(SHOW[L.diff])) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7;
+      const [far, near] = str > 0 ? [lb[0], lb[2]] : [lb[2], lb[0]], ends = this.ents.filter(e => e.r === 'DL').sort((a, b) => a.y - b.y), drop = str > 0 ? ends[0] : ends[3];
+      zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); zone(ss, 6, str * 8, 6); drop.rush = 0; zone(drop, 5, str * -7, 6); zone(near, 7.5, 0, 7); far.rush = lb[1].rush = 1; if (chance(SHOW[L.diff])) for (const e of lb) if (e.rush) e.x = e.hx = L0 + 2.7;
     }
     else if (cov === 'c2') { this.light = 1; zone(cb1, 5, -10.5, 6); zone(cb2, 5, 10.5, 6); zone(ss, 18, -7, 9); zone(fs, 18, 7, 9); zone(lb[0], 7, -6, 6); zone(lb[1], 9, 0, 6); zone(lb[2], 7, 6, 6); }
-    else { zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); const [l0, l2] = sd > 0 ? [lb[2], lb[0]] : [lb[0], lb[2]]; zone(ss, 6, sd * 8, 6); zone(l0, 7, sd * 2, 6); zone(lb[1], 8, sd * -3, 6); zone(l2, 6, sd * -9, 6); }
+    else { zone(cb1, 17, -10, 8); zone(cb2, 17, 10, 8); zone(fs, 19, 0, 9); const [l0, l2] = str > 0 ? [lb[2], lb[0]] : [lb[0], lb[2]]; zone(ss, 6, str * 8, 6); zone(l0, 7, str * 2, 6); zone(lb[1], 8, str * -3, 6); zone(l2, 6, str * -9, 6); }
     if (lb[1].zone && !lb[1].rush && !gl && !box && chance(IQ.fake * this.iq())) lb[1].x = lb[1].hx = L0 + 2.7; // a fake: he looks like a blitzer and drops at the snap
-    if(call.book)tt304DefAlign(this,call,lb,cb1,cb2,ss,fs,sd);
+    if(call.book)tt304DefAlign(this,call,lb,cb1,cb2,ss,fs,sd,str);
     this.def = this.ents.filter(e => e.sd); this.jumper();
     // Keep going deep and the backs line up off you and stay over the top. That gives you the short throws.
     const dh = this.off = this.gl > .3 || two ? 0 : this.deepHab(); if (dh) for (const e of this.def) if (e.r === 'DB' && !e.rush && (e.man || e.zone?.x > L0 + 13)) e.x = e.hx = Math.min(114.5, e.x + (e.cb ? 5 : 4) * dh);
@@ -161,7 +189,7 @@ const F = {
     this.changed = 1; e.au = i; e.route = r; this.spend(e.p); this.say(e, list[i][0]); SND.play('audible'); buzz(12); return true;
   },
   changePlay() { // a new play from the same formation, so nobody has to move
-    if (this.st !== 'pre') return false; const q = this.qb.p; if (!this.calls(q)) return false; let n, k = 0; do n = this.autoPlay(this.two); while ((n.n === this.play.n || (n.split && !this.play.split)) && k++ < 60);
+    if (this.st !== 'pre') return false; const q = this.qb.p; if (!this.calls(q)) return false; const now = this.play, n = this.autoPlay(this.two, p => p.n !== now.n && formationOf(p) === formationOf(now) && (!p.split || now.split));
     this.changed = 1; this.play = { ...n, split: this.play.split, gun: this.play.gun, side: this.play.side }; for (const e of this.elig) { e.route = this.routePts(e); e.au = undefined; } this.rb.run = this.routePts(this.rb, RUNS[n.run]); this.spend(q); this.say(this.qb, 'New play!'); SND.play('newplay'); buzz(12); return true;
   },
   say(e, t, c = '#ffd23f') { e.say = { t, c, at: this.t }; },

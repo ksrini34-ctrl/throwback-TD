@@ -14,7 +14,7 @@ Object.assign(F, {
   scheme() {
     this.sch = ''; this.gap = 0; if (this.giveAt > .05 || this.jam > .5 || this.ret || this.ol.length < 5) return; this.crease(); const h = this.hole, s = Math.sign(h - MID) || 1, run = this.play.run || 'inside', [LT, LG, C, RG, RT] = this.ol, near = s > 0 ? [RG, RT] : [LG, LT], far = s > 0 ? LG : RG;
     const pull = (e, y, x = 1.9) => { e.job = { y: clamp(y, 1, W - 1), x: this.los - x }; };
-    if (run === 'inside') this.sch = chance(.6) ? 'double' : 'trap'; else if (run === 'tackle') this.sch = chance(.6) ? 'power' : 'double'; else this.sch = chance(.6) ? 'toss' : 'crack';
+    if (run === 'inside') this.sch = chance(.6) ? 'double' : 'trap'; else if (run === 'dive' || run === 'cutback') this.sch = chance(.7) ? 'double' : 'trap'; else if (run === 'counter') this.sch = 'power'; else if (run === 'tackle') this.sch = chance(.6) ? 'power' : 'double'; else this.sch = chance(.6) || (this.ws.y - MID) * s < 0 ? 'toss' : 'crack'; // in trips the slot man is on the far side
     if (this.sch === 'trap') pull(far, h + s * .9); else if (this.sch === 'power') pull(far, h, 1.6);
     else if (this.sch === 'toss') { pull(near[0], h, 1.5); pull(far, h - s * 1.2, 2.4); }
     else if (this.sch === 'crack') { pull(near[0], h + s * .6, 1.5); const m = this.def.filter(e => e.r === 'LB' || e.r === 'DL').sort((a, b) => (b.y - a.y) * s)[0]; if (m) this.ws.hit = m; }

@@ -25,6 +25,12 @@ Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 - When they agree they look for a deal every week until Week 12 and at each step of the offseason. The offers follow the same trade values and cap rules as Franchise. You hear every offer first and can take it, turn it down or stay. Your contract goes with you, and you start over with a new coach. One trade a season.
 - Code: `js/qbtrade.js`. Tests: `node tests/qbtrade.cjs` (parts ask, move, real, spread, seasons) and `tests/qbtrade-browser.cjs`.
 
+## Next update — A bigger playbook
+- 22 new premade pass plays (45 in all) and 3 new runs: up the middle, a cutback and a counter that crosses behind the quarterback. Each offense calls 18 to 35 pass plays, picked to suit it.
+- Two new formations: trips (three receivers on one side) and tight (the outside men closer in). The defense lines up to match, and New play keeps the formation you are in.
+- Recent plays come back less often. New plays pay about the same as the old ones on Pro and GOAT.
+- Plays and formations are at the top of js/field.js, who calls what is in js/schemes.js. Tests: tests/playbook.cjs, tests/playbook-browser.cjs.
+
 ## Next update — The clock between plays
 - After a play that keeps the clock moving, the clock counts down in view for a moment and then stands still until the next snap. The seconds that run off are the same as before (7 in a hurry, 11 normally, 14 protecting a late lead), so games are the same length.
 - Your timeout gives those seconds back, during the count or after it.
