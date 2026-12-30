@@ -407,7 +407,7 @@ end $$;
 -- short and plain. Sixty changes a team between two sims, and room is kept for trades.
 create or replace function public.league_manage(p_id uuid, p_do jsonb, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.league_members := public.lg_me(p_id); t text := p_do ->> 't'; r integer; n bigint; mine integer; total integer;
-  kinds constant text[] := array['seat','best','spot','rb','foc','rest','ment','rehab','hurt','talk','deal','tag','blk','prac','sch','hire','ext','visit','tix','name','fix','build','move','pay','set'];
+  kinds constant text[] := array['seat','best','spot','rb','foc','rest','ment','rehab','hurt','talk','deal','tag','blk','prac','sch','hire','ext','visit','tix','name','fix','build','move','pay','set','ir'];
 begin
   if jsonb_typeof(p_do) is distinct from 'object' or t is null or not t = any (kinds) or length(p_do::text) > 400 or p_do::text ~ '[<>]' or exists (select 1 from jsonb_each(p_do) x where jsonb_typeof(x.value) in ('object', 'array')) then raise exception 'bad_gm' using errcode = 'P0001'; end if;
   if t = 'set' then perform public.lg_boss(p_id); end if;
@@ -439,13 +439,13 @@ begin
 end $$;
 -- A league from an older version of the game gets the newest rules. Whoever opens it first in the new version calls this, once per league; the version it asks for is fixed here.
 create or replace function public.league_up(p_id uuid, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare m public.league_members := public.lg_me(p_id); l record; n bigint; v constant text := '3.7.0';
+declare m public.league_members := public.lg_me(p_id); l record; n bigint; v constant text := '3.8.0';
 begin
   select rev, meta ->> 'build' as b into l from public.leagues where id = p_id;
   if l.b ~ '^[0-9]{1,4}(\.[0-9]{1,4}){2}$' and string_to_array(l.b, '.')::int[] >= string_to_array(v, '.')::int[] then return jsonb_build_object('ok', false); end if;
   if public.lg_last(p_id) is distinct from p_move or l.rev is distinct from p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
   update public.leagues set meta = meta || jsonb_build_object('build', v) where id = p_id;
-  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', '{"t": "up"}') returning id into n;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', '{"t": "up", "v": 308}') returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
 end $$;
 -- An offer to a free agent. Without a salary it is taken back.

@@ -42,7 +42,7 @@ const TF_WANT = POS.filter(x => x !== 'K'), tfFoot = o => tfPhone() && TF.side =
 
 // ---- a franchise of your own ----
 function foFinder(s) {
-  const block = UI.fnd === 'block', want = UI.sub.fp || 'All', pos = UI.sub.tp || 'All', give = block ? [] : s.mine, fresh = give.map(asset).find(a => !isPick(a) && justSigned(a)), bad = tradeClosed() ? tfShut : fresh ? tradeProblem(s.tid, s.mine, []) : block && !myBlock().length ? 'Nobody of yours is on the trade block yet.' : '', some = give.length || block, ready = bad || !some || UI.fo?.key === offersKey(want);
+  const block = UI.fnd === 'block', want = UI.sub.fp || 'All', pos = UI.sub.tp || 'All', give = block ? [] : s.mine, fresh = give.map(asset).find(a => !isPick(a) && (justSigned(a) || noTrade(a))), bad = tradeClosed() ? tfShut : fresh ? tradeProblem(s.tid, s.mine, []) : block && !myBlock().length ? 'Nobody of yours is on the trade block yet.' : '', some = give.length || block, ready = bad || !some || UI.fo?.key === offersKey(want);
   if (!ready && (!tfPhone() || TF.side === 'get')) tfAsk(() => offersNow(want));
   const o = { give, block, pos, want, offers: bad || !some ? [] : ready ? UI.fo.a : null, none: bad || (some && ready ? tfNone(want) : ''), tog: 'tr|mine', clear: 'tfclear', open: 'fopen', tabs: foPos('tp', pos, ['Picks']), wants: foPos('fp', want, ['Picks'], TF_WANT) };
   return foPage({ tab: 't', sec: block ? 'block' : 'finder', up: block ? 'blkmine' : 'view|moves', key: 'finder', t: block ? 'Offers for your block' : 'Trade finder', sub: block ? 'Press an offer to open it' : L.phase === 'reg' && !tradeClosed() ? 'Trades close after week 12' : '', body: tfView(o), foot: tfFoot(o) });

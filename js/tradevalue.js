@@ -49,7 +49,7 @@ const MEGA = 40; // what your side has to be worth
 function megaDeals(mine, pos) {
   const A = mine.map(asset), cap = sum(A, fairOf); if (cap < MEGA || pos === 'Picks') return []; const out = [], mate = roster(me()).filter(p => !A.includes(p)), gain = p => { const a = mate.filter(x => x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return clamp(raw(p) - (a[LIMIT[p.pos] - 1] ?? 1), 0, 2); };
   for (const t of L.teams) {
-    if (t.id === me() || L.jobs?.includes(t.id)) continue; const all = myAssets(t.id).map(asset).filter(a => !a.nflExtra && a.pos !== 'K').map(a => ({ a, f: fairOf(a) })).filter(x => x.f >= 4 && x.f <= cap).sort((x, y) => y.f - x.f), yes = s => { const ids = s.map(x => x.a.id); return tradeEval(t.id, mine, ids).ratio >= 1 && !tradeProblem(t.id, mine, ids); }; let top = null;
+    if (t.id === me() || L.jobs?.includes(t.id)) continue; const all = tradeIds(t.id).map(asset).filter(a => !a.nflExtra && a.pos !== 'K').map(a => ({ a, f: fairOf(a) })).filter(x => x.f >= 4 && x.f <= cap).sort((x, y) => y.f - x.f), yes = s => { const ids = s.map(x => x.a.id); return tradeEval(t.id, mine, ids).ratio >= 1 && !tradeProblem(t.id, mine, ids); }; let top = null;
     for (const x of all.filter(x => !isPick(x.a) && x.f >= Math.max(30, cap * .4) && (pos === 'All' || x.a.pos === pos)).slice(0, 6)) {
       const s = [x]; if (!yes(s)) continue; let f = x.f; for (const y of all) { if (s.length >= 5) break; if (y === x || f + y.f > cap || y.a.pos === 'QB' && s.some(z => z.a.pos === 'QB') || !yes([...s, y])) continue; s.push(y); f += y.f; }
       const r = 100 + x.f + 40 * f / cap + 8 * gain(x.a); if (!top || r > top.r) top = { tid: t.id, mine: [...mine], theirs: s.map(z => z.a.id), r, big: 1 };

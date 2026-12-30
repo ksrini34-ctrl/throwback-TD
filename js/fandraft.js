@@ -68,7 +68,7 @@ function fdRun(mine = 0) { // everyone picks until you are up again, after makin
 function fdStart(spot) {
   const all = Object.values(L.pl).filter(p => p.tid >= 0), pool = L.realRoster ? all : [...all, ...faPool()], ids = shuffle(L.teams.map(t => t.id).filter(id => id !== me())), at = spot >= 0 ? clamp(spot, 0, 31) : ri(0, 31);
   ids.splice(at, 0, me());
-  for (const p of pool) { if (p.ir) { delete p.ir; p.inj = null; } p.con ||= { sal: FD_MIN, yrs: 1 }; p.con.sal = Math.min(p.con.sal, MAX_SAL[p.pos] * 1.5); p.lastTid = p.tid; p.tid = FD_POOL; p.res = false; p.neg = null; p.nt = p.sg = p.sy = 0; p.blk = false; }
+  for (const p of pool) { if (p.ir) { delete p.ir; delete p.irg; p.inj = null; } p.con ||= { sal: FD_MIN, yrs: 1 }; p.con.sal = Math.min(p.con.sal, MAX_SAL[p.pos] * 1.5); p.lastTid = p.tid; p.tid = FD_POOL; p.res = false; p.neg = null; p.nt = p.sg = p.sy = 0; p.blk = false; }
   for (const k of L.picks) k.own = k.o; delete L.ttPickSnapshot; delete L.ttConditional2027; // a fresh start for draft picks too
   L.links = []; L.inbox = []; L.promises = []; L.news = []; for (const t of L.teams) { delete t.ord; t.rb = { split: 65 }; }
   L.fd = { order: ids, i: 0, r: Math.min(ROSTER, Math.floor(pool.length / 32)), log: [] }; FDS = null; fdRun();

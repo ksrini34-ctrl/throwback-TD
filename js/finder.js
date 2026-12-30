@@ -9,7 +9,7 @@ function findOffers(mine, pos = 'All') {
   const st = {}, up = p => { const s = p.pos in st ? st[p.pos] : (st[p.pos] = starterOf(p.pos)); return !s || raw(p) > raw(s) + .4; }, base = {}, was = k => base[k] ?? (base[k] = anyPos() ? Math.max(top(left, k), top(left.concat(gone), k) - .5) : top(left, k)), lone = anyPos() ? 8 : 22, out = [];
   for (const t of L.teams) {
     if (t.id === me() || L.jobs?.includes(t.id)) continue;
-    const pool = myAssets(t.id).map(asset).filter(a => isPick(a) || (a.pos !== 'K' && (a.pos !== 'QB' || gone.some(p => p.pos === 'QB') || a.res || anyPos() && (pos === 'QB' || !v21CoreQB(a))))).map(a => ({ id: a.id, a, v: valueTo(a, t.id, true), f: fairOf(a) })).filter(x => x.v >= 3 && x.f >= 2 && x.f <= cap);
+    const pool = tradeIds(t.id).map(asset).filter(a => isPick(a) || (a.pos !== 'K' && (a.pos !== 'QB' || gone.some(p => p.pos === 'QB') || a.res || anyPos() && (pos === 'QB' || !v21CoreQB(a))))).map(a => ({ id: a.id, a, v: valueTo(a, t.id, true), f: fairOf(a) })).filter(x => x.v >= 3 && x.f >= 2 && x.f <= cap);
     if (!pool.length) continue; const big = pool.reduce((m, x) => x.v > m.v ? x : m), room = tradeEval(t.id, mine, [big.id]).ratio * big.v, fits = s => sum(s, x => x.v) <= room && sum(s, x => x.f) <= cap;
     const want = x => pos === 'All' || (pos === 'Picks' ? isPick(x.a) : x.a.pos === pos), sets = [], ok = pool.filter(x => x.v <= room);
     ok.forEach((x, i) => { if (want(x)) sets.push([x]); for (let j = 0; j < i; j++) { const y = ok[j]; if ((pos === 'Picks' ? want(x) && want(y) : want(x) || want(y)) && fits([x, y])) { sets.push([x, y]); for (let k = 0; k < j; k++) { const z = ok[k]; if (isPick(z.a) && isPick(y.a) && fits([x, y, z])) sets.push([x, y, z]); } } } });
@@ -22,7 +22,7 @@ function findOffers(mine, pos = 'All') {
   return out.sort((a, b) => b.r - a.r).slice(0, 16);
 }
 // Offers for one package, or for each player you have on the block. Kept until something changes, so going back shows the same list.
-const offerSets = () => UI.fnd === 'block' ? myBlock().filter(p => !justSigned(p)).map(p => [p.id]) : [UI.tr.mine], offersKey = pos => JSON.stringify([offerSets(), pos, clockNow(), L.phase, L.stage, L.gd, (L.tlog || []).length, capUsed(me()), roster(me()).length, L.draft?.i]);
+const offerSets = () => UI.fnd === 'block' ? myBlock().filter(p => !justSigned(p) && !noTrade(p)).map(p => [p.id]) : [UI.tr.mine], offersKey = pos => JSON.stringify([offerSets(), pos, clockNow(), L.phase, L.stage, L.gd, (L.tlog || []).length, capUsed(me()), roster(me()).length, L.draft?.i]);
 function offersNow(pos) {
   const block = UI.fnd === 'block', sets = offerSets(), key = offersKey(pos);
   if (UI.fo?.key !== key) UI.fo = { key, a: sets.filter(s => s.length).flatMap(s => findOffers(s, pos).slice(0, block ? 6 : 16)).sort((a, b) => b.r - a.r).slice(0, 24) }; return UI.fo.a;
@@ -33,7 +33,7 @@ function offerCard(o, i, block) {
   return `<button class="of" data-a="fopen|${i}" title="Open this offer from ${esc(tname(o.tid))}"><span class="oh" style="background:${t.c1};color:${inkOn(t.c1)};border-color:${t.c2}">${helmet(t, 40)}<b>${esc(t.name)}<small>${block ? 'for ' + esc(giveName(o.mine[0])) : recStr(t)}</small></b>${stageTag(o.tid)}</span><span class="ob">${A.filter(a => !isPick(a)).map(p => tradeCard(p, { flags: upgrade(p) ? '<span class="chip y">+</span>' : '' })).join('')}${A.some(isPick) ? `<span class="op">${A.filter(isPick).map(x => pickTag(x)).join('')}</span>` : ''}</span></button>`;
 }
 function finderPage(s) {
-  const block = UI.fnd === 'block', pos = UI.sub.fp || 'All', bad = tradeClosed() ? 'The trade deadline has passed. Trades reopen after the season.' : (() => { const f = block ? null : s.mine.map(asset).find(a => !isPick(a) && justSigned(a)); return f ? tradeProblem(s.tid, s.mine, []) : ''; })(), a = bad ? [] : offersNow(pos);
+  const block = UI.fnd === 'block', pos = UI.sub.fp || 'All', bad = tradeClosed() ? 'The trade deadline has passed. Trades reopen after the season.' : (() => { const f = block ? null : s.mine.map(asset).find(a => !isPick(a) && (justSigned(a) || noTrade(a))); return f ? tradeProblem(s.tid, s.mine, []) : ''; })(), a = bad ? [] : offersNow(pos);
   const none = bad || (block && !myBlock().length ? 'Nobody of yours is on the trade block yet.' : pos !== 'All' ? `Nobody offers ${pos === 'Picks' ? 'only picks' : (/^[ILOR]/.test(pos) ? 'an ' : 'a ') + pos} for that. Try All.` : 'No team wants that package right now. Add a pick, or give up someone else.');
   return page({ t: 'Trade finder', sub: block ? 'Offers for your players on the block' : 'You give ' + esc(s.mine.map(giveName).join(', ')), l: capChip(), r: chip(`${a.length} offer${a.length === 1 ? '' : 's'}`), foot: [ib('sub|ts|', 'back', 'Back to the trade table'), block ? btn('blkmine', 'Change who is listed') : btn('tradd|mine|All', 'Change what you give'), btn('sub|ts|block', 'Trade block')], body: (w, h, port) => tabs('fp', ['All', ...POS.filter(x => x !== 'K'), 'Picks'], pos) + (a.length ? grid('fo', a.map((o, i) => offerCard(o, i, block)), w, h - tabH(port, 2), { cw: port ? 34 : 30, ch: port ? 17.2 : 16.4, mw: 48, mh: 17.6 }) : `<p class="none">${none}</p>`) });
 }
@@ -44,7 +44,7 @@ function refreshBlock() {
   const key = `${clockNow()}${L.phase}${L.stage || ''}${me()}`; if (L.bk === key) return; L.bk = key; const now = clockNow(), by = {}; for (const p of Object.values(L.pl)) if (p.tid >= 0 && p.tid !== me()) (by[p.tid] || (by[p.tid] = [])).push(p);
   for (const t of L.teams) {
     if (t.id === me()) continue; const k = stageOf(t.id), out = k === 'sell' || k === 'reb', r = by[t.id] || [];
-    const c = r.map(p => { const v = playerValue(p); if (p.pos === 'K' || v < 4 || (p.sold || 0) > now) return null; let s = p.blk ? 8 : 0; if (out) { if (p.age < 27) return null; s += v + (p.age - 26) * 3; } else { if (!p.res && p.con.sal < market(p) * 1.15) return null; s += v; } return { p, s }; }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, k === 'reb' ? 3 : out ? 2 : 1);
+    const c = r.map(p => { const v = playerValue(p); if (p.pos === 'K' || v < 4 || (p.sold || 0) > now || noTrade(p)) return null; let s = p.blk ? 8 : 0; if (out) { if (p.age < 27) return null; s += v + (p.age - 26) * 3; } else { if (!p.res && p.con.sal < market(p) * 1.15) return null; s += v; } return { p, s }; }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, k === 'reb' ? 3 : out ? 2 : 1);
     for (const p of r) p.blk = c.some(x => x.p === p);
   }
 }
@@ -66,4 +66,4 @@ Object.assign(ACT, {
   blkt(id) { listMine(P(id)); save(); redraw(); }, blk(id) { listMine(P(id)); redo(P(id)); },
 });
 // Being listed stings once a year, not every time you change your mind.
-function listMine(p) { p.blk = !p.blk; if (p.blk && p.bm !== thisYear()) { p.bm = thisYear(); mor(p, -5); } }
+function listMine(p) { if (!p.blk && noTrade(p)) return nope(noTradeSay(p)); p.blk = !p.blk; if (p.blk && p.bm !== thisYear()) { p.bm = thisYear(); mor(p, -5); } }

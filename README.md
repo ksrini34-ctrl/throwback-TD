@@ -2,7 +2,12 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next — Ratings less inflated
+## Next, 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
+
+- Injured players cannot be traded, in any mode or by any team, and trade finders, calls and the trade block leave them out (`noTrade` in `js/ir.js`). Only god mode and a commissioner's forced trade still can.
+- Injured reserve (`js/ir.js`): 5 spots a team, apart from the 5 reserves. Any injured player can go there. He sits out at least 4 games of his team (byes do not count) and comes back when his team says so. It is empty again once free agency opens. Computer teams use it for injuries of four weeks or more; the autopilot does with its Reserves setting.
+- Real players who are out for the year (`js/nflout.js`) take one of the 5 spots. Three real teams start with six: nobody is dropped, but nobody else gets in before there is room.
+- Online: `L.irl` says a league has both rules. New leagues have it, older ones get it when the first person opens them (`league_up`, the "up" move now has `v: 308`), so trades made before stay as they were. Before this goes live, run `league_manage` and `league_up` from `supabase/schema.sql`, `league_up` last and only at the moment the version goes live. Tests: `node tests/ir.cjs`, `tests/olup-browser.cjs`.
 
 - Real NFL overalls: earlier seasons count for a bit under half, so one bad year does not sink a proven player, and how many players sit in the 90s, 80s and 70s follows Madden's balance (`NFL_OVR`, version 308; `scripts/nfl-overalls/README.md`). Single-player saves in 2026 move by the difference and keep what players gained or lost. Online leagues under way keep their ratings (`nfl306Rerate`).
 - My Career with real rosters: rookies fit the league, which holds its level over the years like a franchise does (`setRookies`, `js/nflout.js`). Test: `node tests/nflovr.cjs`.

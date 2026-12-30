@@ -3,12 +3,12 @@
 const QT_CLUBS = 3; // how many clubs you can name
 const qtOpen = () => { const p = v2QB(); return !!p && !qc().done && !tradeClosed() && p.con?.yrs > 0 && !qc().contractNeeded && qc().rookieSigned !== false; };
 const qtReq = () => { const c = qc(), r = c?.treq; return r && r.y === qtYear() ? r : null; }, qtYear = () => L.phase === 'off' ? L.year + 1 : L.year; // a request belongs to one season
-const qtHurt = p => p?.inj?.w >= 6; // no club trades for a man who fails the physical
+const qtHurt = p => !!p?.inj; // injured players cannot be traded
 const qtBest = t => roster(t).filter(p => p.pos === 'QB' && !p.career && (!p.inj || p.inj.w < 6)).sort((a, b) => raw(b) - raw(a))[0];
 // What a club would send for you: picks first, then young players or its own quarterback. Both sides have to gain by it, and both have to fit it under the cap.
 function qtDeal(t) {
   const p = v2QB(), q = qtBest(t), need = raw(p) + grace() - (q ? raw(q) : 1); if (t === me() || !qtOpen() || justSigned(p) || qtHurt(p) || need < .2) return null;
-  const want = Math.max(4, playerValue(p) * .6), left = roster(me()).some(x => x.pos === 'QB' && !x.career && raw(x) >= 2.4), all = myAssets(t).map(asset).filter(a => a && !a.nflExtra && (isPick(a) || !v21CoreQB(a) && a.pos !== 'K' && healthy(a) && !a.ret && (a.pos === 'QB' || a.age < 27 && raw(a) < 4.2 && raw(a) > 2.2))).map(a => ({ a, v: valueTo(a, t, true), m: valueTo(a, me()) })).filter(x => x.v > 1 && x.m > 1);
+  const want = Math.max(4, playerValue(p) * .6), left = roster(me()).some(x => x.pos === 'QB' && !x.career && raw(x) >= 2.4), all = tradeIds(t).map(asset).filter(a => a && !a.nflExtra && (isPick(a) || !v21CoreQB(a) && a.pos !== 'K' && healthy(a) && !a.ret && (a.pos === 'QB' || a.age < 27 && raw(a) < 4.2 && raw(a) > 2.2))).map(a => ({ a, v: valueTo(a, t, true), m: valueTo(a, me()) })).filter(x => x.v > 1 && x.m > 1);
   const picks = all.filter(x => isPick(x.a)).sort((x, y) => y.m - x.m), men = all.filter(x => !isPick(x.a)).sort((x, y) => (y.a === q) - (x.a === q) || y.m - x.m), give = [], fits = ids => tradeEval(t, [p.id], ids).ratio >= 1; let got = 0;
   const add = x => { if (give.length < 3 && got < want * 1.6 && fits([...give, x.a.id])) { give.push(x.a.id); got += x.m; } }; if (!left && men[0]?.a === q) add(men[0]); for (const x of picks) if (give.length < 2 || got < want) add(x); for (const x of men) if (got < want && !give.includes(x.a.id)) add(x);
   return got >= want && !tradeProblem(t, [p.id], give) ? { t, give, need } : null;
@@ -59,7 +59,7 @@ function qtPanel() {
   const c = qbReady(), p = v2QB(), r = qtReq(), gm = esc(gmOf(me()).n), box = h => v2Panel('Trade request', h); if (tradeClosed()) return box('<p>The trade deadline has passed. You can ask again after the season.</p>'); if (!(p.con?.yrs > 0) || c.rookieSigned === false) return '';
   if (justSigned(p)) return box(`<p>You just signed here. You can ask for a trade ${p.nt % 20 ? 'from Week ' + p.nt % 20 : 'after the season'}.</p>`); const names = a => a.map(id => esc(tname(id))).join(', ');
   if (r?.st === 'done') return box(`<p>${esc(tname(me()))} just traded for you. You can ask again next season.</p>`);
-  if (qtHurt(p) && r?.st !== 'open') return box(`<p>You are out for ${wks(p.inj.w)}. No club trades for a quarterback who cannot pass the physical. Ask again closer to your return.</p>`);
+  if (qtHurt(p) && r?.st !== 'open') return box(`<p>You are out for ${wks(p.inj.w)}. Injured players cannot be traded. Ask again once you are healthy.</p>`);
   if (r?.st === 'open') return box(`<p><b>${gm} is looking for a deal${r.want.length ? ` with ${names(r.want)}` : ''}.</b> You hear about it when there is one, and nothing happens without your yes.${L.phase === 'reg' ? ' The deadline is Week 12.' : ''}</p><div class="row end">${v2Button('qtback', 'Take the request back')}</div>`);
   const a = qtMarket(), w = (c.qtw || []).filter(id => a.some(d => d.t === id)), { o, up, down } = qtOdds(), wait = r?.st === 'no' ? qtAgain(r) : 0, lead = `<p>You can ask to leave. ${gm} makes the final call, and then has to find a deal.</p>`; if (!a.length) return box(lead + '<p class="v2muted">Your agent finds no club that needs you and can pay the price right now. Check again later.</p>');
   if (r?.st === 'no' && (wait > 0 || r.pub)) return box(`<p>${gm} said no${down ? `: ${esc(down)}` : ''}.</p><p class="v2muted">${r.pub ? 'You can ask again next season.' : `You can ask again in ${plural(wait, 'week')}, or say it in public. That is harder to ignore, and it costs you: trust −10, public image −8, and the locker room will not like it.`}</p>${r.pub ? '' : `<div class="row end">${v2Button('qtask|1', `Go public · ${pct(qtOdds(1).o).replace(' he agrees', '')}`)}</div>`}`);

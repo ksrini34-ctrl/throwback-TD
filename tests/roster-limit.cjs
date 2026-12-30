@@ -1,7 +1,7 @@
 // Going over the roster limit: allowed for trades and signings, cut down before the next game. Alone and in an online league.
 require('./load.cjs')(`
 const spare=(t,n)=>roster(t).filter(p=>p.pos!=='QB'&&p.pos!=='K').sort((a,b)=>playerValue(a)-playerValue(b)).slice(0,n);
-const res=t=>roster(t).filter(p=>p.res).length;
+const res=benchN; // injured reserve does not count
 (async()=>{
 // ==== a franchise of your own ====
 createLeague(5,1,1);L.mode='franchise';for(const p of Object.values(L.pl))if(p.con)p.con.sal=1;

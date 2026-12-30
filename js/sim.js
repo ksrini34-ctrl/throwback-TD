@@ -11,7 +11,7 @@ const tname = t => solo(t) ? tm0(t).city : tm0(t).city + ' ' + tm0(t).name, theT
 // The verb that fits: "Buffalo hires", but "the Clippers hire".
 const does = (t, v) => !solo(t) ? v : { are: 'is', have: 'has', miss: 'misses', try: 'tries' }[v] || v + 's';
 const roster = tid => L.college ? (L.teams[tid]?.ids || []).map(P).filter(Boolean) : Object.values(L.pl).filter(p => p.tid === tid);
-const healthy = p => (!p.inj || p.inj.play) && !p.susp && !p.rest;
+const healthy = p => (!p.inj || p.inj.play) && !p.susp && !p.rest && (p.irg === undefined || !onIR(p)); // onIR: js/nflout.js, js/ir.js
 const RAND_CACHE = {};
 function randomGuy(pos, i) {
   const k = pos + i;

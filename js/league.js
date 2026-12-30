@@ -166,6 +166,7 @@ function weeklyDev(p) {
   devGrow(p, Math.min(r / 18 * v21DevRate(p), Math.max(.002,(p.pot-s)*.25)));
 }
 function offseasonAge(p) {
+  if (p.irg !== undefined) { delete p.irg; delete p.ir; }
   mentorYear(p); ceilingYear(p); p.age++; p.exp++; ageYear(p); if (p.foc && !canGrow(p)) p.foc = '';
   p.pot = Math.max(p.pot, raw(p)); p.cond = 100; p.boost = 0; p.ment = 0; delete p.susp; delete p.rest;
   delete p.sore; if (p.inj) { p.inj.w -= 24; if (p.inj.w <= 0) comeBack(p); }
@@ -235,7 +236,7 @@ function signTo(p, tid, sal, yrs, rk) { p.sy = tid === me() ? thisYear() : 0; p.
 function playOthers(list, po) { for (const g of list) if (g.hs === undefined && g !== myGame()) bookResult(g, simOut(newGame(g.h, g.a, { po }))); }
 // Your roster must be legal before games: 29 players, 5 on reserve, under the cap (injury fill-ins never count against you).
 function rosterProblem() {
-  const r = roster(me()), res = benchN(me()), base = sum(r, p => p.con ? p.con.sal : 0) + sum(POS, pos => Math.max(0, LIMIT[pos] - activeN(me(), pos))) * RANDOM_COST + ttDeadCap(me());
+  const r = roster(me()), res = benchN(me()), base = sum(r, p => p.con ? p.con.sal : 0) + sum(POS, pos => Math.max(0, LIMIT[pos] - activeN(me(), pos) - r.filter(p => p.pos === pos && p.irg !== undefined && onIR(p)).length)) * RANDOM_COST + ttDeadCap(me());
   if (res > MAX_RESERVE) return `You have ${res} players on reserve and the limit is ${MAX_RESERVE}. Cut or trade ${res - MAX_RESERVE} before your next game.`; if (base > CAP + .01) return `You are ${money(base - CAP)} over the cap. Cut, trade or rework a deal.`; return '';
 }
 function finishWeek() { // called once your own game is done (or you had a bye)
@@ -247,14 +248,14 @@ function finishWeek() { // called once your own game is done (or you had a bye)
   }
 }
 function weekly() {
-  const mine = myGame(); if (L.phase === 'reg') awardsWeek();
+  const mine = myGame(); irWeek(); if (L.phase === 'reg') awardsWeek();
   for (const p of Object.values(L.pl)) {
     if (p.tid < -1) continue; healWeek(p); if (p.ment) mentorWeek(p);
     if (p.susp && --p.susp <= 0) delete p.susp;
     p.cond = Math.min(100, p.cond + (p.res || p.rest || p.tid < 0 ? 25 : 6.5 + ((p.att.sta ?? 5) - 5) * .35 + drillLoad(p))); if (p.rest) delete p.rest; if (p.boost) { p.boost *= .75; if (Math.abs(p.boost) < .05) p.boost = 0; }
     if (p.tid >= 0) weeklyDev(p);
   }
-  if (L.phase !== 'off') stockPool(1); for (const t of L.teams) if (!isMine(t.id) && L.phase === 'post' && L.alive?.flat().includes(t.id)) { tidyTeam(t.id); stopGap(t.id); } else if (!isMine(t.id) && L.phase === 'reg') { const g = L.sched[L.week].find(g => g.h === t.id || g.a === t.id); if (!g) roster(t.id).forEach(p => p.cond = Math.min(100, p.cond + 20)); tidyTeam(t.id); fillHoles(t.id, 1); stopGap(t.id); }
+  if (L.phase !== 'off') stockPool(1); irTeams(); for (const t of L.teams) if (!isMine(t.id) && L.phase === 'post' && L.alive?.flat().includes(t.id)) { tidyTeam(t.id); stopGap(t.id); } else if (!isMine(t.id) && L.phase === 'reg') { const g = L.sched[L.week].find(g => g.h === t.id || g.a === t.id); if (!g) roster(t.id).forEach(p => p.cond = Math.min(100, p.cond + 20)); tidyTeam(t.id); fillHoles(t.id, 1); stopGap(t.id); }
   if (!mine && L.phase === 'reg') roster(me()).forEach(p => p.cond = Math.min(100, p.cond + 20));
   if (L.phase === 'reg') scoutWeek(); myMorale(mine); if (typeof weeklyStories === 'function') weeklyStories(mine); if (L.phase === 'reg') { statChase(); weekStages(); aiTrades(); v21MediaWeek(); }
   for (const t of L.teams) if (!isMine(t.id) && roster(t.id).some(p => p.res && healthy(p) && activeUp(t.id, p.pos) < LIMIT[p.pos])) tidyTeam(t.id); // a story or a trade may have opened a spot

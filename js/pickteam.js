@@ -18,7 +18,7 @@ function tpTeam(tid) { // L is set: the page about this team
   const side = ks => ks.flatMap(k => lu[k].filter(p => !p.rand).sort(best)), rest = a.filter(p => !on.has(p)).sort((x, y) => POS.indexOf(x.pos) - POS.indexOf(y.pos) || best(x, y));
   return foFacts([num('Overall', teamRate), num('Offense', offRate), num('Defense', defRate), ['Cap room', money(room), `${a.length} players`, '', room < 0 ? 'badc' : '']])
     + `<h3>Offense</h3>${list(side(OFF_POS))}<h3>Defense and kicker</h3>${list(side([...DEF_POS, 'K']))}${rest.length ? `<h3>Bench</h3>${list(rest)}` : ''}`
-    + `<div class="tprows">${[['Needs', n.length ? n.map(k => POS_NAME[k]).join(', ') : 'No big needs'], ['Hurt', hurt.length ? hurt.map(p => `${esc(nm(p))} (${p.pos}, ${onIR(p) ? 'year' : p.inj.w + 'w'})`).join(', ') : 'Nobody'], ...years.map(y => [`${y} picks`, [1, 2, 3, 4, 5, 6, 7].map(r => [r, pk.filter(x => x.y === y && x.r === r).length]).filter(x => x[1]).map(([r, k]) => `Round ${r}${k > 1 ? ` (${k})` : ''}`).join(', ')])].map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
+    + `<div class="tprows">${[['Needs', n.length ? n.map(k => POS_NAME[k]).join(', ') : 'No big needs'], ['Hurt', hurt.length ? hurt.map(p => `${esc(nm(p))} (${p.pos}, ${irYear(p) ? 'year' : p.inj.w + 'w'})`).join(', ') : 'Nobody'], ...years.map(y => [`${y} picks`, [1, 2, 3, 4, 5, 6, 7].map(r => [r, pk.filter(x => x.y === y && x.r === r).length]).filter(x => x[1]).map(([r, k]) => `Round ${r}${k > 1 ? ` (${k})` : ''}`).join(', ')])].map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
 }
 // t: colors and names, o: { sub, body, yes, act }
 function tpShow(t, o) {

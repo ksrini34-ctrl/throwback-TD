@@ -21,5 +21,9 @@ await open(A);const boss=await ev(A,async s=>{const r=await OL.rpc('league_commi
 await ev(B,()=>OL.pull());const pack=()=>JSON.stringify(L,(k,v)=>['me','at'].includes(k)?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v),[a,b]=[await ev(A,pack),await ev(B,pack)];if(a!==b){let i=0;while(a[i]===b[i])i++;assert.fail('devices differ: '+a.slice(i-80,i+80)+' / '+b.slice(i-80,i+80))}
 const C=(await pool.query("select count(*)::int n from public.league_moves where get->>'t'='up'")).rows[0].n;assert.equal(C,1);
 await ev(A,()=>OL.sim('week'));await ev(B,()=>OL.pull());assert.equal(await ev(B,()=>L.week),old.wk+1);
+// injured reserve: the manager's own move, through the service, the same on both devices, and he cannot be traded
+const hurt=await ev(B,async()=>{const p=roster(9).find(p=>p.inj&&!onIR(p));if(p)return p.id;return 0}),man=hurt||await (async()=>{const id=await ev(B,()=>roster(9).find(p=>!p.res&&!p.inj&&p.pos!=='K').id);await ev(A,async id=>{L.pl[id].inj={n:'broken hand',w:5,t:5,r:1};await OL.sim('week')},id);await ev(B,()=>OL.pull());return id})();
+const ir=await ev(B,async id=>{const ok=await omDo('x',{t:'ir',p:id,on:1});ACT.oltab('run');ACT.omgo('health');const text=document.body.innerText;ACT.oltab('team');return[ok,onIR(P(id)),P(id).irg,/more game/.test(text),/injured reserve/i.test(document.body.innerText),/cannot be traded/.test(olProblem(9,5,[id],[roster(5).find(p=>!p.inj).id]))]},man);assert.deepEqual(ir,[true,true,4,true,true,true]);
+await ev(A,()=>OL.pull());assert.equal(await ev(A,id=>onIR(P(id)),man),true);
 assert.deepEqual(errs,[]);console.log('PASS a league from '+was.v+' has everything at once, no sim needed');await bye();
 }catch(e){console.error(e);await bye().catch(()=>{});process.exit(1)}})();

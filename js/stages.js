@@ -49,7 +49,7 @@ function sellerTrade() {
   const by = f => L.teams.filter(t => !isMine(t.id) && t.id !== me() && f(leanOf(t.id))), S1 = shuffle(by(x => x < 0)), B1 = shuffle(by(x => x > 0)), top = power().slice(0, 2);
   for (const a of S1.slice(0, 6)) {
     if (a.sold?.y === L.year && a.sold.n >= 2) continue;
-    const p = roster(a.id).filter(x => x.pos !== 'K' && !v21CoreQB(x) && healthy(x) && nowOf(x) > 0 && playerValue(x) > 10 && (x.sold || 0) < clockNow()).map(x => [x, playerValue(x) * rnd(.5, 1) * (x.blk ? 1.6 : 1)]).sort((x, y) => y[1] - x[1])[0]?.[0]; if (!p) continue;
+    const p = roster(a.id).filter(x => x.pos !== 'K' && !v21CoreQB(x) && healthy(x) && !noTrade(x) && nowOf(x) > 0 && playerValue(x) > 10 && (x.sold || 0) < clockNow()).map(x => [x, playerValue(x) * rnd(.5, 1) * (x.blk ? 1.6 : 1)]).sort((x, y) => y[1] - x[1])[0]?.[0]; if (!p) continue;
     for (const b of B1) {
       if (top.includes(b) || capRoom(b.id) < p.con.sal + 1) continue; const mates = roster(b.id).filter(x => x.pos === p.pos && healthy(x)).sort((x, y) => raw(y) - raw(x)), w = mates[LIMIT[p.pos] - 1]; if (w && raw(p) < raw(w) + .35) continue;
       const ask = valueTo(p, a.id, true), most = valueTo(p, b.id), ks = L.picks.filter(k => k.own === b.id && !usedPick(k) && v21SpendPick(b.id,k)).map(k => [[k], pickValue(k)]), k = [...ks, ...ks.flatMap((x, i) => ks.slice(0, i).map(y => [[...y[0], ...x[0]], x[1] + y[1]]))].filter(([, v]) => v * 1.12 >= ask * .95 && v <= most * 1.05).filter(([z]) => z.length < 2 || p.pos === 'QB' || raw(p) >= 4.25 || z.some(x => x.r > 1)).sort((x, y) => x[1] - y[1])[0]; if (!k) continue;
@@ -63,7 +63,7 @@ function sellerTrade() {
 function sellerCall() { return withPicksPriced(findSeller); }
 function findSeller() {
   const ts = shuffle(L.teams.filter(t => t.id !== me() && leanOf(t.id) < 0 && L.rel[t.id] >= -6)), mine = L.picks.filter(k => k.own === me() && !usedPick(k)).sort((a, b) => pickValue(a) - pickValue(b));
-  for (const t of ts.slice(0, 8)) for (const p of shuffle(roster(t.id).filter(x => x.pos !== 'K' && !v21CoreQB(x) && healthy(x) && nowOf(x) > 0 && playerValue(x) > 8 && upgrade(x)))) {
+  for (const t of ts.slice(0, 8)) for (const p of shuffle(roster(t.id).filter(x => x.pos !== 'K' && !v21CoreQB(x) && healthy(x) && !noTrade(x) && nowOf(x) > 0 && playerValue(x) > 8 && upgrade(x)))) {
     const ok = m => tradeEval(t.id, m, [p.id]).ratio >= 1 && !tradeProblem(t.id, m, [p.id]), fair = m => m && sum(m, pickValue) < playerValue(p) * 1.35 && { tid: t.id, mine: m.map(k => k.id), theirs: [p.id] };
     const one = mine.find(k => ok([k.id])), two = one ? null : mine.flatMap((k, i) => mine.slice(0, i).map(j => [j, k])).map(m => [m, sum(m, pickValue)]).filter(x => x[1] < playerValue(p) * 1.35).sort((a, b) => a[1] - b[1]).find(([m]) => ok(m.map(k => k.id)))?.[0], c = fair(one ? [one] : two); if (c) return c;
   } return null;

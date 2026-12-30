@@ -28,7 +28,7 @@ function whyCard() {
 // ---- answers ----
 // Different ways to get a yes: a pick, a player, two small pieces, or asking for less.
 function waysToYes(tid, mine, theirs) {
-  const out = [], yes = (m, t) => tradeEval(tid, m, t).ratio >= 1 && !tradeProblem(tid, m, t), c = myAssets(me()).filter(id => !mine.includes(id)).map(id => ({ id, a: asset(id), v: valueTo(asset(id), tid) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v);
+  const out = [], yes = (m, t) => tradeEval(tid, m, t).ratio >= 1 && !tradeProblem(tid, m, t), c = tradeIds(me()).filter(id => !mine.includes(id)).map(id => ({ id, a: asset(id), v: valueTo(asset(id), tid) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v);
   for (const f of [x => isPick(x.a), x => !isPick(x.a) && x.a.res, x => !isPick(x.a) && !x.a.res]) { const x = c.find(x => f(x) && yes([...mine, x.id], theirs)); if (x) out.push({ add: [x.id], v: nowVal([x.id]) }); }
   if (theirs.length > 1) { const x = theirs.map(id => [id, nowVal([id])]).sort((a, b) => a[1] - b[1]).find(([id]) => yes(mine, theirs.filter(i => i !== id))); if (x) out.push({ drop: [x[0]], v: x[1] }); }
   if (out.length < 2 || Math.min(...out.map(x => x.v)) > 25) { const r = askWhatWorks(tid, mine, theirs); if (r && r.length > 1) out.push({ add: r, v: nowVal(r) }); }
@@ -36,7 +36,7 @@ function waysToYes(tid, mine, theirs) {
 }
 // When you offer too much: what they would add. Never more than your side is worth, so asking cannot create value.
 function sweeteners(tid, mine, theirs) {
-  const left = nowVal(mine) - nowVal(theirs), ok = id => { const t = [...theirs, id]; return tradeEval(tid, mine, t).ratio >= 1 && !tradeProblem(tid, mine, t); }, c = myAssets(tid).filter(id => !theirs.includes(id)).map(id => ({ id, a: asset(id), v: nowVal([id]) })).filter(x => x.v >= 2 && x.v <= left).sort((a, b) => b.v - a.v), out = [];
+  const left = nowVal(mine) - nowVal(theirs), ok = id => { const t = [...theirs, id]; return tradeEval(tid, mine, t).ratio >= 1 && !tradeProblem(tid, mine, t); }, c = tradeIds(tid).filter(id => !theirs.includes(id)).map(id => ({ id, a: asset(id), v: nowVal([id]) })).filter(x => x.v >= 2 && x.v <= left).sort((a, b) => b.v - a.v), out = [];
   for (const f of [x => isPick(x.a), x => !isPick(x.a) && upgrade(x.a), x => !isPick(x.a) && youth(x.a)]) { const x = c.filter(f).slice(0, 25).find(x => !out.some(o => o.more[0] === x.id) && ok(x.id)); if (x) out.push({ more: [x.id], v: x.v }); } return out;
 }
 const pieceTxt = id => { const a = asset(id); return isPick(a) ? `a ${pickName(a)} pick` : `${spotOf(a)} ${full(a)}, ${ovrOf(raw(a))} overall, ${a.age}, ${money(a.con?.sal || 0)}`; };
@@ -49,7 +49,7 @@ function askTeam(lead) {
 // ---- who would help you ----
 // Better players at a position, each with the cheapest single thing of yours that gets him.
 function targetsAt(pos) {
-  if (tradeClosed()) return []; const s = starterOf(pos), mine = myAssets(me()).map(id => ({ id, v: nowVal([id]) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v);
+  if (tradeClosed()) return []; const s = starterOf(pos), mine = tradeIds(me()).map(id => ({ id, v: nowVal([id]) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v);
   const c = Object.values(L.pl).filter(p => p.tid >= 0 && p.tid !== me() && p.pos === pos && healthy(p) && !L.jobs?.includes(p.tid) && (!s || raw(p) > raw(s) + .25)).map(p => ({ p, v: valueTo(p, p.tid, true) })).sort((a, b) => raw(b.p) / Math.sqrt(Math.max(0, b.v) + 12) - raw(a.p) / Math.sqrt(Math.max(0, a.v) + 12)), young = c.filter(x => x.p.age <= 27).slice(0, 8), all = [...young, ...c.filter(x => !young.includes(x)).slice(0, 14 - young.length)];
   return all.map(({ p, v }) => ({ p, give: mine.find(m => m.v > v * .55 && tradeEval(p.tid, [m.id], [p.id]).ratio >= 1 && !tradeProblem(p.tid, [m.id], [p.id]))?.id })).sort((a, b) => (b.give ? 1 : 0) - (a.give ? 1 : 0) || raw(b.p) - raw(a.p)).slice(0, 12);
 }
@@ -89,7 +89,7 @@ function aiMove(a, b, A, B) { // A leaves team a for team b, B comes back
 const otherTeams = () => L.teams.filter(t => !isMine(t.id) && t.id !== me());
 // Two teams fix each other's problem: a player one can spare for a player the other can spare, with a pick to even it out.
 function needTrade() {
-  const ts = shuffle(otherTeams()), spare = t => roster(t.id).filter(p => p.pos !== 'K' && !v21CoreQB(p) && healthy(p) && playerValue(p) > 6 && (p.sold || 0) < clockNow()), gain = (t, p, out) => { const a = roster(t.id).filter(x => x !== out && x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return (raw(p) - (a[LIMIT[p.pos] - 1] ?? 1)) * posW(p); };
+  const ts = shuffle(otherTeams()), spare = t => roster(t.id).filter(p => p.pos !== 'K' && !v21CoreQB(p) && healthy(p) && !noTrade(p) && playerValue(p) > 6 && (p.sold || 0) < clockNow()), gain = (t, p, out) => { const a = roster(t.id).filter(x => x !== out && x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return (raw(p) - (a[LIMIT[p.pos] - 1] ?? 1)) * posW(p); };
   const loss = (t, p) => { if (p.res) return 0; const a = roster(t.id).filter(x => x !== p && x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return (raw(p) - (a[LIMIT[p.pos] - 1] ?? 1)) * posW(p); };
   for (const a of ts.slice(0, 7)) for (const b of ts.slice(7, 20)) {
     const na = needsOf(a.id), nb = needsOf(b.id); if (!na.length || !nb.length) continue; const X = spare(a).filter(p => nb.includes(p.pos) && gain(b, p) > .3), Y = spare(b).filter(p => na.includes(p.pos) && gain(a, p) > .3);

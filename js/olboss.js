@@ -21,7 +21,7 @@ function cmWith(teams, f) {
   });
   return out.length ? ' ' + out.join(' ') : '';
 }
-function cmSend(p, to) { p.tid = p.lastTid = to; p.res = false; p.blk = false; p.neg = null; p.sold = clockNow() + 20; p.morale = clamp(p.morale + 10, 45, 85); p.foc = ''; p.rest = 0; delete p.olb; }
+function cmSend(p, to) { p.tid = p.lastTid = to; p.res = irRules() && onIR(p); p.blk = false; p.neg = null; p.sold = clockNow() + 20; p.morale = clamp(p.morale + 10, 45, 85); p.foc = ''; p.rest = 0; delete p.olb; }
 // The games whose score can be set: this week's, and the ones of this regular season that are over.
 const cmGames = w => { const now = L.phase === 'pre' ? 1 : L.week; return L.phase === 'post' ? L.bracket || [] : ['pre', 'reg'].includes(L.phase) && w <= now ? L.sched?.[w] || [] : []; };
 function cmGame(slot) {
@@ -68,7 +68,7 @@ CM.do = {
     return `Changed the ratings of ${cmWho(p)}, ${side}: ${n === o ? `still ${o} overall` : `${o} to ${n} overall`}${pn === po ? '' : `, potential ${po} to ${pn}`}.${extra}`;
   },
   deal(d) { const p = cmMan(d.p), was = `${money(p.con.sal)} a year, ${foYears(p.con.yrs)}`, extra = cmWith([p.tid], () => { p.con = { sal: Math.round(d.sal * 10) / 10, yrs: d.yrs }; p.neg = null; delete p.leave; }); return `Changed the contract of ${cmWho(p)}, ${tname(p.tid)}: from ${was} to ${money(p.con.sal)} a year, ${foYears(d.yrs)}.${extra}`; },
-  heal(d) { const p = cmMan(d.p), n = p.inj.n, extra = cmWith([p.tid], () => { p.inj = null; delete p.ir; delete p.sore; delete p.lag; p.cond = 100; }); return `Healed ${cmWho(p)}, ${p.tid < 0 ? 'free agent' : tname(p.tid)}. He had a ${n}.${extra}`; },
+  heal(d) { const p = cmMan(d.p), n = p.inj.n, extra = cmWith([p.tid], () => { p.inj = null; delete p.ir; delete p.irg; delete p.irn; delete p.sore; delete p.lag; p.cond = 100; }); return `Healed ${cmWho(p)}, ${p.tid < 0 ? 'free agent' : tname(p.tid)}. He had a ${n}.${extra}`; },
   cap(d) { const was = cmExtra(d.tid), say = v => v ? `${v > 0 ? '+' : '−'}${money(Math.abs(v))}` : 'none'; cmGive(d.tid, d.v); return `Changed the extra cap room of ${tname(d.tid)} for the ${thisYear()} season: ${say(was)} to ${say(cmExtra(d.tid))}. ${capRoom(d.tid) < 0 ? 'They are still over the cap.' : `They now have ${money(capRoom(d.tid))} to spend.`}`; },
   score(d) {
     const { g, w } = cmGame(d.slot), [h, a] = d.sc, wk = L.phase === 'post' ? ROUND[L.round] : 'Week ' + w;
@@ -90,11 +90,11 @@ function cmMove(m) {
 // ---- a league from an older version ----
 // Nobody waits for a sim: whoever opens the league first in this version puts one "up" move in it (league_up). Every device replays it at the same place
 // among the other moves, so what was done before it still counts by the old rules, and older versions are told to reload.
-const olOld = () => !(L.over && L.tv >= 4 && L.olmg && L.cm);
-{ const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); if (!olOld()) return false; L.over = 1; L.tv = 4; nfl306Rerate(); L.olmg = 1; L.cm = 1; NEED.key = ''; olTidy(); return true; }; }
+const ol37 = () => !!(L.over && L.tv >= 4 && L.olmg && L.cm), olOld = () => !(ol37() && L.irl);
+{ const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); const ir = m.get.v >= 308 && !L.irl; if (ol37() && !ir) return false; if (ir) L.irl = 1; NEED.key = ''; if (ol37()) return true; L.over = 1; L.tv = 4; nfl306Rerate(); L.olmg = 1; L.cm = 1; NEED.key = ''; olTidy(); return true; }; }
 { const old = OL.pull; OL.pull = async function (...a) {
   const out = await old.apply(this, a), id = this.id; if (!this.open() || !olOld() || this.upAt?.id === id && Date.now() - this.upAt.at < 60000) return out; this.upAt = { id, at: Date.now() };
-  try { for (let n = 0; n < 4 && this.open() && this.id === id && olOld(); n++) { await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }); const d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; } }
+  try { for (let n = 0; n < 4 && this.open() && this.id === id && olOld(); n++) { const r = await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }), d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; if (r?.ok === false && !r.stale) break; } }
   catch (e) { console.warn('League update', e.message); } return out;
 }; }
 { const old = olSim; olSim = async function (...a) { L.cm = 1; return old(...a); }; }

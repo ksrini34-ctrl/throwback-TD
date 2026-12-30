@@ -1,9 +1,11 @@
-// Players who are out for the rest of the season. They are on injured reserve: on the roster and under contract, but not one of the 24 and not
-// one of the 5 reserves, until free agency opens after the season they miss. p.ir is that season.
-const onIR = p => !!p.ir && p.ir === L.year && !!p.inj && !(L.phase === 'off' && STAGES.indexOf(L.stage) >= STAGES.indexOf('fa1'));
+// Injured reserve: on the roster and under contract, but not one of the 24 and not one of the 5 reserves, until free agency opens after the
+// season. p.ir is that season. The real players below are out for all of it (irYear). Whoever a team puts there itself (js/ir.js) has p.irg as
+// well, the games he still has to sit out, and stays there until the team brings him back, also when he is healthy.
+const onIR = p => !!p.ir && p.ir === L.year && (!!p.inj || p.irg !== undefined) && !(L.phase === 'off' && STAGES.indexOf(L.stage) >= STAGES.indexOf('fa1'));
 const benchN = tid => roster(tid).filter(p => p.res && !onIR(p)).length, irN = tid => roster(tid).filter(onIR).length;
-const outT = p => onIR(p) ? 'Out for year' : `Out ${p.inj.w}w`, outW = p => onIR(p) ? 'out for the year' : wks(p.inj.w), irNote = tid => irN(tid) ? `, ${irN(tid)} out for the year` : '';
-{ const old = healWeek; healWeek = function (p) { if (onIR(p) && p.inj.w < 3) p.inj.w = 3; return old(p); }; }
+const irYear = p => onIR(p) && p.irg === undefined;
+const outT = p => irYear(p) ? 'Out for year' : onIR(p) ? 'On IR' : `Out ${p.inj.w}w`, outW = p => irYear(p) ? 'out for the year' : wks(p.inj.w), irNote = tid => irN(tid) ? `, ${irN(tid)} of ${IR_MAX} on IR` : '';
+{ const old = healWeek; healWeek = function (p) { if (irYear(p) && p.inj.w < 3) p.inj.w = 3; return old(p); }; }
 
 // The real ones: NFL_OUT holds everybody who ended up on a season-ending list in 2026 and is good enough to matter.
 function nflOutAdd(fresh) {

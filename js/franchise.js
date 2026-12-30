@@ -14,7 +14,7 @@ function negotiate(p, sal, yrs) {
   const tid = me(), n = talks(p); if (grudge(p)) return { msg: `You cut ${nm(p)}. He is not coming back this year.` }; if (n.pat <= 0) return { msg: `${nm(p)}'s agent is not taking calls right now.${L.phase === 'reg' ? ' Try again in a few weeks.' : ''}` };
   const v = offerScore({ sal, yrs }, n.ask), signing = p.tid !== tid, room = capRoom(tid) + (signing ? (activeN(tid, p.pos) < LIMIT[p.pos] ? 1.5 : 0) : p.con.yrs === 0 && L.phase === 'off' ? (p.res ? 0 : 1.5) : p.con.sal);
   if (sal > room + .01) return { msg: `That does not fit. You have ${money(Math.max(0, room))} of room for this deal.` };
-  if (signing && !roomFor(p)) return { msg: 'No open spot for him. Clear an active or reserve spot first.' };
+  if (signing && !roomFor(p)) return { msg: onIR(p) ? irFull() : 'No open spot for him. Clear an active or reserve spot first.' };
   if (v >= .995 || (v >= .965 && chance(.5))) {
     if (signing) signTo(p, tid, sal, yrs); else { p.con = { sal, yrs }; p.neg = null; p.nt = holdUntil(); p.sy = thisYear(); }
     p.morale = clamp(p.morale + (v > 1.08 ? 14 : 8), 0, 100);
@@ -27,7 +27,7 @@ function negotiate(p, sal, yrs) {
 const canAdd = p => activeN(me(), p.pos) < LIMIT[p.pos] || onIR(p) || benchN(me()) < MAX_RESERVE;
 // Trades and signings may take a team over the roster limit. It has to cut down before its next game: rosterProblem() holds a franchise
 // back until then, and in an online league the sim does it for whoever did not (js/online.js). The autopilot still only fills open spots.
-const mayGoOver = () => L.online ? !!L.over : !L.auto && (!L.mode || L.mode === 'franchise'), roomFor = p => mayGoOver() || canAdd(p);
+const mayGoOver = () => L.online ? !!L.over : !L.auto && (!L.mode || L.mode === 'franchise'), roomFor = p => !(irRules() && onIR(p) && irN(me()) >= IR_MAX) && (mayGoOver() || canAdd(p)); // a free agent who is out for the year needs an IR spot
 // How many players a team is over the limit. Before free agency opens nobody counts yet: contracts are about to end.
 const overBy = tid => L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1') ? 0 : Math.max(0, benchN(tid) - MAX_RESERVE);
 const overT = (n, sp) => n > 0 ? `${sp ? ' ' : ''}You are ${n} over the roster limit. Cut ${n} before your next game.` : '';
@@ -41,7 +41,7 @@ const holeSoon = (tid, out, inn) => { // a spot the trade leaves empty: no reaso
 };
 function cutPlayer(p) { if(ttDeadEligible(p))ttRecordDead(p); const f = friendOf(p.id); if (f && inMe(f)) { f.morale = clamp(f.morale - 10, 0, 100); } const s = stars(p), quick = p.sg && p.sy === thisYear() && L.phase !== 'post'; p.cutAt = clockNow() + 20; release(p); if (quick) { L.brk = (L.brk || 0) + 1; L.rep = clamp(L.rep - 1.5, 0, 100); news(`Agents noticed: ${tname(me())} cut ${full(p)} soon after signing him.`, { p: p.id, bad: 1 }); } if (s >= 3.5) roster(me()).forEach(x => x.morale = clamp(x.morale - 2, 0, 100)); news(`${tname(me())} release ${full(p)}.`, { p: p.id }); }
 function toggleReserve(p) {
-  if (onIR(p)) return `${full(p)} is out for the rest of the season.`;
+  if (onIR(p)) return irSay(p);
   if (p.res) { if (activeN(me(), p.pos) >= LIMIT[p.pos]) return `Active ${p.pos} spots are full (${LIMIT[p.pos]}). Swap him with a starter instead.`; p.res = false; keepPromise(p.id, 'start'); return ''; }
   if (benchN(me()) >= MAX_RESERVE) return `Reserve is full (${MAX_RESERVE}).`; p.res = true; return '';
 }
@@ -75,7 +75,7 @@ const badAssets = (tid, mine, theirs) => tid === me() || !T(tid) ? 'Select a dif
 function tradeProblem(tid, mine, theirs) {
   const lost = badAssets(tid, mine, theirs); if (lost) return lost; if(theirs.some(id=>v21CoreQB(asset(id)))&&!mine.some(id=>v21CoreQB(asset(id))) && tradeEval(tid,mine,theirs).ratio<(anyPos()?1.1:1.5)) return 'They are building around their franchise quarterback.'; const rt = mine.map(asset).find(p => p && p.ret); if (rt) return `${full(rt)} is about to retire.`;
   const A = mine.map(asset).filter(a => !isPick(a)), B = theirs.map(asset).filter(a => !isPick(a)); if (!mine.length && !theirs.length) return 'Add players or picks.';
-  if (tradeClosed()) return 'The trade deadline has passed. Trades reopen after the season.';
+  const hurt = [...A, ...B].find(noTrade); if (hurt) return noTradeSay(hurt); if (tradeClosed()) return 'The trade deadline has passed. Trades reopen after the season.';
   const fresh = A.find(justSigned); if (fresh) return `${nm(fresh)} just signed. You can trade him ${fresh.nt % 20 ? 'from Week ' + (fresh.nt % 20) : 'after the season'}.`;
   if (L.jobs?.includes(tid)) return `The ${T(tid).name} offered you a job, so no trades with them right now.`; if ([...mine, ...theirs].map(asset).some(a => isPick(a) && usedPick(a))) return 'That pick has already been used.';
   const m = afterTrade(me(), A, B), o = afterTrade(tid, B, A), before = capUsed(me()); if (m.extra > MAX_RESERVE && !mayGoOver()) return 'You would have too many players. Reserve holds 5.'; if (m.cap > CAP + .01 && m.cap > before) return `You would be ${money(m.cap - CAP)} over the cap.`; if (o.cap > CAP + .01 && o.cap > capUsed(tid)) return `${tname(tid)} cannot fit that under the cap.`; return '';
@@ -90,7 +90,7 @@ const tradeClosed = () => (L.phase === 'reg' && L.week > 12 && L.olset?.dead !==
 const short = a => { const b = [...a].sort((x, y) => (isPick(y) ? pickValue(y) : playerValue(y)) - (isPick(x) ? pickValue(x) : playerValue(x)))[0]; return (isPick(b) ? `a round ${b.r} pick` : nm(b)) + (a.length > 1 ? ` +${a.length - 1}` : ''); };
 function doTrade(tid, mine, theirs) {
   const A = mine.map(asset), B = theirs.map(asset), ev = tradeEval(tid, mine, theirs), nameOf = a => isPick(a) ? pickName(a) : `${full(a)} (${spotOf(a)})`, txt = `Trade: ${tname(me())} ${does(me(), 'send')} ${A.map(nameOf).join(', ') || 'nothing'} to ${tname(tid)} for ${B.map(nameOf).join(', ') || 'nothing'}.`;
-  const move = (a, to) => { if (to === me()) a.fl = clockNow() + 12; else delete a.fl; if (isPick(a)) { a.own = to; return; } const f = friendOf(a.id), from = a.tid; if (f && f.tid === from && from === me()) { f.morale = clamp(f.morale - 14, 0, 100); news(`${full(f)} is upset that his close friend ${nm(a)} was traded.`, { p: f.id, bad: 1 }); } a.tid = to; a.res = false; if (to === me()) { if (a.blk) a.bb = clockNow() + 20; } else a.sold = clockNow() + 20; a.blk = false; a.neg = null; a.morale = clamp(a.morale + 10, 45, 85); a.lastTid = to; L.promises = L.promises.filter(x => x.p !== a.id); };
+  const move = (a, to) => { if (to === me()) a.fl = clockNow() + 12; else delete a.fl; if (isPick(a)) { a.own = to; return; } const f = friendOf(a.id), from = a.tid; if (f && f.tid === from && from === me()) { f.morale = clamp(f.morale - 14, 0, 100); news(`${full(f)} is upset that his close friend ${nm(a)} was traded.`, { p: f.id, bad: 1 }); } a.tid = to; a.res = irRules() && onIR(a); if (to === me()) { if (a.blk) a.bb = clockNow() + 20; } else a.sold = clockNow() + 20; a.blk = false; a.neg = null; a.morale = clamp(a.morale + 10, 45, 85); a.lastTid = to; L.promises = L.promises.filter(x => x.p !== a.id); };
   const val = a => Math.max(1, isPick(a) ? pickValue(a) : playerValue(a)), got = sum(B, val), gave = sum(A, val);
   A.forEach(a => move(a, tid)); B.forEach(a => move(a, me()));
   for (const a of A) if (!isPick(a)) { const up = roster(me()).filter(p => p.pos === a.pos && p.res && healthy(p)).sort((x, y) => raw(y) - raw(x))[0]; if (up && activeN(me(), a.pos) < LIMIT[a.pos]) up.res = false; }
@@ -100,16 +100,16 @@ function fitMine() { for (const pos of POS) { const a = roster(me()).filter(p =>
 const myAssets = tid => [...roster(tid).map(p => p.id), ...L.picks.filter(k => k.own === tid && !usedPick(k)).map(k => k.id)];
 // Ask the other GM what would make it work: smallest addition from your side that gets a yes.
 function askWhatWorks(tid, mine, theirs) {
-  const cand = myAssets(me()).filter(id => !mine.includes(id)).map(id => ({ id, v: valueTo(asset(id), tid) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v), good = add => { const m = [...mine, ...add]; return tradeEval(tid, m, theirs).ratio >= 1 && !tradeProblem(tid, m, theirs); };
+  const cand = tradeIds(me()).filter(id => !mine.includes(id)).map(id => ({ id, v: valueTo(asset(id), tid) })).filter(x => x.v > 1).sort((a, b) => a.v - b.v), good = add => { const m = [...mine, ...add]; return tradeEval(tid, m, theirs).ratio >= 1 && !tradeProblem(tid, m, theirs); };
   for (const x of cand) if (good([x.id])) return [x.id]; const small = cand.filter(x => isPick(asset(x.id)) || !P(x.id) || raw(P(x.id)) < 3.6).slice(-26); for (let i = 0; i < small.length; i++) for (let j = 0; j < i; j++) if (good([small[i].id, small[j].id])) return [small[i].id, small[j].id]; return null;
 }
 // An AI team calls you with an offer.
 function makeCall(force) {
-  if (tradeClosed()) return null; if (chance(.25)) { const c = sellerCall(); if (c) return c; } const pool = roster(me()).filter(p => p.pos !== 'K' && !justSigned(p) && playerValue(p) > 6); if (!pool.length) return null;
+  if (tradeClosed()) return null; if (chance(.25)) { const c = sellerCall(); if (c) return c; } const pool = roster(me()).filter(p => p.pos !== 'K' && !justSigned(p) && !noTrade(p) && playerValue(p) > 6); if (!pool.length) return null;
   const w = p => (p.blk ? 60 : 1) * (p.res ? 1.6 : 1);
   for (let i = 0; i < (force ? 40 : 14); i++) {
     const p = wpick(pool, w), t = wpick(L.teams, x => 1 + 2.5 * Math.max(0, wantOf(p, x.id))); if (t.id === me() || L.rel[t.id] < -6 || (!p.blk && wantOf(p, t.id) < -.25)) continue; const mates = roster(t.id).filter(x => x.pos === p.pos).sort((a, b) => raw(b) - raw(a)), worst = mates[LIMIT[p.pos] - 1]; if (worst && raw(p) < raw(worst) + .25 && p.age > 24) continue;
-    const goal = valueTo(p, t.id) * rnd(.82, 1.02) * (1.03 / DIFF[L.gd].trade), give = []; let v = 0; for (const id of shuffle(myAssets(t.id)).map(id => [id, wantOf(asset(id), t.id) + rnd(0, 1.2)]).sort((a, b) => a[1] - b[1]).map(z => z[0])) { const a = asset(id), x = valueTo(a, t.id, true); if (x < 3 || (!isPick(a) && (raw(a) > 4.2 || v21CoreQB(a)))) continue; if (!isPick(a) && (anyPos() ? raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) - .3 : a.pos !== p.pos && raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) + .2) && a.age > 24) continue; if (v + x <= goal * 1.03) { give.push(id); v += x; } if (give.length === 3 || v > goal * .85) break; }
+    const goal = valueTo(p, t.id) * rnd(.82, 1.02) * (1.03 / DIFF[L.gd].trade), give = []; let v = 0; for (const id of shuffle(tradeIds(t.id)).map(id => [id, wantOf(asset(id), t.id) + rnd(0, 1.2)]).sort((a, b) => a[1] - b[1]).map(z => z[0])) { const a = asset(id), x = valueTo(a, t.id, true); if (x < 3 || (!isPick(a) && (raw(a) > 4.2 || v21CoreQB(a)))) continue; if (!isPick(a) && (anyPos() ? raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) - .3 : a.pos !== p.pos && raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) + .2) && a.age > 24) continue; if (v + x <= goal * 1.03) { give.push(id); v += x; } if (give.length === 3 || v > goal * .85) break; }
     if (v < goal * .75 || !give.length || tradeProblem(t.id, [p.id], give)) continue; return { tid: t.id, mine: [p.id], theirs: give };
   } return null;
 }
