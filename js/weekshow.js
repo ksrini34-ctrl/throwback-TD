@@ -14,7 +14,7 @@ function wsField() {
 }
 // How strong every team looked before the week's first game: the order of the power rankings, in the NFL also the number behind it.
 function wsOpen() {
-  const k = WS.key(); if (L.wk?.k === k) return L.wk; const a = L.college ? collegeRank() : power(), v = L.college ? 0 : L.teams.map(t => r2(teamRate(t.id) * 1.4 + winPct(t) * 2.4 + (t.pf - t.pa) / Math.max(1, t.w + t.l + t.t) * .07));
+  const k = WS.key(); if (L.wk?.k === k) return L.wk; const a = L.college ? collegeRank() : power(), v = L.college ? 0 : powerVals().map(r2);
   return L.wk = { k, r: a.map(t => t.id), v, f: wsField(), g: [], s: {} };
 }
 function wsMan(G, id, won) {

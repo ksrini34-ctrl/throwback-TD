@@ -136,8 +136,8 @@ const LG = {
   Standings: (w, h) => scroller('std', h, `<div class="slk slpage">${slConfs(!!UI.sub.std, true)}</div>`),
   Stats: null, // in numbers.js
   Schedule(w, h, port) {
-    const all = UI.sub.sw === 'all', wk = clamp(+(UI.sub.wk || Math.min(18, L.week)), 1, 18), top = tabs('sw', [['', 'Your season'], ['all', 'Whole league']], UI.sub.sw || ''); h -= tabH(port);
-    if (all) return top + arrows(pn(`Week ${wk}`, `<div class="gms">${L.sched[wk].map(g => `<button class="gm ${g.h === me() || g.a === me() ? 'me' : ''}" data-a="team|${g.h === me() ? g.a : g.h}"><span class="${g.as > g.hs ? 'win' : ''}">${T(g.a).ab}</span><b>${g.hs === undefined ? 'at' : `${g.as}-${g.hs}`}</b><span class="${g.hs > g.as ? 'win' : ''}">${T(g.h).ab}</span></button>`).join('')}</div>`), `sub|wk|${wk > 1 ? wk - 1 : 18}`, `sub|wk|${wk < 18 ? wk + 1 : 1}`);
+    const all = UI.sub.sw === 'all', top = tabs('sw', [['', 'Your season'], ['all', 'Whole league']], UI.sub.sw || ''); h -= tabH(port);
+    if (all) return top + scroller('scl', h, `<div class="slpage">${lpScores()}</div>`);
     return top + `<div class="sea">${L.sched.slice(1).map((s, i) => { const g = s.find(g => g.h === me() || g.a === me()), now = L.phase === 'reg' && L.week === i + 1 ? 'now' : ''; if (!g) return `<div class="wk ${now}"><small>Week ${i + 1}</small><b>Bye</b></div>`; const hm = g.h === me(), o = T(hm ? g.a : g.h), a = hm ? g.hs : g.as, b = hm ? g.as : g.hs; return `<button class="wk ${now}" data-a="team|${o.id}"><small>Week ${i + 1}</small>${helmet(o, 32)}<b>${hm ? 'vs' : 'at'} ${o.ab}</b><span class="${a > b ? 'good' : a < b ? 'badc' : 'dim'}">${a === undefined ? recStr(o) : `${a > b ? 'W' : a < b ? 'L' : 'T'} ${a}-${b}`}</span></button>`; }).join('')}</div>`;
   },
   Playoffs(w, h) {
@@ -148,7 +148,7 @@ const LG = {
     const top = tabs('pwt', [['', 'Teams'], ['stg', 'Stages'], ['gm', port ? 'GMs' : 'General managers']], UI.sub.pwt || ''); h -= tabH(port);
     if (UI.sub.pwt === 'stg') return top + stagesBody(h, 'team');
     if (UI.sub.pwt === 'gm') return top + table('gmr', '<th></th><th>General manager</th><th>Team</th>' + (port ? '' : '<th class="num">Record</th>') + '<th class="num">Score</th>', gmRank().map((t, i) => `<tr class="click ${t.id === me() ? 'me' : ''}" data-a="team|${t.id}"><td>${i + 1}</td><td>${esc(gmName(t))}</td><td>${helmet(t, 22)} ${esc(port ? t.ab : t.name)}</td>${port ? '' : `<td class="num">${recStr(t)}</td>`}<td class="num">${L.gq === undefined ? '-' : Math.round(gmScore(t))}</td></tr>`), w, h);
-    return top + table('pw', `<th></th><th>Team</th><th class="num">Record</th><th class="num">Off</th><th class="num">Def</th>${port ? '' : '<th class="num">Payroll</th>'}`, power().map((t, i) => `<tr class="click ${t.id === me() ? 'me' : ''}" data-a="team|${t.id}"><td>${i + 1} ${moved(t, i)}</td><td>${helmet(t, 22)} ${esc(t.name)}</td><td class="num">${recStr(t)}</td><td class="num">${offRate(t.id).toFixed(1)}</td><td class="num">${defRate(t.id).toFixed(1)}</td>${port ? '' : `<td class="num">${money(capUsed(t.id))}</td>`}</tr>`), w, h);
+    return top + scroller('pw', h, `<div class="slpage">${lpPower()}</div>`);
   },
   Records: () => '', // drawn in annals.js
   History(w, h, port) {

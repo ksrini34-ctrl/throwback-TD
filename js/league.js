@@ -148,7 +148,15 @@ function standings(conf) {
   const win = rankTied(divs.map(d => d[0]), h), rest = rankTied(divs.flatMap(d => d.slice(1)), h);
   return { divs, seeds: [...win, ...rest] };
 }
-const power = () => [...L.teams].map(t => [t, teamRate(t.id) * 1.4 + winPct(t) * 2.4 + (t.pf - t.pa) / Math.max(1, t.w + t.l + t.t) * .07]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+// The power rankings. A number for every team: how good the roster is, then results. Records and points count for little after a game or two
+// and for most of it by midseason; who a team played, its last four games and playoff wins count too. upto: as it stood after that week.
+function powerVals(upto = 99, rate = L.teams.map(t => teamRate(t.id))) {
+  const m = avg(rate, x => x), S = L.teams.map(() => ({ w: 0, n: 0, d: 0, o: 0, last: [], po: 0 }));
+  (L.sched || []).forEach((wk, i) => { if (i <= upto) for (const g of wk || []) if (g.hs !== undefined) for (const [a, b, d] of [[g.h, g.a, g.hs - g.as], [g.a, g.h, g.as - g.hs]]) { const s = S[a]; if (!s) continue; s.w += d > 0 ? 1 : d < 0 ? 0 : .5; s.n++; s.d += d; s.o += rate[b] - m; s.last.push(clamp(d, -21, 21)); } });
+  if (upto > 18 && L.phase !== 'pre') { (L.po || []).forEach((r, i) => { for (const g of r) if (g.hs !== undefined) { const s = S[g.hs > g.as ? g.h : g.a]; if (s) s.po += .25 + i * .15; } }); if (L.phase === 'off' && S[L.champ]) S[L.champ].po += 9; }
+  return L.teams.map((t, i) => { const s = S[i]; if (upto > 18) { s.n = t.w + t.l + t.t; s.w = t.w + t.t / 2; s.d = t.pf - t.pa; } const n = s.n, f = s.last.slice(-4); if (!n) return rate[i] * 1.4 + 2.3; return rate[i] * 1.4 + (s.w + 4) / (n + 8) * 4.6 + s.d / (n + 3) * .08 + s.o / Math.max(1, s.last.length) * n / (n + 4) * .8 + avg(f, x => x) * f.length * .003 + s.po; });
+}
+const power = (upto, rate) => { const v = powerVals(upto, rate); return [...L.teams].sort((a, b) => v[b.id] - v[a.id]); };
 
 // ---- development ----
 function grow(p, amt) { for (const k of Object.keys(WEIGHT[p.pos])) trainRating(p,k,amt * (ABS_ATTR[k] ? (amt<0?1.7:.24) : 1.3/.73) * rnd(.6,1.4)); }

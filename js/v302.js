@@ -135,28 +135,21 @@ ACT.c270sim4=()=>ACT.polbatch('4');
 
 // College league center mirrors the NFL's scores, standings, stats, rankings,
 // awards, news and history. All results are from the actual college schedule.
-function c302CollegeScores(){
- const w=clamp(UI.c302CollegeWeek||L.week,1,12),post=L.college.post||[];
- const game=(g,key,i)=>'<button class="pol-score" data-a="c302collegeBox|'+key+'|'+i+'">'+helmet(T(g.a),26)+'<b>'+esc(T(g.a).ab)+'</b><strong>'+(g.hs===undefined?'AT':g.as+' – '+g.hs)+'</strong><b>'+esc(T(g.h).ab)+'</b>'+helmet(T(g.h),26)+'</button>';
- return polPanel('Week '+w,'<div class="v2row">'+polBtn('c302collegeWeek|-1','Previous')+polBtn('c302collegeWeek|1','Next')+'</div>'+(L.sched[w]||[]).map((g,i)=>game(g,'w'+w,i)).join(''))+post.map((r,j)=>polPanel(C260_STAGES[r.stage],r.games.map((g,i)=>game(g,'p'+j,i)).join(''))).join('');
-}
 function c302CollegeLeague(){const key=UI.c302CollegeLeague||'stand',tabs=[['scores','Scores'],['stand','Standings'],['stats','Statistics'],['ladder','Heisman ladder'],['power','Rankings'],['awards','Awards'],['news','News'],['history','History']];let h='';
- if(key==='scores')h=c302CollegeScores();
+ if(key==='scores')h=lpScores();
  if(key==='stand')h=collegeStandings();
  if(key==='stats')h=collegeStats();
  if(key==='ladder')h=slLadder();
- if(key==='power')h=slRankings();
- if(key==='awards')h=c270AwardsPanel()+(L.college.stage==='complete'?polBtn('c270night','Award night'):'');
+ if(key==='power')h=lpPower();
+ if(key==='awards')h=lpAwards();
  if(key==='news')h=polPanel('Around the league',(L.college.upsets270||[]).map(x=>polRow('W'+x.week+' · '+esc(T(x.w).city)+' defeated '+esc(T(x.l).city),x.sc)).join('')+(L.news||[]).map(x=>'<p>'+esc(x.x||'')+'</p>').join('')||'<p>No stories recorded yet.</p>');
  if(key==='history')h=collegeHistory()+polBtn('c270hub|history','Historical rosters')+polBtn('c270hub|records','Record book');
  return v2Shell('League',esc(T(me()).city)+' · '+L.year,polTabs(tabs,key,'c302collegeLeague')+h+'<div class="v2row">'+polBtn('c270hub|directory','Players, history & records')+'</div>',polBtn('close','Back'));
 }
 ACT.c302collegeLeague=k=>{if(!L?.college)return;UI.c302CollegeLeague=k;screen(c302CollegeLeague)};
-ACT.c302collegeWeek=d=>{UI.c302CollegeWeek=clamp((UI.c302CollegeWeek||L.week)+Number(d),1,12);screen(c302CollegeLeague)};
-ACT.c302collegeBox=(key,i)=>{if(!L?.college)return;const games=key[0]==='w'?L.sched[Number(key.slice(1))]:L.college.post[Number(key.slice(1))]?.games,g=games?.[Number(i)];if(!g)return;const rows=L.preview270?.collegeBoxes?.[key+':'+i]||[];screen(()=>v2Shell(esc(T(g.a).city)+' at '+esc(T(g.h).city),g.hs===undefined?'Upcoming':g.as+' – '+g.hs,polPanel('Box score',rows.map(x=>polRow(esc(x[0]),esc(x[1]))).join('')||'<p>Detailed stats are retained for recent weeks and your own games from this update onward.</p>'),polBtn('c302collegeLeague|scores','Back')))};
-{const old=collegeBook;collegeBook=function(g,G){const out=old(g,G);if(!R23.ex){const c=L.college,reg=c.stage==='regular',r=reg?L.sched[L.week]:L.bracket,key=reg?'w'+L.week:'p'+(c.post.length-1),i=r?.indexOf(g),mine=[g.h,g.a].includes(me());if(i>=0&&(mine||reg)){const d=c270Data();d.collegeBoxes||={};d.collegeBoxes[key+':'+i]=Object.entries(G.box).map(([id,x])=>P(id)?[full(P(id)),dayLine(P(id).pos,x)]:null).filter(Boolean);for(const k of Object.keys(d.collegeBoxes)){const [w,j]=k.split(':');if(w[0]==='w'&&+w.slice(1)<L.week){const old=L.sched[+w.slice(1)]?.[+j];if(old&&![old.h,old.a].includes(me()))delete d.collegeBoxes[k]}}}
+{const old=collegeBook;collegeBook=function(g,G){const out=old(g,G);if(!R23.ex){const c=L.college,reg=c.stage==='regular',r=reg?L.sched[L.week]:L.bracket,key=reg?'w'+L.week:'p'+(c.post.length-1),i=r?.indexOf(g),mine=[g.h,g.a].includes(me());if(i>=0&&(mine||c.stage!=='bowl')){const d=c270Data();d.collegeBoxes||={};d.collegeBoxes[key+':'+i]=lpRows(G);lpKeep(d,d.collegeBoxes,key+':'+i,G);for(const k of Object.keys(d.collegeBoxes)){const [w,j]=k.split(':');if(w[0]==='w'&&+w.slice(1)<L.week){const old=L.sched[+w.slice(1)]?.[+j];if(old&&![old.h,old.a].includes(me()))delete d.collegeBoxes[k]}}}
  }return out}}
-{const old=collegeNewYear;collegeNewYear=function(){const before=L.year,out=old();if(L.year!==before&&L.preview270){delete L.preview270.collegeBoxes;save()}return out}}
+{const old=collegeNewYear;collegeNewYear=function(){const before=L.year,out=old();if(L.year!==before&&L.preview270){delete L.preview270.collegeBoxes;delete L.preview270.lines;save()}return out}}
 {const old=collegeHub;collegeHub=function(){const h=old();return h.replace('</nav>','</nav><div class="v2row c302-reference">'+polBtn('c302collegeLeague|stand','League center')+polBtn('c270hub|directory','Players & records')+'</div>')}}
 
 {const old=ACT.c260scope;ACT.c260scope=k=>{old(k);if(UI.scr===c302CollegeLeague)screen(c302CollegeLeague)}}
@@ -178,7 +171,6 @@ function c302LeagueMenu(college=false){const root=college?'c302collegeLeague|':'
  ])}
 ACT.c302nflLeague=k=>{if(!L||L.college)return;UI.polLeague=k;screen(polLeagueScreen)};
 {const old=ACT.polleague;ACT.polleague=k=>{if(UI.scr===polLeagueScreen){UI.polLeague=k;screen(polLeagueScreen)}else old(k)}}
-{const old=ACT.polweek;ACT.polweek=n=>{if(UI.scr===polLeagueScreen){UI.polWeek=clamp((UI.polWeek||L.week||1)+Number(n),1,18);screen(polLeagueScreen)}else old(n)}}
 {const old=ACT.polmetric;ACT.polmetric=k=>{if(UI.scr===polLeagueScreen){UI.polMetric=k;screen(polLeagueScreen)}else old(k)}}
 {const old=polLeagueScreen;polLeagueScreen=function(){return old().replace('data-a="poloriginal|Standings"','data-a="c302leagueMenu"').replace('Classic league views','League menu')}}
 ACT.c302leagueMenu=()=>screen(()=>v2Shell('League',esc(tname(me())),c302LeagueMenu(!!L.college),polBtn('close','Back')));
@@ -249,7 +241,6 @@ document.addEventListener('dragover',e=>{if(c302Dragging&&e.target.closest?.('[d
 document.addEventListener('drop',e=>{const x=e.target.closest?.('[data-c302-player]');if(x&&c302Dragging){e.preventDefault();c302CollegeReorder(c302Dragging,x.dataset.c302Player)}c302Dragging=null});
 document.addEventListener('dragend',()=>{c302Dragging=null});
 {const old=c270Profile;c270Profile=function(p){const h=old(p);return h+polPanel('Career profile',polRow('Experience',L.college?collegeClass(p):p.exp+' seasons')+(!L.college?polRow('Draft pick',p.dr?.n?'#'+p.dr.n+' · '+p.dr.y:p.dr?.r&&p.dr.r<=7?'Round '+p.dr.r:'Not recorded'):'')+polRow('Career totals',esc(dayLine(p.pos,addSt([...(p.car||[]).map(x=>x.s||{}),p.st||{}])))))}}
-{const old=ACT.polscore;ACT.polscore=(w,i)=>{if(L?.college)return;const g=L.sched?.[+w]?.[+i];if(!g)return;const d=polData().boxes?.[w+':'+i];screen(()=>v2Shell(esc(tname(g.a))+' at '+esc(tname(g.h)),g.hs===undefined?'Upcoming':g.as+' – '+g.hs,polPanel('Box score',d?d.map(r=>polRow(esc(r[0]),esc(r[1]))).join(''):'<p>Detailed statistics are retained for recent league weeks and your own games.</p>'),polBtn('c302nflLeague|scores','Back')))}}
 if(!L)render();
 
 // Keep a single favorite list across the two existing roster/reference interfaces.

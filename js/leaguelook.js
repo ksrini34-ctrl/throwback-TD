@@ -36,7 +36,6 @@ function slStandings() {
   return `<section class="slk">${slTop(race ? 'Playoff race' : 'Standings', race ? 'The first round if the season ended today.' : slOn() ? 'A number beside a team is its playoff seed.' : 'The season has not started.', slSwitch('Standings view', [['', 'Divisions'], ['race', 'Playoff race']], race ? 'race' : '', 'slview'))}${slConfs(race)}</section>`;
 }
 ACT.slview = k => { UI.slView = k; slDraw(); };
-const slPower = () => `<section class="slk">${slTop('Power rankings', 'Every team by strength, with offense and defense ratings.')}<div class="slconf"><table class="sltab"><thead><tr><th class="slno"><span class="slsr">Rank</span></th><th>Team</th><th class="num">W-L</th><th class="num">Offense</th><th class="num">Defense</th></tr></thead><tbody>${power().map((t, i) => `<tr class="${t.id === me() ? 'slme' : ''}"><td class="slno">${i + 1}</td><td class="slteam"><div>${helmet(t, 28)}<span>${slName(t)}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num">${offRate(t.id).toFixed(1)}</td><td class="num">${defRate(t.id).toFixed(1)}</td></tr>`).join('')}</tbody></table></div></section>`;
 
 // ---- college: your conference beside the Top 25 ----
 const slStars = t => (t.prestige ?? t.tier).toFixed(1) + '★';
@@ -48,7 +47,6 @@ function slCollege() {
   const top = `<table class="sltab"><thead><tr><th class="slno"><span class="slsr">Rank</span></th><th>School</th><th class="num">W-L</th><th class="num">Prestige</th></tr></thead><tbody>${collegeRank().slice(0, 25).map((t, i) => `<tr class="${t.id === me() ? 'slme' : ''}"><td class="slno">${i + 1}</td><td class="slteam"><div>${helmet(t, 28)}<span>${esc(t.city)}</span></div></td><td class="num slrec">${recStr(t)}</td><td class="num">${slStars(t)}</td></tr>`).join('')}</tbody></table>`;
   return `<section class="slk">${slTop(esc(C260_CONF[conf]), `Conference standings, ${L.year}`, pick)}<div class="slconfs slwide"><div>${slSchools(collegeConfRank(conf))}${slChamps()}</div><div class="slconf"><h3 class="slname">National Top 25</h3>${top}</div></div></section>`;
 }
-const slRankings = () => `<section class="slk">${slTop('National rankings', `All ${L.teams.length} schools, with conference and prestige`)}${slSchools(collegeRank(), 1, 4)}${slChamps()}</section>`;
 
 // ---- stat leaders: every category with its leader, the top three, then the rest ----
 const SL_CATS = [['py', 'Passing yards', 'Pass yards'], ['ptd', 'Passing touchdowns', 'Pass TD'], ['ry', 'Rushing yards', 'Rush yards'], ['rtd', 'Rushing touchdowns', 'Rush TD'], ['rcy', 'Receiving yards', 'Rec yards'], ['rctd', 'Receiving touchdowns', 'Rec TD'], ['rc', 'Receptions', 'Catches'], ['tk', 'Tackles', 'Tackles'], ['sk', 'Sacks', 'Sacks'], ['int', 'Interceptions', 'Int']];
