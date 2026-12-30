@@ -1,0 +1,31 @@
+/* The start of College My Career (js/highschool.js). The frame comes from home.css, signing day from bigstage.css. */
+.hc-archs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#mc.hsset .hc-arch{display:grid;grid-template-rows:clamp(150px,25vh,240px) auto;padding:0;min-width:0;text-align:left;color:var(--ink);background:var(--deep);border:0;border-radius:0;box-shadow:0 0 0 2px var(--line);cursor:pointer;text-transform:none;letter-spacing:0}
+#mc.hsset .hc-arch:hover{box-shadow:0 0 0 4px var(--flag)}#mc.hsset .hc-arch.selected{box-shadow:0 0 0 4px var(--flag);background:color-mix(in srgb,var(--flag) 13%,var(--deep))}
+.hc-arch>span:last-child{display:grid;align-content:start;gap:5px;padding:12px 14px 14px}.hc-arch b{font:400 28px/.95 var(--head);text-transform:uppercase;color:var(--title)}.hc-arch em{font:500 18px/1.2 var(--body);font-style:normal}
+#mc .hc-ovr{font:400 40px/.9 var(--head);color:var(--title)}
+.hc-fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 110px;gap:14px 18px}.hc-fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}#mc .hc-fields :is(input,select){width:100%;box-sizing:border-box}#mc .hc-fields label{margin:0}
+.hc-colors{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}#mc.hsset .hc-colors button{display:grid;place-items:center;width:84px;height:68px;padding:0;background:var(--deep);border:0;border-radius:0;box-shadow:0 0 0 2px var(--line);cursor:pointer}#mc.hsset .hc-colors button:hover,#mc.hsset .hc-colors .selected{box-shadow:0 0 0 4px var(--flag)}.hc-colors img{image-rendering:pixelated}
+.hc-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:16px}.hc-match>strong{align-self:center;font:400 40px/1 var(--head);text-transform:uppercase;color:var(--title)}
+.hc-match>div{display:grid;justify-items:center;gap:5px;padding:20px 12px;text-align:center;background:color-mix(in srgb,var(--tc) 32%,var(--deep));border-bottom:8px solid var(--tc);box-shadow:inset 0 -4px var(--tc2)}.hc-match img{image-rendering:pixelated;height:auto}
+.hc-match b{margin-top:8px;font:400 34px/.95 var(--head);text-transform:uppercase;color:var(--ink);overflow-wrap:anywhere}.hc-match span{font:600 20px/1 var(--body)}.hc-match em{font:500 18px/1.2 var(--body);font-style:normal}
+#mc.hsset .hc-say{margin:0;max-width:64ch;font:500 19px/1.35 var(--body);color:var(--ink)}#mc.hsset .v2panel>.hc-say{margin:0 0 14px;color:var(--dim)}
+.hc-result{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 26px;padding:16px 22px;background:var(--deep);border-left:10px solid var(--line)}.hc-result.won{border-color:var(--flag)}
+.hc-grade,.hc-stars{display:grid;justify-items:center;gap:6px}.hc-grade b{font:400 84px/.75 var(--head);color:var(--flag)}.hc-stars b{font:400 42px/.9 var(--head);color:var(--title)}.hc-stars i{font:500 20px/1 var(--body);color:var(--dim)}.hc-result span{font:500 17px/1.1 var(--body);color:var(--dim)}
+#mc .hc-result h2{margin:0 0 6px;padding:0;border:0;font:400 32px/1 var(--head);text-transform:uppercase;color:var(--title)}.hc-result p{margin:0;font:500 20px/1.25 var(--body)}
+.hc-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.hc-slots>*{display:grid;place-items:center;align-content:center;gap:8px;min-height:112px;padding:10px 6px;box-sizing:border-box;font:500 18px/1 var(--body);color:var(--dim)}.hc-slots>span{border:2px dashed var(--line)}
+#mc.hsset .hc-slots button{background:color-mix(in srgb,var(--tc) 32%,var(--deep));border:0;border-bottom:6px solid var(--tc);border-radius:0;cursor:pointer;color:var(--ink)}.hc-slots b{font:400 25px/1 var(--head);text-transform:uppercase;overflow-wrap:anywhere;text-align:center}.hc-slots img{image-rendering:pixelated}
+#mc.hsset .c271-school.selected{box-shadow:0 0 0 4px var(--flag)}
+/* signing day */
+.hc-face{image-rendering:pixelated;height:auto;display:block}
+.hc-desk{display:grid;justify-items:center}.hc-hats{display:flex;justify-content:center;gap:clamp(10px,3vw,40px);width:100%;max-width:860px;padding:22px 18px 26px;box-sizing:border-box;background:linear-gradient(#8a5d42 0 8px,#5a3a28 8px)}
+.hc-hats button{flex:0 1 220px;display:grid;justify-items:center;gap:10px;min-width:0;padding:16px 8px 12px;color:#fff;background:rgba(6,10,20,.55);border:0;border-bottom:6px solid var(--tc);border-radius:0;cursor:pointer;transition:transform .15s}.hc-hats button:hover{transform:translateY(-8px);background:rgba(6,10,20,.75)}.hc-hats button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hc-hats img{width:min(100%,120px);height:auto;image-rendering:pixelated}.hc-hats b{font:400 clamp(20px,3.4vw,32px)/1 var(--head);text-transform:uppercase;overflow-wrap:anywhere}
+.hc-sign p{margin:0 auto;max-width:34em;font-size:24px;line-height:1.3}.hc-new{display:flex;justify-content:center;align-items:flex-end;gap:26px}.hc-new .hm{image-rendering:pixelated;height:auto}
+@media(max-width:1000px){.hc-archs{grid-template-columns:repeat(2,minmax(0,1fr))}#mc.hsset .hc-arch{grid-template-rows:130px auto}}
+@media(max-width:700px){.hc-archs{gap:12px}.hc-arch b{font-size:24px}.hc-arch em{font-size:17px}.hc-arch>span:last-child{padding:10px}.hc-fields{grid-template-columns:minmax(0,1fr) 84px}.hc-fields>:first-child{grid-column:1/-1}.hc-fields.two>:first-child{grid-column:auto}.hc-colors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}#mc.hsset .hc-colors button{width:auto;height:56px}.hc-colors img{width:44px;height:auto}
+ .hc-match{gap:8px}.hc-match>div{padding:14px 6px}.hc-match img{width:76px}.hc-match b{font-size:25px}.hc-match>strong{font-size:28px}
+ .hc-result{grid-template-columns:auto minmax(0,1fr);padding:14px}.hc-stars{grid-column:1/-1;display:flex;align-items:center;gap:12px}.hc-grade b{font-size:64px}#mc .hc-result h2{font-size:25px}.hc-result p{font-size:18px}.hc-stars b{font-size:32px}.hc-slots{gap:8px}.hc-slots b{font-size:20px}
+ .hc-desk>.hc-face{width:140px}.hc-hats{padding:16px 10px 20px}.hc-new .hc-face{width:150px}.hc-new .hm{width:110px}.hc-sign p{font-size:20px}}
+@media(orientation:landscape) and (max-height:480px){.hc-desk>.hc-face{width:90px}.hc-hats img{width:70px}.hc-hats{padding:10px}.hc-new .hc-face{width:110px}.hc-new .hm{width:90px}}
+@media(prefers-reduced-motion:reduce){.hc-hats button{transition:none}}
