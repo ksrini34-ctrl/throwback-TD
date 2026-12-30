@@ -12,6 +12,8 @@ const old=await ev(A,async()=>{const men=roster(5).filter(p=>!p.res);for(let t=0
 // the new version: Bo, who is not the commissioner, opens it first
 db.root='';const open=async p=>{await p.goto(url);await ev(p,async id=>{await OL.enter(id)},id);await p.waitForFunction(()=>OL.open()&&!OL.busy)};
 await open(B);assert.deepEqual(await ev(B,()=>[L.over,L.tv,L.olmg,L.cm,L.week]),[1,4,1,1,old.wk]);
+// the new ratings are there at once, and nobody is still on an older set
+assert.deepEqual(await ev(B,()=>[L.irl,L.rt,Object.values(L.pl).filter(p=>nflBioFor(p)&&p.nflSkillVersion!==308).length]),[1,308,0]);
 const words=await ev(B,()=>{const bad=[];for(const [t,xs] of [['run',['home','health','lineup','staff']],['fa',['home','men']],['rost',['home']]])try{ACT.oltab(t);if(/next sim. You|up to date|after the (commissioner|next)/i.test($('#app')?.innerText||document.body.innerText))bad.push(t)}catch(e){}return bad});assert.deepEqual(words,[]);
 const cut=await ev(B,async()=>{const p=roster(9).filter(p=>!oeCan.drop(p,9)).sort((a,b)=>raw(a)-raw(b))[0];const r=await oeDo('x',()=>oeCan.drop(p,9),{t:'drop',p:p.id});return[!!r,P(p.id)?.tid]});assert.deepEqual(cut,[true,-1]);
 assert.equal(await ev(B,()=>omDo('x',{t:'best'})),true);

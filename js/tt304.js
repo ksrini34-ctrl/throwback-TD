@@ -39,6 +39,7 @@ function tt304NewRoster(){
  ttHealth(true);if(!R23.ex)nflOutAdd(true);nflPoolDown();classDown();nflBestStart();ttReturnStarters();ttSeedPicks();
  for(const t of L.teams)ttBackDefaults(t.id);
  if(UI.nw?.today&&R23.seedReal&&!R23.ex)ttStartToday();
+ if(!R23.ex)nflOutFill(1);
  // Use the original roster-generation cap balancing at creation only. Existing career contracts are never rewritten.
  for(const t of L.teams){const used=capUsed(t.id);if(used>CAP){const ps=roster(t.id).filter(p=>p.con),total=sum(ps,p=>p.con.sal),f=(total-(used-CAP)-.1)/total;for(const p of ps)p.con.sal=Math.max(.01,Math.floor(p.con.sal*f*100)/100);}}
  return L.realCount;
@@ -68,6 +69,7 @@ function tt305RealBackups(){
  }
 }
 function tt304Injuries(){
+ for(const p of Object.values(L.pl))if(p.irg>1){p.irg=1;p.inj.w=p.inj.t=1} // in real life they are close to coming back
  for(const p of Object.values(L.pl)){
   const b=nflBioFor(p);if(!b||p.ir)continue;
   const x=TT304_INJ[b.i],reserve=b.section==='Reserves'&&/IR|PUP|NFI|Reserve list/.test(nflStatus(b));

@@ -20,7 +20,8 @@ const NFL305_DOB={'00-0040677':'2003-10-03','00-0039070':'2000-10-05'};
 for(const b of NFL2026.bios){if(!b)continue;const m=nfl250Meta(b);if(NFL305_DOB[m.id])m.dob=NFL305_DOB[m.id];const d=m.dob;if(d&&nfl250Age(d)!==null){b.dob=d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);b.age=nfl250Age(d)}}
 function nfl250Name(b){return nfl250Meta(b).name||nflStatsFor(b)?.name||nflName(b.name)}
 function nfl250Chart(b){return nflChartFor(b).filter(r=>r.status==='active').sort((x,y)=>x.rank-y.rank)[0]||null}
-function nfl250Role(b){const chart=nfl250Chart(b),role=nflPos(chart?.pos||b.pos);if(role[0]==='DL'&&['LDE','RDE','DE'].includes(chart?.pos)&&NFL2026.rows.some(r=>nflTeam(r.team)===nflTeam(b.team)&&r.status==='active'&&['LOLB','ROLB','RUSH'].includes(r.pos)))role[1]='IDL';return role}
+const NFL_SPOT={1217:'S'}; // KS: Derwin James is a safety, his team lists him as a nickel corner
+function nfl250Role(b){const chart=nfl250Chart(b),role=nflPos(chart?.pos||b.pos);if(role[0]==='DL'&&['LDE','RDE','DE'].includes(chart?.pos)&&NFL2026.rows.some(r=>nflTeam(r.team)===nflTeam(b.team)&&r.status==='active'&&['LOLB','ROLB','RUSH'].includes(r.pos)))role[1]='IDL';if(NFL_SPOT[b.i])role[1]=NFL_SPOT[b.i];return role}
 function nfl250Stat(row,k){return row?.[NFL250.keys.indexOf(k)+2]||0}
 function nfl250Season(b){return nfl250Meta(b).seasons?.find(r=>r[0]===2026)}
 // Independent percentiles from recent nflverse seasons, with modest evidence
@@ -103,14 +104,16 @@ function nfl250Lineup(tid){
 // left alone. Version 306 were the first of these ratings (NFL_OVR1), 307 (NFL_OVR2) go by the 2026 season, 308 weigh in earlier seasons more and have fewer players near the top. An online league moves when its commissioner sims, because every device has to agree on the ratings.
 function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
- // A league under way online keeps the ratings it has (KS): only one from before 3.7.0 still moves, to the 307 set and on every version alike.
- const set=L.online?307:308,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
+ // Online KS decides for each set whether leagues under way get it. L.rt (308) says this one has the third set: made or simmed in 3.8.0 or later,
+ // or brought up to date (js/olboss.js). Until then it goes by the 307 set, as it did when its moves were made.
+ const set=L.online&&!(L.rt>=308)?307:308,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
   const b=nflBioFor(p);if(!b||p.nflSkillVersion>=set||p.career||p.id===L.career?.pid)continue;
+  const at=p.spot;if(set===308&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
   const now=nfl252Attributes(b,p.pos,p.spot,set===307?307:undefined);
-  if(fresh&&!p.st?.gp&&!p.car?.length){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
-  else{const was=nfl252Attributes(b,p.pos,p.spot,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
+  if(fresh&&!p.st?.gp&&!p.car?.length&&!(L.online&&p.nflSkillVersion>305)){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
+  else{const was=nfl252Attributes(b,p.pos,at,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
   p.nflSkillVersion=set;setAthleticCeilings(p);
  }
  if(lvl)L.lvl=Math.round((L.lvl+level()-lvl)*1000)/1000;

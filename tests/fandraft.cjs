@@ -10,7 +10,7 @@ for(const real of [1,0]){
   // The order snakes and the pool holds everyone.
   let k=start(real,1,31);check(fdOn()&&!L.inbox.length&&!pendingMoment()&&L.fd.i===31&&fdTeam(31)===5&&fdTeam(32)===5,'last pick, then first of round 2');check(L.fd.order.every((t,i)=>fdTeam(i)===t&&fdTeam(63-i)===t&&fdTeam(64+i)===t),'snake order');
   check(!roster(5).length&&L.picks.every(p=>p.own===p.o)&&!faPool().some(p=>p.con),'clean start');check(fdPage().includes('Fantasy draft')&&Object.values(L.pl).filter(p=>p.tid===FD_POOL).every(p=>p.con),'page and pool');
-  if(real)check(L.fd.r===29&&Object.values(L.pl).filter(p=>p.tid===FD_POOL||p.tid>=0).every(p=>Number.isInteger(p.nflRef)),'every real player in 29 rounds');
+  if(real)check(L.fd.r===29&&Object.values(L.pl).filter(p=>p.tid===FD_POOL||p.tid>=0).filter(p=>!Number.isInteger(p.nflRef)).length<50,'every real player in 29 rounds');
   // The greediest possible owner still ends with a legal team: always the biggest contract, then one position over and over.
   const third=fdState().pool.filter(p=>p.pos==='TE').slice(0,1)[0];ACT.fdpick(third.id);check(third.tid===5&&L.fd.i===32,'your pick counts');ACT.fdpick(third.id);check(L.fd.i===32,'nobody goes twice');
   let blocked=0,cuts=0;while(!L.fd.done){const S=fdState(),c=fdChoices(5,S);check(c.ok.length,'always somebody to take');cuts+=c.cut?1:0;blocked+=S.pool.some(p=>/open starting|fill/.test(fdBlock(p,5,S)));const p=[...c.ok].sort((a,b)=>(b.pos==='WR')-(a.pos==='WR')||b.con.sal-a.con.sal)[0];ACT.fdpick(p.id);

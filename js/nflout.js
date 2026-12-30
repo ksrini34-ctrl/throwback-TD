@@ -7,7 +7,33 @@ const irYear = p => onIR(p) && p.irg === undefined;
 const outT = p => irYear(p) ? 'Out for year' : onIR(p) ? 'On IR' : `Out ${p.inj.w}w`, outW = p => irYear(p) ? 'out for the year' : wks(p.inj.w), irNote = tid => irN(tid) ? `, ${irN(tid)} of ${IR_MAX} on IR` : '';
 { const old = healWeek; healWeek = function (p) { if (irYear(p) && p.inj.w < 3) p.inj.w = 3; return old(p); }; }
 
-// The real ones: NFL_OUT holds everybody who ended up on a season-ending list in 2026 and is good enough to matter.
+// The real ones, checked on December 30, 2026 (nflverse rosters, team reports). NFL_OUT holds players on an injured list who are not in the roster
+// snapshot. NFL_OUT_IN are players of the snapshot who are out for the season too, with what they have. NFL_OUT_BACK can still play in 2026 in real
+// life, so they only sit out the shortest time on injured reserve. A new league has all of them, one under way keeps the players it has.
+const NFL_OUT_IN = { 386: 'thumb', 1506: 'neck', 815: 'biceps', 1935: 'hamstring', 700: 'groin', 151: '', 2412: 'knee', 797: 'calf', 1756: 'neck', 1844: 'knee', 1670: 'knee', 929: '', 544: 'lower leg', 1593: 'knee', 126: 'groin',
+  546: 'knee', 478: 'achilles', 1427: 'ankle', 382: 'foot', 1597: 'triceps', 1507: 'back', 1487: 'knee', 1760: 'knee', 327: 'back', 1510: 'illness', 2330: 'neck', 1145: 'biceps', 1148: 'knee', 1241: 'hamstring', 2217: 'knee', 1703: 'knee' };
+const NFL_OUT_BACK = new Set([2701, 2781, 2837, 2788, 2770, 2782, 2902, 2925, 2825, 2929, 2881, 2789, 2838, 2732, 2963, 2882, 2932, 2748, 2968, 2711, 2239]);
+function nflOutPut(p, inj) {
+  const say = `${inj ? inj + ' ' : ''}injury`.replace('illness injury', 'illness'); p.ir = L.year; p.res = true;
+  if (NFL_OUT_BACK.has(p.nflRef)) { p.irg = IR_GAMES; p.inj = { n: say, w: p.irg, t: p.irg, r: 1, fresh: 1 }; } else p.inj = { n: 'season-ending ' + say, w: 24, t: 10, r: 1, fresh: 1 };
+}
+// A starter who is out leaves a hole: the best healthy reserve starts, and with nobody left there the best free agent comes in.
+function nflOutFill(sign) {
+  for (const t of L.teams) for (const pos of POS) for (let n = 0; n < LIMIT[pos]; n++) {
+    const a = roster(t.id).filter(p => p.pos === pos && healthy(p)), on = a.filter(p => !p.res); if (on.length >= LIMIT[pos]) break;
+    const at = NAT[pos] && LIMIT[pos] === 4 ? NAT[pos].find(k => on.filter(p => p.spot === k).length < 2) : null, best = x => x.sort((p, q) => (q.spot === at) - (p.spot === at) || raw(q) - raw(p))[0], p = best(a.filter(p => p.res && !tt305Fullback(p)));
+    if (p) { p.res = false; p.nflRank = 1; continue; } if (!sign) break;
+    const f = best(nflOutPool().filter(p => p.pos === pos)); if (!f) break; nflOutSign(f, t.id);
+  }
+  // and every bench is full again, first at the positions with nobody behind the starters
+  if (sign) for (const t of L.teams) while (benchN(t.id) < MAX_RESERVE) {
+    const has = pos => roster(t.id).filter(p => p.pos === pos && p.res && healthy(p)).length, f = nflOutPool().filter(p => p.pos !== 'K').sort((p, q) => has(p.pos) - has(q.pos) || raw(q) - raw(p))[0]; if (!f) break; nflOutSign(f, t.id); f.res = true;
+  }
+}
+const nflOutPool = () => faPool().filter(p => healthy(p) && ovrOf(raw(p)) <= 70); // nobody better than a real backup
+function nflOutSign(p, tid) {
+  p.tid = tid; p.res = false; p.con = { sal: .7, yrs: 1 }; const used = new Set(roster(tid).filter(q => q !== p).map(q => q.num)); for (let n = 0; used.has(p.num) && n < 90; n++) p.num = n > 60 ? n - 60 : jersey(p.pos);
+}
 function nflOutAdd(fresh) {
   if (!L.realRoster || L.college || L.year !== 2026 || L.phase === 'off' || L.fan || L.fd || L.nflOut) return; L.nflOut = 1;
   const have = new Set(Object.values(L.pl).map(p => p.nflRef)), by = {}; for (const x of NFL_OUT) if (!have.has(x.bio.i)) (by[x.bio.team] ||= []).push(x);
@@ -17,11 +43,14 @@ function nflOutAdd(fresh) {
     for (const { bio: b, con, inj } of a) {
       const [pos, spot] = nfl250Role(b), p = makePlayer(pos, nfl250Grade(b), b.age, undefined, spot); p.tid = tid; L.pl[p.id] = p; nflApply(p, b, nfl250Chart(b)); p.nflStatus = 'Injured reserve'; p.nflRank = 9; p.res = true; p.cond = 100;
       p.con = { sal: Math.max(.01, Math.floor(pay({ con }) * f * 100) / 100), yrs: con ? Math.max(1, con[1] - 2025) : 1 }; p.ttNFLContract = con ? { cap: con[0], expires: con[1], source: 'Average salary, Over The Cap via nflverse' } : { source: 'Unverified estimate' };
-      p.ir = L.year; p.inj = { n: /ill/.test(inj) ? 'season-ending illness' : `season-ending ${inj ? inj + ' ' : ''}injury`, w: 24, t: 10, r: 1, fresh: 1 };
+      nflOutPut(p, b.i === 2711 ? 'foot' : inj);
       const same = roster(tid).find(q => q !== p && q.num === p.num); // two men with one number: the lesser one takes another
       if (same) { const q = raw(same) < raw(p) && !same.career && !inMe(same) ? same : p, used = new Set(roster(tid).map(x => x.num)); let n = 0; while (used.has(q.num) && n++ < 90) q.num = n > 60 ? n - 60 : jersey(q.pos); }
     }
   });
+  if (!fresh) return;
+  for (const p of Object.values(L.pl)) if (p.tid >= 0 && !p.ir && (NFL_OUT_IN[p.nflRef] !== undefined || NFL_OUT_BACK.has(p.nflRef))) nflOutPut(p, NFL_OUT_IN[p.nflRef] ?? (p.nflRef === 2239 ? 'shoulder' : ''));
+  nflOutFill();
 }
 // The real depth charts are from the last week of the season, so a star who was hurt that week sat behind his backup in a healthy league too.
 // A reserve who is clearly better than a starter at the same spot starts. Whoever is hurt today is moved back when the injuries come in.

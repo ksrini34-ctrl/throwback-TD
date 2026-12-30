@@ -1,7 +1,7 @@
 // Injured reserve and "injured players cannot be traded".
 //  - IR_MAX spots a team, next to the 24 active players and the 5 reserves. Whoever goes there sits out at least IR_GAMES games of his team
-//    (a bye does not count) and stays until the team brings him back. Real players who are out for the season take a spot as well; three real
-//    teams start 2026 with six of them, and they keep them, but nobody else gets in before there is room.
+//    (a bye does not count) and stays until the team brings him back. Real players who are out for the season take a spot as well; some real
+//    teams start 2026 with more than five, and they keep them, but nobody else gets in before there is room.
 //  - Computer teams use it for everybody who is out four weeks or longer. A team run by a person is left alone.
 //  - Not in college. An online league has both rules once L.irl is set: made or simmed in 3.8.0 or later, or brought up to date (js/olboss.js).
 //  - p.ir is the season, p.irg the games still to sit out. onIR and irYear are in js/nflout.js. God mode and the commissioner may trade anybody.
@@ -73,7 +73,7 @@ DO.irout = { ok: id => { const p = P(id); return !!p && inMe(p) && !irBackNo(p) 
 { const old = ACT.findfor; ACT.findfor = function (id) { const p = P(+id); return noTrade(p) ? nope(noTradeSay(p)) : old.call(this, id); }; }
 
 // ==== online leagues ====
-{ const old = olMake; olMake = function (...a) { const r = old(...a); L.irl = 1; return r; }; }
+{ const old = olMake; olMake = function (...a) { const r = old(...a); L.irl = 1; L.rt = 308; return r; }; }
 { const old = olSim; olSim = async function (...a) { L.irl = 1; return old(...a); }; }
 { const old = olProblem; olProblem = function (a, b, give, get) { const e = old(a, b, give, get); if (e) return e; const p = [...give, ...get].map(asset).find(noTrade); return p ? noTradeSay(p) : ''; }; }
 { const old = ACT.oladd; ACT.oladd = function (k, id) { const p = P(+id); return id[0] !== 'k' && noTrade(p) && !olDeal()[k]?.includes(p.id) ? nope(noTradeSay(p)) : old.call(this, k, id); }; }

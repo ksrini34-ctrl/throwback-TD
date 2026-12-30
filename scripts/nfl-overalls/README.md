@@ -17,5 +17,5 @@ KS found the ratings inflated and too much about this one season, and pointed at
 - `model2.py`: 2026 counts up to 56% (50% for corners and safeties, 52% for linebackers) instead of 84%. Paid veterans without any numbers go by their contract.
 - `ovr2.py`: rank to overall follows the shape of Madden NFL 27 by position (`M`, from the position lists on maddenratings.com, only how many players sit at
   each number, never who). Below 87 it falls a third faster, because KS wants backups and mid players clearly behind.
-42 players at 95 or better instead of 84, about 100 at 90 or better instead of 175. `NFL_OVR2` is the second set: online leagues under way keep it,
-single-player saves move from it.
+42 players at 95 or better instead of 84, about 100 at 90 or better instead of 175. `NFL_OVR2` is the second set: saves and online leagues move from it
+(KS allowed the online ones for 3.8.0). Players KS moved by hand are in `H`. `keep.json` got 2711, 2749 and 2968.

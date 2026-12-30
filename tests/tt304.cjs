@@ -4,18 +4,18 @@ const start=(tid,today)=>{R23.seedReal=true;UI.nw={today};createLeague(tid,1,1);
 start(0,false);
 check(L.realCount===928&&NFL2026.bios.filter(Boolean).length===928+NFL305_BACKUPS.length+NFL_OUT.length&&NFL250.players.filter(Boolean).length===928+NFL305_BACKUPS.length+NFL_OUT.length,'928 retained players');
 check(!L.nflDepth,'no supplemental pool');
-check(Object.values(L.pl).filter(p=>!p.ir&&p.ttNFLContract?.cap!=null).length===925,'verified contract count');
+check(Object.values(L.pl).filter(p=>(!p.ir||p.nflRef<2700)&&p.ttNFLContract?.cap!=null).length===925,'verified contract count');
 check(Object.values(L.pl).filter(p=>p.ttNFLContract?.source==='Unverified estimate').length===3,'explicit estimates');
 for(const p of Object.values(L.pl).filter(p=>p.ttNFLContract?.cap!=null)){check(p.con.yrs===Math.max(1,p.ttNFLContract.expires-2025),'contract expiry '+full(p));check(p.con.sal<=p.ttNFLContract.cap*185/301.2/1e6+.011,'scaled cap hit '+full(p))}
 for(const t of L.teams){
  const r=roster(t.id).filter(p=>!p.ir);check(r.length===29&&r.filter(p=>p.res).length===5,'24+5 '+t.ab);
- check(r.every(p=>p.con&&!p.nflExtra&&Number.isInteger(p.nflRef)&&myAssets(t.id).includes(p.id)),'all players trade assets '+t.ab);
- check(new Set(r.map(p=>p.nflRef)).size===29,'unique ref '+t.ab);
+ check(r.every(p=>p.con&&!p.nflExtra&&(Number.isInteger(p.nflRef)||irN(t.id))&&myAssets(t.id).includes(p.id)),'all players trade assets '+t.ab);
+ check(new Set(r.map(p=>p.nflRef??'x'+p.id)).size===29,'unique ref '+t.ab);
  check(capUsed(t.id)<=CAP+.001,'healthy cap '+t.ab);
  check(POS.every(pos=>lineup(t.id)[pos].every(p=>!p.rand)),'real playable lineup '+t.ab);
  check(r.every(p=>healthy(p)),'fully healthy start '+t.ab);
 }
-for(const name of TT303_RETURNS){const p=Object.values(L.pl).find(p=>full(p)===name);check(p?.con&&!p.nflExtra&&lineup(p.tid)[p.pos].some(x=>x.id===p.id),'returned normal starter '+name)}
+for(const name of TT303_RETURNS){const p=Object.values(L.pl).find(p=>full(p)===name);check(p?.con&&irYear(p)&&!lineup(p.tid)[p.pos].some(x=>x.id===p.id),'out for 2026 '+name)}
 let a=roster(0).find(p=>p.res&&p.pos==='QB'),b=roster(1).find(p=>p.res&&p.pos==='QB');check(a&&b,'QB backups');check(badAssets(1,[a.id],[b.id])==='','reserve trade eligible');const ac=JSON.stringify(a.con),bc=JSON.stringify(b.con);doTrade(1,[a.id],[b.id]);check(P(a.id).tid===1&&P(b.id).tid===0,'actual trade changes ownership');check(JSON.stringify(P(a.id).con)===ac&&JSON.stringify(P(b.id).con)===bc,'trade preserves contracts');check(!nflSnapshotScreen().includes('Practice squad'),'no supplemental directory');
 start(0,true);
 const verify=()=>{

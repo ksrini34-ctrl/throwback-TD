@@ -2,14 +2,16 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next, 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
+## Version 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
 
 - Injured players cannot be traded, in any mode or by any team, and trade finders, calls and the trade block leave them out (`noTrade` in `js/ir.js`). Only god mode and a commissioner's forced trade still can.
 - Injured reserve (`js/ir.js`): 5 spots a team, apart from the 5 reserves. Any injured player can go there. He sits out at least 4 games of his team (byes do not count) and comes back when his team says so. It is empty again once free agency opens. Computer teams use it for injuries of four weeks or more; the autopilot does with its Reserves setting.
-- Real players who are out for the year (`js/nflout.js`) take one of the 5 spots. Three real teams start with six: nobody is dropped, but nobody else gets in before there is room.
+- Real players who are out for the year (`js/nflout.js`) take one of the 5 spots. Some real teams start with more than five: nobody is dropped, but nobody else gets in before there is room.
 - Online: `L.irl` says a league has both rules. New leagues have it, older ones get it when the first person opens them (`league_up`, the "up" move now has `v: 308`), so trades made before stay as they were. Before this goes live, run `league_manage` and `league_up` from `supabase/schema.sql`, `league_up` last and only at the moment the version goes live. Tests: `node tests/ir.cjs`, `tests/olup-browser.cjs`.
 
-- Real NFL overalls: earlier seasons count for a bit under half, so one bad year does not sink a proven player, and how many players sit in the 90s, 80s and 70s follows Madden's balance (`NFL_OVR`, version 308; `scripts/nfl-overalls/README.md`). Single-player saves in 2026 move by the difference and keep what players gained or lost. Online leagues under way keep their ratings (`nfl306Rerate`).
+- Real NFL overalls: earlier seasons count for a bit under half, so one bad year does not sink a proven player, and how many players sit in the 90s, 80s and 70s follows Madden's balance (`NFL_OVR`, version 308; `scripts/nfl-overalls/README.md`). Single-player saves in 2026 move by the difference and keep what players gained or lost. Online leagues under way get them too, in the same "up" move as injured reserve (`L.rt` 308, `nfl306Rerate`).
+- KS set 26 players by hand (`H` in `scripts/nfl-overalls/ovr2.py`). Derwin James is a safety (`NFL_SPOT`).
+- Who is out for 2026, checked on December 30: players of the roster snapshot count as well (`NFL_OUT_IN`), and whoever can still play this season only starts with 4 games on injured reserve (`NFL_OUT_BACK`, `js/nflout.js`). New leagues only.
 - My Career with real rosters: rookies fit the league, which holds its level over the years like a franchise does (`setRookies`, `js/nflout.js`). Test: `node tests/nflovr.cjs`.
 
 ## Version 3.7.0 — Commissioner tools, no waiting for the next sim
