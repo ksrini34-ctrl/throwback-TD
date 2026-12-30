@@ -165,7 +165,7 @@ ACT.hsload = () => { ACT.paste(); $('#sheet .dlg [data-a="close"]')?.setAttribut
 
 // ---- the pages after a mode is picked, and settings ----
 // They keep their own content and every button. This changes the frame: the way back sits by the title, the steps are named, and a picture shows what you picked so far.
-const HS_STEPS = { franchise: ['Settings', 'Team', 'Start'], player: ['Settings', 'Draft stock', 'Quarterback', 'Team'], coach: ['Settings', 'Job', 'Team'], college: ['Settings', 'School'], collegePlayer: ['Profile', 'Skills', 'Offers'] };
+const HS_STEPS = { franchise: ['Settings', 'Start', 'Team'], player: ['Settings', 'Draft stock', 'Quarterback', 'Team'], coach: ['Settings', 'Job', 'Team'], college: ['Settings', 'School'], collegePlayer: ['Profile', 'Skills', 'Offers'] };
 const HS_SET = { career: '', gameplay: 'nfl', presentation: 'single', accessibility: 'pad', god: 'dynasty', data: 'shelf' }; // the picture of each settings section
 const hsTeam = i => i >= 0 && TEAM_DATA[i] ? { c1: TEAM_DATA[i][3], c2: TEAM_DATA[i][4] } : null;
 const hsVs = a => { if (!a) return null; const b = HS.sides(); return [a, b.find(x => x.c1 !== a.c1) || b[1]]; };
@@ -176,14 +176,14 @@ function hsPage(sheet, h1) {
   const m = UI.modePick, my = (i, o = {}) => ({ steps: HS_STEPS[m], i, pic: HS_MODES[m][0], t: HS_MODES[m][1], d: HS_MODES[m][2], ...o });
   if (!sheet) {
     if (UI.step === 'custom') return my(0);
-    if (UI.step === 'team') return { steps: HS_STEPS.franchise, i: 1 };
+    if (UI.step === 'team') return nwPlain() ? { steps: ['Settings', 'Team'], i: 1 } : { steps: HS_STEPS.franchise, i: 2 };
     if (UI.step === 'v2setup' && UI.v2) {
       const x = UI.v2, t = hsTeam(x.team), where = t ? TEAM_DATA[x.team][0] : 'Let fate decide'; if (x.step === 'tier') return my(1);
       if (x.step === 'build') return my(2, { pic: 'recruit', face: hsFaceOf(x), t: esc(x.name || 'Your quarterback'), d: x.profile ? hsTall(x.profile) : '' });
       if (x.step === 'team') return my(x.mode === 'player' ? 3 : 2, { sides: hsVs(t), t: where, d: t ? 'Your first team' : 'You find out when you start', ...(x.mode === 'player' ? { pic: t ? 'recruit' : 'player', face: hsFaceOf(x) } : {}) });
       return my(1, { t: esc(V2ROLES[x.role] || 'Coach Career'), d: esc(x.name || '') });
     }
-    if (UI.step === 'setup' && UI.nw) { const t = TEAM_DATA[UI.nw.tid]; return my(2, { sides: hsVs(hsTeam(UI.nw.tid)), t: t[0], d: 'Your franchise', change: 1 }); }
+    if (UI.step === 'setup' && UI.nw) return my(1, { t: 'How it starts', d: 'Then you pick your team', change: 1 });
     if (/^Online (leagues|exhibition)$/.test(h1)) return { pic: 'online', t: 'Online', d: h1 === 'Online leagues' ? 'One league for you and your friends' : 'A live game against a friend' };
     return {};
   }
@@ -209,7 +209,7 @@ function hsDress(rootId) {
   if (back || home) { const b = document.createElement('button'); b.className = 'hsback'; b.dataset.a = (back || home).dataset.a; b.setAttribute('aria-label', (back || home).textContent.trim()); b.innerHTML = hsIcon('back'); head.prepend(b); const f = back || home; if (f.closest('.v2foot')) { f.classList.add('hsgone'); f.tabIndex = -1; } }
   if (foot && ![...foot.children].some(b => !b.classList.contains('hsgone'))) foot.classList.add('hsnone');
   if (o.steps) head.insertAdjacentHTML('beforeend', `<ol class="hssteps" aria-label="Step ${o.i + 1} of ${o.steps.length}">${o.steps.map((n, i) => `<li class="${i < o.i ? 'done' : i === o.i ? 'now' : ''}" ${i === o.i ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`);
-  if (o.pic) { const a = document.createElement('aside'); a.className = 'hsside'; a.innerHTML = `${hsPic(o.pic)}<span class="hscopy"><b>${o.t}</b>${o.d ? `<em>${o.d}</em>` : ''}${o.change ? '<button class="v2btn" data-a="tpsee">See the team</button><button class="v2btn" data-a="step|team">Change team</button>' : ''}</span>`; a.querySelector('canvas').hsLook = o; body.before(a); sh.classList.add('hshas'); }
+  if (o.pic) { const a = document.createElement('aside'); a.className = 'hsside'; a.innerHTML = `${hsPic(o.pic)}<span class="hscopy"><b>${o.t}</b>${o.d ? `<em>${o.d}</em>` : ''}</span>`; a.querySelector('canvas').hsLook = o; body.before(a); sh.classList.add('hshas'); }
   if (o.change) { const p = body.querySelector('.v2teambig')?.closest('.v2panel'); p?.remove(); }
   if (tabs && settings) hsTabs(tabs);
   for (const b of h1 === 'Uniforms' && L ? body.querySelectorAll('[data-a^="r23uniform|"]') : []) { const t = T(me()); b.classList.add('hskit'); b.insertAdjacentHTML('afterbegin', hsPic('kit')); b.querySelector('canvas').hsLook = { kit: b.dataset.a.split('|')[1], sides: hsVs({ c1: t.c1, c2: t.c2 }) }; }
@@ -224,7 +224,7 @@ function hsTabs(box) {
 // Pick your team: the eight divisions, every club on its own color.
 function hsTeams() {
   const tile = i => { const t = TEAM_DATA[i]; return `<button data-a="nt|${i}" style="--tc:${t[3]};--tc2:${t[4]}" aria-label="${esc(t[0])}"><span>${helmet({ c1: t[3], c2: t[4] }, 96)}</span><b>${esc(t[1])}</b></button>`; };
-  return v2Shell('Pick your team', '', `<div class="hsdivs">${[0, 1].map(c => DIVS.map((n, d) => `<section><h2>${CONFS[c]} ${n}</h2>${[0, 1, 2, 3].map(j => tile(c * 16 + d * 4 + j)).join('')}</section>`).join('')).join('')}</div>`, v2Button('cu|franchise', 'Back'));
+  return v2Shell('Pick your team', '', `<div class="hsdivs">${[0, 1].map(c => DIVS.map((n, d) => `<section><h2>${CONFS[c]} ${n}</h2>${[0, 1, 2, 3].map(j => tile(c * 16 + d * 4 + j)).join('')}</section>`).join('')).join('')}</div>`, v2Button(nwPlain() ? 'cu|franchise' : 'step|setup', 'Back'));
 }
 { const old = titleScreen; titleScreen = function () {
   old(); if (L) return; const app = $('#app'), t = app.querySelector?.('.pg .teams'); if (t && UI.step === 'team' && typeof ResizeObserver === 'function') { app.innerHTML = hsTeams(); hsDress('#app'); return; }

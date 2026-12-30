@@ -14,6 +14,7 @@ function systemsHtml(mode) {
     + v2Panel('How hard should it be?', cxRow('Games you play', DIFF[g].d, cxSeg('cxdiff', DIFF.map(d => d.n), g)) + (mode === 'franchise' ? '' : lv('Keeping your job', 'car', CAR_LV)) + (test ? cxRow('Player growth', optText(REAL_LV[optGet('real')][1], 'franchise'), cxSeg('cxlev|real', REAL_LV.map(x => x[0]), optGet('real'))) : lv(mode === 'player' ? 'Getting better' : 'Player growth', 'real', REAL_LV)))
     + (mode === 'franchise' && !L ? godHtml() : '') + v2Panel('Always on', `<div class="cxcore">${CORE[mode].map(([n, d], i) => `<div><b>${n}</b><small>${test && !i ? 'Everyone else improves, peaks and slows down. You stay as you set yourself.' : d}</small></div>`).join('')}</div>`, 'cxwide');
 }
+const nwPlain = () => !!(UI.nw?.real || UI.nw?.fan); // real players and a fantasy draft leave nothing to choose on the second page
 const customPage = mode => v2Shell('New ' + (mode === 'franchise' ? 'franchise' : 'career'), 'You can change these later in Settings.', `<div class="cxsetup">${systemsHtml(mode)}</div>`, v2Button('cxback', 'Back') + v2Button('cxgo', 'Continue', 'v2primary'), v2ModeTitle(mode).toUpperCase());
 {
   const title = titleScreen; titleScreen = function () { if (!L && UI.step === 'custom' && UI.modePick) { theme(); $('#app').innerHTML = customPage(UI.modePick); return; } title(); };
@@ -26,7 +27,7 @@ function sysNote() { delete L.fresh2; modal(`<h2>New in this version</h2><p>Thes
 Object.assign(ACT, {
   cu(m) { if (!freeSlot()) return nope('All six save slots are occupied. Delete a save first.'); UI.modePick = m; UI.step = 'custom'; setupOpt(); titleScreen(); },
   cxback() { UI.step = ''; if (saves().some(s => (s.mode || 'franchise') === UI.modePick)) titleScreen(); else ACT.v2hub(); },
-  cxgo() { const m = UI.modePick; if (m === 'franchise') return ACT.step('team'); if (UI.v2?.mode === m) { UI.v2.diff = UI.cxDiff ?? 1; UI.v2.life = !!setupOpt().life; UI.step = 'v2setup'; return titleScreen(); } v2NewSetup(m); },
+  cxgo() { const m = UI.modePick; if (m === 'franchise') return ACT.step(nwPlain() ? 'team' : 'setup'); if (UI.v2?.mode === m) { UI.v2.diff = UI.cxDiff ?? 1; UI.v2.life = !!setupOpt().life; UI.step = 'v2setup'; return titleScreen(); } v2NewSetup(m); },
   cxopt(k, v) { if (!OPTS.some(o => o[0] === k)) return; if (!L) { setupOpt()[k] = +v; return titleScreen(); } setLive(k, +v); save(); redoAny(); },
   cxlev(k, v) { if (!['car', 'real'].includes(k)) return; if (!L) { setupOpt()[k] = +v; return titleScreen(); } L.opt[k] = +v; save(); redoAny(); },
   cxdiff(i) { if (!L) { if (UI.modePick === 'franchise') UI.nw.diff = +i; else UI.cxDiff = +i; return titleScreen(); } L.diff = +i; save(); redoAny(); },

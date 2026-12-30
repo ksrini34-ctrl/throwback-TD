@@ -1,5 +1,5 @@
 // See a team before you take it: when you start a franchise, create an online league or join one. A dialog with its ratings, cap
-// room, picks and best players, arrows to the next team, and the button that takes it. Loads after js/olteam.js.
+// room, picks and whole roster, arrows to the next team, and the button that takes it. Loads after js/olteam.js.
 // What it shows is the real thing: a franchise is started with the same dice as its preview, a new online league is the very one
 // that gets stored, and a running league is read from the service (`league_scout`) with everything that happened since the last sim.
 const TP = { kind: '', tid: 0, sum: {} };
@@ -12,9 +12,12 @@ function tpIn(o, tid, f) {
 const tpDiv = (tid, names) => `${(CONF_SETS[names] || CONFS)[tid >> 4]} ${DIVS[tid >> 2 & 3]}`;
 function tpTeam(tid) { // L is set: the page about this team
   const rank = f => L.teams.filter(x => f(x.id) > f(tid) + 1e-9).length + 1, num = (n, f) => [n, ovrOf(f(tid)), ciOrd(rank(f)) + ' of 32'], a = roster(tid), room = capRoom(tid), n = needsOf(tid);
-  const best = a.filter(p => p.pos !== 'K').sort((x, y) => polOverall(y) - polOverall(x) || raw(y) - raw(x)).slice(0, 6), hurt = a.filter(p => p.inj && !p.inj.play), pk = L.picks.filter(x => x.own === tid && !usedPick(x)), years = [...new Set(pk.map(x => x.y))].sort().slice(0, 2);
+  const hurt = a.filter(p => p.inj && !p.inj.play), pk = L.picks.filter(x => x.own === tid && !usedPick(x)), years = [...new Set(pk.map(x => x.y))].sort().slice(0, 2);
+  // The whole roster: who starts on each side of the ball, then the bench.
+  const lu = lineup(tid), on = new Set(POS.flatMap(k => lu[k])), best = (x, y) => raw(y) - raw(x), list = l => `<div class="tplist">${l.map(p => `<div>${foChip(p.pos, foSpot(p))}<span><b>${esc(full(p))}</b><small>Age ${p.age}${p.inj ? `, <i class="badc">out ${p.inj.w}w</i>` : ''}</small></span><strong>${polOverall(p)}</strong></div>`).join('')}</div>`;
+  const side = ks => ks.flatMap(k => lu[k].filter(p => !p.rand).sort(best)), rest = a.filter(p => !on.has(p)).sort((x, y) => POS.indexOf(x.pos) - POS.indexOf(y.pos) || best(x, y));
   return foFacts([num('Overall', teamRate), num('Offense', offRate), num('Defense', defRate), ['Cap room', money(room), `${a.length} players`, '', room < 0 ? 'badc' : '']])
-    + `<h3>Best players</h3><div class="tpbest">${best.map(p => `<div>${foChip(p.pos, foSpot(p))}${face(p)}<span class="fon"><b>${esc(full(p))}</b><small>Age ${p.age}${p.inj ? `, out ${p.inj.w}w` : ''}</small></span><strong>${polOverall(p)}</strong></div>`).join('')}</div>`
+    + `<h3>Offense</h3>${list(side(OFF_POS))}<h3>Defense and kicker</h3>${list(side([...DEF_POS, 'K']))}${rest.length ? `<h3>Bench</h3>${list(rest)}` : ''}`
     + `<div class="tprows">${[['Needs', n.length ? n.map(k => POS_NAME[k]).join(', ') : 'No big needs'], ['Hurt', hurt.length ? hurt.map(p => `${esc(nm(p))} (${p.pos}, ${p.inj.w}w)`).join(', ') : 'Nobody'], ...years.map(y => [`${y} picks`, [1, 2, 3, 4, 5, 6, 7].map(r => [r, pk.filter(x => x.y === y && x.r === r).length]).filter(x => x[1]).map(([r, k]) => `Round ${r}${k > 1 ? ` (${k})` : ''}`).join(', ')])].map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
 }
 // t: colors and names, o: { sub, body, yes, act }
@@ -29,16 +32,16 @@ const tpName = t => t.city === t.name ? t.city : 'the ' + t.name;
 // Same dice for the look and for the start, until you start one.
 const tpSeed = () => UI.nw.dice ||= 1 + Math.floor(Math.random() * 2 ** 30);
 function tpOwn(tid) {
-  const s = UI.nw, key = JSON.stringify([tid, s.real, s.today, s.start, s.chal, s.diff, s.gd, tpSeed(), UI.god]); if (TP.sum[key]) return TP.sum[key];
+  const s = UI.nw, key = JSON.stringify([tid, s.real, s.today, s.start, s.when, s.chal, s.diff, s.gd, tpSeed(), UI.god]); if (TP.sum[key]) return TP.sum[key];
   const was = [L, NEXT_ID, R23.seedReal, UI.modePick, s.tid]; UI.modePick = 'franchise'; s.tid = tid; R23.seedReal = !!s.real; let o;
-  try { olDice(tpSeed(), () => { createLeague(tid, s.diff, s.gd, s.chal ? CHALS[s.chal] : s.start); if (s.chal) startChallenge(s.chal); }); o = { L, id: NEXT_ID }; } finally { [L, NEXT_ID, R23.seedReal, UI.modePick, s.tid] = was; }
+  try { olDice(tpSeed(), () => { if (s.when && !s.chal) return newEarly(s, s.when); createLeague(tid, s.diff, s.gd, s.chal ? CHALS[s.chal] : s.start); if (s.chal) startChallenge(s.chal); }); o = { L, id: NEXT_ID }; } finally { [L, NEXT_ID, R23.seedReal, UI.modePick, s.tid] = was; }
   const k = Object.keys(TP.sum); if (k.length > 40) delete TP.sum[k[0]]; return TP.sum[key] = tpIn(o, tid, () => ({ rec: L.phase === 'reg' ? recStr(T(tid)) : '', body: tpTeam(tid) }));
 }
 function tpFranchise(tid) {
-  const d = TEAM_DATA[tid], s = UI.nw, t = { city: d[0], name: d[1], c1: d[3], c2: d[4] }, o = { sub: tpDiv(tid), yes: UI.step === 'setup' && tid === s.tid ? 'Keep ' + tpName(t) : 'Choose ' + tpName(t) };
-  const skip = s.fan ? 'You draft this roster yourself: the fantasy draft empties every team first.' : s.when ? 'Last season is played when you start, so this roster is not known yet.' : '';
+  const d = TEAM_DATA[tid], s = UI.nw, t = { city: d[0], name: d[1], c1: d[3], c2: d[4] }, o = { sub: tpDiv(tid), yes: 'Start with ' + tpName(t) };
+  const skip = s.fan ? 'You draft this roster yourself: the fantasy draft empties every team first.' : '';
   TP.kind = 'own'; TP.tid = tid; if (skip) return tpShow(t, { ...o, body: `<p class="tpwait">${skip}</p>` });
-  tpShow(t, { ...o, body: '<p class="tpwait">Looking at the team…</p>' });
+  tpShow(t, { ...o, body: `<p class="tpwait">${s.when ? 'Playing last season to see who is on the team…' : 'Looking at the team…'}</p>` });
   setTimeout(() => { if (TP.kind !== 'own' || TP.tid !== tid || L || $('#modal').hidden || !$('.tpdlg')) return; let x; try { x = tpOwn(tid); } catch (e) { console.warn('Team preview', e); x = { body: '<p class="tpwait">The roster shows once you start.</p>' }; } tpShow(t, { ...o, sub: o.sub + (x.rec ? ', ' + x.rec : ''), body: x.body }); }, 30);
 }
 { const old = ACT.begin; ACT.begin = () => { const r = olDice(tpSeed(), old); if (UI.nw) delete UI.nw.dice; TP.sum = {}; return r; }; }
@@ -68,11 +71,11 @@ function tpOnline(tid) {
 }
 const tpPick = ACT.olpick; // an online exhibition picks without a look: nobody's roster is known there
 Object.assign(ACT, {
-  nt(i) { tpFranchise(+i); }, tpsee() { tpFranchise(UI.nw.tid); },
+  nt(i) { tpFranchise(+i); },
   olpick(i) { if (OL.busy) return; if (!['new', 'pick'].includes(olUI().page)) return tpPick(i); olKeep(); tpOnline(+i); },
   tpgo(d) { const used = TP.kind === 'online' && olUI().page === 'pick' ? olUI().peek.people.map(p => p.tid) : []; let t = TP.tid; do t = (t + +d + 32) % 32; while (used.includes(t) && t !== TP.tid); TP.kind === 'own' ? tpFranchise(t) : tpOnline(t); },
   tpok() {
-    closeModal(); if (TP.kind === 'own') { UI.nw.tid = TP.tid; return ACT.step('setup'); }
+    closeModal(); if (TP.kind === 'own') { UI.nw.tid = TP.tid; UI.step = 'setup'; return ACT.begin(); } // the team is the last choice
     const u = olKeep(); u.tid = TP.tid; const y = $('.v2body')?.scrollTop, w = window.scrollY; titleScreen(); const b = $('.v2body'); if (b) b.scrollTop = y || 0; window.scrollTo?.(0, w || 0); if (u.page === 'pick') return ACT.oljoin();
   },
 });

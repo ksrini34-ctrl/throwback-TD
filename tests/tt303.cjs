@@ -18,7 +18,7 @@ const big='football 🏈 '+JSON.stringify(Array.from({length:45000},(_,i)=>({id:
 const compact=ttSaveEncode(big);let corrupt=false;try{ttSaveDecode(compact.slice(0,-1))}catch{corrupt=true}check(corrupt,'checksum detects truncation');
 Menus.fitHome=()=>{};UI.c271League='nfl';check(v2ModePage().includes('tt303today'),'live start menu visible');
 ACT.tt303today();check(UI.nw.real&&UI.nw.today&&UI.step==='custom','shortcut opens real start setup');
-ACT.cxgo();ACT.nt(0);ACT.tpok();ACT.begin();check(L.ttToday&&L.week===16,'actual UI starts live snapshot');
+ACT.cxgo();ACT.nt(0);ACT.tpok();check(L.ttToday&&L.week===16,'actual UI starts live snapshot');
 check(!myGame(),'completed week16 not replayable');const results=L.sched[16].filter(g=>g.ttReal).map(g=>[g.hs,g.as]);finishWeek();check(L.week===17&&L.sched[16].every(g=>g.hs!==undefined),'pending MNF resolves and week17 starts');check(JSON.stringify(results)===JSON.stringify(L.sched[16].filter(g=>g.ttReal).map(g=>[g.hs,g.as])),'real scores unchanged');
 const snapshot=ttSaveRead(slot);for(const k of SLOTS)ttSaveWrite(k,snapshot);check(ttUsage().slots===6&&ttUsage().n<1400000,'six large careers fit in less than 1.4 million characters');
 console.log('PASS checksum, live menu, calendar, six saves',ttUsage());

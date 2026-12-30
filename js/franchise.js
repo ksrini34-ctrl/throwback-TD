@@ -286,11 +286,11 @@ function startChallenge(i) {
 // Starting before Week 1: last season is played without you, then you take over in the offseason or on draft day.
 // A season can change a team a lot, so it is played again (for a few seconds at most) until your team is about as good as you asked for.
 function newEarly(s, k) {
-  const t0 = Date.now(), want = STARTS[s.start].rank; let best = null, gap = 99;
+  const want = STARTS[s.start].rank; let best = null, gap = 99, n = 0;
   do {
-    createLeague(s.tid, s.diff, s.gd, s.start, 2025); startEarly(k); const r = teamRate(s.tid), n = L.teams.filter(t => t.id !== s.tid && teamRate(t.id) > r).length, g = Math.max(0, want[0] - 3 - n, n - want[1] - 3);
+    createLeague(s.tid, s.diff, s.gd, s.start, 2025); startEarly(k); const r = teamRate(s.tid), better = L.teams.filter(t => t.id !== s.tid && teamRate(t.id) > r).length, g = Math.max(0, want[0] - 3 - better, better - want[1] - 3);
     if (g < gap) { gap = g; best = { L, id: NEXT_ID }; }
-  } while (gap && Date.now() - t0 < 4500);
+  } while (gap && ++n < 4); // counted, not timed: the team preview and the start must come out the same
   L = best.L; NEXT_ID = best.id; sachinHome();
 }
 function startEarly(k) {

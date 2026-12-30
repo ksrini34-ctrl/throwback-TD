@@ -1,6 +1,6 @@
 require('./load.cjs')(`
 Menus.fitHome=()=>{};const assertHTML=(h,needle,m)=>check(h.includes(needle),m||needle);
-UI.c271League='nfl';assertHTML(v2ModePage(),'tt303today','today mode button');ACT.tt303today();ACT.cxgo();ACT.nt(0);ACT.tpok();ACT.begin();check(L.ttToday&&L.week===16,'actual UI live start');
+UI.c271League='nfl';assertHTML(v2ModePage(),'tt303today','today mode button');ACT.tt303today();ACT.cxgo();ACT.nt(0);ACT.tpok();check(L.ttToday&&L.week===16,'actual UI live start');
 const p=roster(me()).find(x=>x.pos==='WR');const name=full(p);ACT.tt304nick(p.id);elem.value='Rocket';ACT.tt304nickSave(p.id);check(p.nick==='Rocket'&&nm(p)==='Rocket'&&full(p)===name,'display name only');check(save(),'nickname saved');const saveData=JSON.parse(ttSaveRead(slot));check(saveData.L.pl[p.id].nick==='Rocket','nickname persisted');
 assertHTML(tt304ProfileDetails(p),'2026 NFL cap hit');assertHTML(tt304ProfileDetails(p),'Rocket');assertHTML(nflSnapshotScreen(),'29 contracted players');
 const g=newGame(0,1,{Q:120,spp:11,play:true});g.poss=g.my=0;g.yl=75;g.dn=4;g.tg=8;g.drive.kr=0;Game.G=g;Game.mine=0;F.st='idle';Game.choices=(a)=>{UI.testCalls=a};Game.fourthCalls();check(UI.testCalls.some(x=>x[0]==='simfg')&&!UI.testCalls.some(x=>x[0]==='punt'),'inside 25: FG sim and no punt');g.yl=74;Game.fourthCalls();check(UI.testCalls.some(x=>x[0]==='punt'),'punt legal outside 25');g.yl=81;Game.next=()=>{};Game.act.simfg();check(g.box&&Object.values(g.box).some(x=>x.fga===1),'sim FG recorded exactly one attempt');check(g.sc[0]===0||g.sc[0]===3,'sim points');
