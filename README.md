@@ -5,6 +5,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 ## Version 3.5.1 — Mega deals
 
 - Trade finder, alone and online: for a package worth `MEGA` (40) or more it looks for the best player each team would send, then fills the deal up with more players and picks (`megaDeals` in `js/tradevalue.js`). These come first, marked Mega deal. Every offer still has to pass the other team's answer, both rosters and both caps.
+- The trade finder has a new screen, the same alone and online: your package on the left with what it is worth, every team's offer on the right, the biggest name first. Offers follow by themselves when the package changes, and on a phone the two sides take turns. `js/finderlook.js`, `css/finderlook.css`.
 - Packages: pieces worth 40% of the best player coming back count in full, scraps for much less, and so does every player past the third (`pkCut`, `PK_MEN`). Backups and average players are worth less on their own too. Online from the first sim on this version (`L.tv` 4, `packages()`). Test: `node tests/tradevalue.cjs`.
 
 ## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency

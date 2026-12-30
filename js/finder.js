@@ -22,8 +22,9 @@ function findOffers(mine, pos = 'All') {
   return out.sort((a, b) => b.r - a.r).slice(0, 16);
 }
 // Offers for one package, or for each player you have on the block. Kept until something changes, so going back shows the same list.
+const offerSets = () => UI.fnd === 'block' ? myBlock().filter(p => !justSigned(p)).map(p => [p.id]) : [UI.tr.mine], offersKey = pos => JSON.stringify([offerSets(), pos, clockNow(), L.phase, L.stage, L.gd, (L.tlog || []).length, capUsed(me()), roster(me()).length, L.draft?.i]);
 function offersNow(pos) {
-  const block = UI.fnd === 'block', sets = block ? myBlock().filter(p => !justSigned(p)).map(p => [p.id]) : [UI.tr.mine], key = JSON.stringify([sets, pos, clockNow(), L.phase, L.stage, L.gd, (L.tlog || []).length, capUsed(me()), roster(me()).length, L.draft?.i]);
+  const block = UI.fnd === 'block', sets = offerSets(), key = offersKey(pos);
   if (UI.fo?.key !== key) UI.fo = { key, a: sets.filter(s => s.length).flatMap(s => findOffers(s, pos).slice(0, block ? 6 : 16)).sort((a, b) => b.r - a.r).slice(0, 24) }; return UI.fo.a;
 }
 const giveName = id => { const a = asset(id); return isPick(a) ? `${a.y} R${a.r}` : `${spotOf(a)} ${nm(a)}`; };

@@ -30,8 +30,9 @@ const otFits = (p, id) => !olProblem(OL.tid, p.tid, [id], [p.id]) && !tradeProbl
 
 const otPos = pos => foPos('x', pos, ['Picks']).replace(/data-a="sub\|x\|/g, 'data-a="olpos|') + `<input id="olq" type="search" placeholder="Search by name" aria-label="Search by name" value="${esc(olDeal().q)}">`;
 // The finder of a franchise you play alone, held to the rules of an online league as well. Kept until the league changes.
+const otFindKey = (give, pos) => JSON.stringify([OL.id, OL.info.rev, OL.last, OL.info.people.length, give, pos]);
 function otFind(give, pos) {
-  const u = olUI(), key = JSON.stringify([OL.id, OL.info.rev, OL.last, OL.info.people.length, give, pos]); if (u.fo?.key === key) return u.fo.a;
+  const u = olUI(), key = otFindKey(give, pos); if (u.fo?.key === key) return u.fo.a;
   const old = tradeProblem; let a; tradeProblem = (t, mine, theirs) => olProblem(OL.tid, t, mine, theirs) || old(t, mine, theirs);
   try { a = olAs(OL.tid, () => withPicksPriced(() => findOffers(give, pos))); } finally { tradeProblem = old; } u.fo = { key, a }; return a;
 }
@@ -58,18 +59,6 @@ const OT = {
     const s = olDeal(), us = s.side === 'give';
     return otPage({ sec: 'trade', up: 'otgo|trade', key: 'pick' + s.side + s.pos, t: us ? 'You send' : 'You get', sub: `${s[s.side].length} picked from ${esc(theT(us ? OL.tid : s.tid))}. You send ${s.give.length} and get ${s.get.length}`, tools: otPos(s.pos),
       foot: [btn('olside|' + (us ? 'get' : 'give'), us ? 'Their players' : 'Your players'), us ? btn('otgo|find', 'Find offers', s.give.length ? 'on' : '') : '', btn('otgo|trade', 'Done', 'go')], body: `<div id="ollist">${olList()}</div>` });
-  },
-  // The trade finder: first who you would give up, then what every other team would send for that.
-  shop() {
-    const s = olDeal(), n = s.give.length; s.side = 'give';
-    return otPage({ sec: 'find', key: 'shop' + s.pos, t: 'Trade finder', sub: n ? `You would give up ${esc(s.give.map(giveName).join(', '))}` : 'Pick who you would give up, then see what every team offers', tools: otPos(s.pos), foot: [n ? btn('olclear', 'Clear') : '', btn('otgo|find', 'Find offers', 'go')], body: `<div id="ollist">${olList()}</div>` });
-  },
-  find() {
-    const u = olUI(), s = olDeal(); if (!s.give.length) { u.ts = 'shop'; return OT.shop(); }
-    const pos = u.fp || 'All', a = otFind(s.give, pos), fresh = s.give.map(asset).find(x => !isPick(x) && justSigned(x));
-    const none = tradeClosed() ? 'The trade deadline has passed. Trades reopen after the season.' : fresh ? `${esc(nm(fresh))} only just signed with you, so computer teams cannot trade for him yet.` : pos !== 'All' ? `Nobody offers ${pos === 'Picks' ? 'only picks' : (/^[ILOR]/.test(pos) ? 'an ' : 'a ') + pos} for that. Try All.` : 'No team wants that package right now. Add a pick, or give up someone else.';
-    return otPage({ sec: 'find', key: 'find' + pos, up: 'otgo|shop', t: a.length ? `${a.length} offer${a.length === 1 ? '' : 's'}` : 'Trade finder', sub: `You give ${esc(s.give.map(giveName).join(', '))}`, tools: foPos('x', pos, ['Picks'], POS.filter(x => x !== 'K')).replace(/data-a="sub\|x\|/g, 'data-a="otfpos|'), foot: [btn('otgo|shop', 'Change what you give')],
-      body: a.length ? (a.some(o => OL.who(o.tid)) ? foNote('Offers from teams with a person are only an idea of what is fair. They still get to say yes or no.') : '') + `<div class="fooffers">${a.map((o, i) => { const w = OL.who(o.tid), h = foOffer(o, i).replace('data-a="fopen|', 'data-a="otopen|'); return w ? h.replace(foStage(o.tid), () => `<i class="fostage otman">${esc(w.name)}</i>`) : h; }).join('')}</div>` : foNone(none) });
   },
   offers() {
     const all = OL.info.trades, inn = olOffers(), out = otOut(), done = all.filter(t => !['open', 'withdrawn'].includes(t.status)).slice(0, 8);
@@ -108,7 +97,7 @@ for (const k of ['olwith', 'olput']) { const old = ACT[k]; ACT[k] = function (x)
 { const old = ACT.olsend; ACT.olsend = async function () { const u = olUI(), s = olDeal(), d = { ...otDeal(s), mine: [...s.give], theirs: [...s.get] }, who = OL.who(s.tid); await old.call(this); if (!OL.open() || u.page !== 'trades' || !d.mine.length && !d.theirs.length || u.tr.give.length + u.tr.get.length) return; u.done = d; otGo(who ? 'offers' : 'done'); }; }
 { const old = ACT.olyes; ACT.olyes = async function (id) { const u = olUI(), t = olTrade(id), n = L.olog?.[0]?.id; await old.call(this, id); if (!OL.open() || !t || u.page !== 'trades' || olTrade(id)?.status !== 'accepted' || L.olog?.[0]?.id === n) return; u.done = { tid: t.a, mine: t.get, theirs: t.give }; otGo('done'); }; }
 Object.assign(ACT, {
-  otgo(k) { if (OL.busy || !OL.open()) return; const s = olDeal(), u = olUI(); if (k === 'find' && u.ts === 'shop' && !s.give.length) return nope('Pick who you would give up first.'); if (k === 'find') u.fp = 'All'; if (k === 'shop' || k === 'find') Object.assign(s, { side: 'give', pos: 'All', q: '' }); otGo(k); }, otall(v) { if (OL.busy || !OL.open()) return; olUI().all = !!v; otGo('past'); }, otneed(k) { if (OL.busy || !OL.open()) return; olUI().hp = k; otGo('help'); }, otteam(t) { if (OL.busy || !OL.open()) return; otRoster(+t); },
+  otgo(k) { if (OL.busy || !OL.open()) return; const s = olDeal(), u = olUI(); if (k === 'shop') k = 'find'; if (k === 'find') { u.fp = 'All'; TF.side = s.give.length ? 'get' : 'give'; Object.assign(s, { side: 'give', pos: 'All', q: '' }); } otGo(k); }, otall(v) { if (OL.busy || !OL.open()) return; olUI().all = !!v; otGo('past'); }, otneed(k) { if (OL.busy || !OL.open()) return; olUI().hp = k; otGo('help'); }, otteam(t) { if (OL.busy || !OL.open()) return; otRoster(+t); },
   otfpos(k) { if (OL.busy || !OL.open()) return; olUI().fp = k; otGo('find'); },
   otopen(i) { const u = olUI(), o = u.fo?.a[+i]; if (!o || OL.busy || !OL.open()) return; Object.assign(olDeal(), { tid: o.tid, give: [...o.mine], get: [...o.theirs], side: 'get', q: '' }); otGo('trade'); },
   otpick(side, pos) { if (OL.busy || !OL.open()) return; Object.assign(olDeal(), { side, pos, q: '' }); otGo('pick'); },
