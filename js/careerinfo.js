@@ -71,10 +71,10 @@ function ciYears(p) {
   const po = Object.entries(ciPlayoffs(p)).sort((a, b) => b[0] - a[0]).map(([y, s]) => [y, '', s]); if (po.length > 1) po.push(['Career', '', addSt(po.map(x => x[2])), 'citot']);
   return v2Panel('Season by season', ciTable([...rows, ...old])) + (po.length ? v2Panel(L.college ? 'Postseason by year' : 'Playoffs by year', ciTable(po)) : '');
 }
-const CI_MENU = [['all', 'Everything'], ['season', 'This season'], ['games', 'Game log'], ['career', 'Career'], ['best', 'Bests and honors']];
+const CI_MENU = [['season', 'This season'], ['games', 'Game log'], ['career', 'Career'], ['best', 'Bests and honors'], ['all', 'Everything']];
 const ciMe = () => L.college ? P(L.collegeCareer?.pid) : v2QB() || L.career?.fin;
 function ciStatsPage() {
-  const p = ciMe(); if (!p) return v2Panel('My stats', '<p>No stats yet.</p>'); const k = CI_MENU.some(x => x[0] === UI.ciSub) ? UI.ciSub : 'all', on = x => k === 'all' || k === x, S = ciSeason(p), c = ciCareer(p), aw = L.college ? (L.collegeCareer.history || []).flatMap(h => (h.aw || []).map(a => h.y + ' ' + a)) : p.aw || [], po = ciPlayoffs(p)[S.y];
+  const p = ciMe(); if (!p) return v2Panel('My stats', '<p>No stats yet.</p>'); const k = CI_MENU.some(x => x[0] === UI.ciSub) ? UI.ciSub : 'season', on = x => k === 'all' || k === x, S = ciSeason(p), c = ciCareer(p), aw = L.college ? (L.collegeCareer.history || []).flatMap(h => (h.aw || []).map(a => h.y + ' ' + a)) : p.aw || [], po = ciPlayoffs(p)[S.y];
   return `<div class="cxsub cistat" role="group">${CI_MENU.map(([x, n]) => v2Button('cisub|' + x, n, x === k ? 'selected' : '')).join('')}</div>`
     + (on('season') ? v2Panel(`${S.y} season`, ciSeasonTiles(p, S) + (S.s.gp ? `<p class="v2muted cinote">${plural(S.s.gp, 'game')}.${S.now ? ' Ranked among quarterbacks.' : ''}</p>` + ciBook(S.s, S.now && !L.career?.done ? p : null) : '<p class="v2muted cinote">Your first numbers show up after your first game.</p>')) + (po ? v2Panel(`${S.y} ${L.college ? 'postseason' : 'playoffs'}`, ciBook(po)) : '') : '')
     + (on('games') ? ciLog(p) : '')
