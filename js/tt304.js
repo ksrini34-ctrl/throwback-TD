@@ -36,7 +36,7 @@ function tt304NewRoster(){
  L.realSnapshot='December 28, 2026 · compact tradeable NFL rosters';
  L.ttSingleRoster=1;delete L.nflDepth;L.nflOverrides={};L.nflDepthYear=L.year;
  if(L.year===2026)nflSchedule2026();
- ttHealth(true);if(!R23.ex)nflOutAdd(true);nflPoolDown();nflBestStart();ttReturnStarters();ttSeedPicks();
+ ttHealth(true);if(!R23.ex)nflOutAdd(true);nflPoolDown();classDown();nflBestStart();ttReturnStarters();ttSeedPicks();
  for(const t of L.teams)ttBackDefaults(t.id);
  if(UI.nw?.today&&R23.seedReal&&!R23.ex)ttStartToday();
  // Use the original roster-generation cap balancing at creation only. Existing career contracts are never rewritten.

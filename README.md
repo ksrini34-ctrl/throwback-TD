@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Ratings less inflated
+
+- Real NFL overalls: earlier seasons count for about a third, so one bad year does not sink a proven player, and how many players sit in the 90s, 80s and 70s follows Madden's balance (`NFL_OVR`, version 308; `scripts/nfl-overalls/README.md`). Single-player saves in 2026 move by the difference and keep what players gained or lost. Online leagues under way keep their ratings (`nfl306Rerate`).
+- My Career with real rosters: rookies fit the league, which holds its level over the years like a franchise does (`setRookies`, `js/nflout.js`). Test: `node tests/nflovr.cjs`.
+
 ## Version 3.7.0 — Commissioner tools, no waiting for the next sim
 
 - Online leagues, Commissioner (`js/olboss.js`, `css/olboss.css`): the commissioner can force a trade between any two teams, move, sign or release any player, change ratings (by overall or by ability), contracts and injuries, give or take cap room for a season, set this week's scores or correct a result of this regular season, and change a team's name and colors. There is a warning before every change, made by trying it on a copy of the league (`cmTry`), so it says exactly what will happen.

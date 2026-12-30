@@ -45,7 +45,7 @@ function nfl252Attributes(b,pos,spot,old){
    const ev=evidence[k];if(ev){const w=ev[1]*(scout[k]!==undefined?.45:1);q=q*(1-w)+(1+9*ev[0]/100)*w;}
    p.att[k]=Math.round(clamp(q,1,10)*10)/10;
  }
- const att=nfl305Anchor(b,p,r,scout);return old===true?att:nfl306Solve(p,(old===306?NFL_OVR1:NFL_OVR)[b.i],old===306);
+ const att=nfl305Anchor(b,p,r,scout);return old===true?att:nfl306Solve(p,(old===306?NFL_OVR1:old===307?NFL_OVR2:NFL_OVR)[b.i],old===306);
 }
 // The skills above give a player his shape. NFL_OVR says how good he is, so everything moves up or down together until his overall is that number.
 // His arm stays as measured, and his body moves a little at first and further only when his skills alone cannot get there.
@@ -76,7 +76,7 @@ function nfl305Anchor(b,p,r,scout){
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=307;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=308;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -100,17 +100,20 @@ function nfl250Lineup(tid){
 {const old=weekly;weekly=function(...a){const r=old(...a);if(nfl250DepthOn())for(const p of Object.values(L.nflDepth||{})){healWeek(p);p.cond=Math.min(100,p.cond+18)}return r}}
 // Careers that began on older ratings. Before the first game everybody simply gets the new ones. Once games have been played in 2026 a player moves
 // by the difference between the old and the new rating, so what he has gained or lost since stays. The user's own player and later seasons are
-// left alone. Version 306 were the first of these ratings (NFL_OVR1), 307 are the ones that go by the 2026 season. An online league moves when its commissioner sims, because every device has to agree on the ratings.
+// left alone. Version 306 were the first of these ratings (NFL_OVR1), 307 (NFL_OVR2) go by the 2026 season, 308 weigh in earlier seasons more and have fewer players near the top. An online league moves when its commissioner sims, because every device has to agree on the ratings.
 function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
+ // A league under way online keeps the ratings it has (KS): only one from before 3.7.0 still moves, to the 307 set and on every version alike.
+ const set=L.online?307:308,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
-  const b=nflBioFor(p);if(!b||p.nflSkillVersion===307||p.career||p.id===L.career?.pid)continue;
-  const now=nfl252Attributes(b,p.pos,p.spot);
+  const b=nflBioFor(p);if(!b||p.nflSkillVersion>=set||p.career||p.id===L.career?.pid)continue;
+  const now=nfl252Attributes(b,p.pos,p.spot,set===307?307:undefined);
   if(fresh&&!p.st?.gp&&!p.car?.length){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
-  else{const was=nfl252Attributes(b,p.pos,p.spot,p.nflSkillVersion===306?306:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
-  p.nflSkillVersion=307;setAthleticCeilings(p);
+  else{const was=nfl252Attributes(b,p.pos,p.spot,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
+  p.nflSkillVersion=set;setAthleticCeilings(p);
  }
+ if(lvl)L.lvl=Math.round((L.lvl+level()-lvl)*1000)/1000;
  nflOutAdd();nflPoolDown();
 }
 {const old=updateLeague;updateLeague=function(...a){const r=old(...a);L.set.style||='realistic';if(L.realRoster&&!L.nflOverrides&&L.year===2026&&['pre','reg'].includes(L.phase)&&!L.live)nfl250SeedDepth();

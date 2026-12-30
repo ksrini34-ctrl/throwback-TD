@@ -36,7 +36,7 @@ for g,d in b.groupby('g'):
     if g=='K': share=np.where(d.p26.notna(),d.w26*14,0)
     if g=='FB': share=d.gp2026.fillna(0)*.5
     d['rel']=np.clip(np.asarray(share,dtype=float)/12,0,1); d.loc[d.now2.isna(),'rel']=0
-    k=(.68 if g in('CB','S') else .78 if g=='LB' else .84)*d.rel; d['score']=k*d.now2.fillna(0)+(1-k)*d.past.where(d.past<0,d.past*(.72+.28*d.rel))+(.10*d.h)
+    k=(.56 if g in('CB','S') else .6 if g=='LB' else .64)*d.rel; d['score']=k*d.now2.fillna(0)+(1-k)*d.past.where(d.past<0,d.past*(.72+.28*d.rel))+(.10*d.h)
     # somebody who hardly plays although he is healthy is a backup, whatever he did in the snaps he got
     use=np.clip(d.pl26/(.6 if g in('QB','OT','IOL','CB','S','LB') else .4),0,1); hurt=(d.sec=='Reserves')|(d.gp2026.fillna(0)<8)&(d.sn2026.fillna(0)>.6)
     if g not in('K','FB'): d['score']-=np.where(hurt,0,(1-use)*(1.3 if g=='QB' else .9))

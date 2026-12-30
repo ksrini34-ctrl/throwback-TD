@@ -11,3 +11,11 @@ missed games) → `ovr2.py -w` (rank to overall with a wide gap, writes `keep.js
 only the players in `keep.json`). Only Pat Surtain II and Jaxon Smith-Njigba are set by hand (`H` in `ovr2.py`). `ovr.py`, which made the first set, is gone.
 Never change `NFL_OVR1`: saves with the first set need it. The refs in `out.py` (2700 and up) are in saves too. Online leagues under way took this
 set once, on KS's word; a later set must leave them alone.
+
+## Third set (December 30, 2026): balance
+KS found the ratings inflated and too much about this one season, and pointed at Madden's balance of overalls. Two changes:
+- `model2.py`: 2026 counts up to 64% (56% for corners and safeties, 60% for linebackers) instead of 84%.
+- `ovr2.py`: rank to overall follows the shape of Madden NFL 27 by position (`M`, from the position lists on maddenratings.com, only how many players sit at
+  each number, never who). Below 87 it falls a third faster, because KS wants backups and mid players clearly behind.
+44 players at 95 or better instead of 84, about 105 at 90 or better instead of 175. `NFL_OVR2` is the second set: online leagues under way keep it,
+single-player saves move from it.

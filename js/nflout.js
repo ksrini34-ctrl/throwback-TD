@@ -42,9 +42,9 @@ function nflPoolDown() { // once, when a league gets these ratings: the made-up 
 { const old = stockPool; stockPool = function (n) { const was = new Set(Object.keys(L.pl)), r = old(n); if (realPool()) for (const p of Object.values(L.pl)) if (!was.has(String(p.id)) && p.tid === -1) { setSkill(p, clamp(gauss(.95, .25), .6, 1.6)); p.pot = raw(p); } return r; }; }
 // The gap has to last. Draft classes in a real league have weaker late picks, and once a year the league gives back what it has climbed past its
 // starting level. The best players lose nothing, the end of the bench the most, and your own players lose no more than anybody else's.
+const classDown = () => L.cls.forEach((id, i) => { const p = P(id), d = .75 * Math.pow(i / L.cls.length, .6), r = raw(p), v = Math.max(.6, r - d); setSkill(p, v); p.pot = clamp(p.pot - d * .8, raw(p), 5); });
 { const old = makeClass; makeClass = function () {
-  old(); if (!realPool() || L.mode === 'player') return;
-  L.cls.forEach((id, i) => { const p = P(id), d = .75 * Math.pow(i / L.cls.length, .6), r = raw(p), v = Math.max(.6, r - d); setSkill(p, v); p.pot = clamp(p.pot - d * .8, raw(p), 5); });
+  old(); if (!realPool()) return; if (L.mode !== 'player' && !L.qbPast) classDown(); // My Career has rookies of its own (setRookies)
   if (L.phase !== 'pre' || !L.hist.length) return;
   const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - L.lvl - .03; if (up <= 0) return;
   for (const p of a) if (p.exp > 0) { const cut = Math.min(.2, up) * clamp((4.3 - raw(p)) / 1.6, 0, 1.3), r = raw(p); if (cut < .01) continue; setSkill(p, Math.max(.5, r - cut)); p.pot = clamp(p.pot - cut, raw(p), 5); }

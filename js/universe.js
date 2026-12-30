@@ -36,7 +36,7 @@ function setSkill(p, want) { // moves his football skills, never his speed or st
   for (let i = 0; i < 120 && (up ? raw(p) < want - .01 : raw(p) > want + .01); i++) for (const k of ks) p.att[k] = clamp(p.att[k] + (up ? .08 : -.08), 1, p.tcap?.[k] ?? 10);
 }
 function setRookies(list) {
-  [...list].sort((a, b) => lgVal(b) - lgVal(a)).forEach((p, i) => { const was = raw(p); setSkill(p, rookieRaw(i)); p.pot = clamp(Math.max(p.pot, was + .2, raw(p) + .25), raw(p), 5); if (!p.rk0) p.iq = r2(clamp(iqStart(p) - .8, 1, 6)); p.rk0 = 1; });
+  [...list].sort((a, b) => lgVal(b) - lgVal(a)).forEach((p, i) => { const was = raw(p); setSkill(p, rookieRaw(i) - (realPool() ? .45 + Math.min(.35, i / 300) : 0)); /* real leagues are weaker below the stars */ p.pot = clamp(Math.max(p.pot, was + .2, raw(p) + .25), raw(p), 5); if (!p.rk0) p.iq = r2(clamp(iqStart(p) - .8, 1, 6)); p.rk0 = 1; });
 }
 // A career started with weaker rookies: this year's rookies, the coming class and a young quarterback of yours catch up once.
 function liftRookies() {
@@ -49,6 +49,7 @@ const rookiesNow = () => { setRookies(Object.values(L.pl).filter(p => p.exp === 
 // Once a year the veterans of a league that has climbed past its usual level give a little back, never more than an overall point and a half each.
 const LEVEL = 3.08;
 function levelLeague() {
+  if (realPool()) return; // js/nflout.js does it there
   const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - LEVEL; if (up <= 0) return;
   for (const p of a) if (p.exp > 0) { const cut = Math.min(.12, up * .6); setSkill(p, raw(p) - cut); p.pot = clamp(p.pot - cut, raw(p), 5); }
 }
