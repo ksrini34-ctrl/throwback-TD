@@ -97,4 +97,4 @@ ACT.tt303start=s231Position(v=>{if(L||!UI.nw?.real)return;UI.nw.today=+v===1;UI.
 {const old=F.dead;F.dead=function(...a){const out=old.apply(this,a);if(this.st==='dead'&&!Tut.on&&!this.two&&!this.ret&&!this.res.oob&&['run','pass','sack'].includes(this.res.k)&&!this.res.td&&this.G.to[this.ui.mine]>0){$('#pre').innerHTML=this.ui.toBtn(true)}return out}}
 {const old=Game.act.timeout;Game.act.timeout=function(){if(F.st==='dead'&&F.on&&!Tut.on&&F.G===Game.G&&!F.ttTimeout&&!F.two&&!F.ret&&!F.res.oob&&['run','pass','sack'].includes(F.res.k)&&!F.res.td&&Game.G.to[Game.mine]>0){F.ttTimeout=true;$('#pre').innerHTML='<button disabled>Timeout requested</button>';return}return old.call(this)}}
 ttCompressLegacy();
-R23.version='3.9.3';render();
+R23.version='3.9.4';render();
