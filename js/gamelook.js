@@ -19,7 +19,7 @@ const GP = {
     return { home: 'home', coaching: 'board', coach: 'board', league: 'league', dynasty: 'cup', more: 'settings', moves: 'swap', trade: 'swap', agency: 'sign', fa: 'sign', deals: 'deal', money: 'deal', draft: 'deal', office: 'swap' }[v] || '';
   },
   rail(cur) {
-    const t = T(me()), item = ([k, n, a, bar]) => `<button class="v2btn ${bar ? '' : 'gpwide'} ${k === cur ? 'selected' : ''}" ${k === cur ? 'aria-current="page"' : ''} data-a="${a}">${mcIcon(k)}<span>${n}</span></button>`;
+    const t = T(me()), item = ([k, n, a, bar]) => `<button class="v2btn ${bar ? '' : 'gpwide'} ${k === cur ? 'selected' : ''}" ${k === cur ? 'aria-current="page"' : ''} data-a="${a}">${mcIcon(k)}<span>${PH.on ? n.replace(/ & (draft|city)$/, '') : n}</span></button>`;
     return `<div class="mcid">${helmet(t, 56)}<div><b>${esc(t.name)}</b><small>${recStr(t)}, ${POL_RANK()}</small></div></div><div class="mcsave">${manualSaveButton()}</div><nav class="cxnav mcnav gpnav" aria-label="Franchise">${GP_NAV.map(item).join('')}</nav>`;
   },
 };
@@ -28,14 +28,14 @@ const gpAct = b => b.match(/data-a="([^"]*)"/)?.[1] || '', gpGroup = a => a.incl
 const gpKind = b => /class="([^"]*)"/.exec(b)?.[1].split(' ') || [];
 
 function gpPage(o) {
-  const s = space(), z = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, W = s.w * z < 10 ? innerWidth : $('#probe').getBoundingClientRect().width, H = s.h * z, thin = W <= 700, low = !thin && H <= 480;
+  const s = space(), z = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, W = s.w * z < 10 ? innerWidth : $('#probe').getBoundingClientRect().width, H = s.h * z, thin = W <= 700, low = !thin && H <= 480, ph = PH.on && low;
   const all = o.foot.filter(Boolean), back = all.find(b => gpKind(b).includes('ib')), home = !GP.sheet && UI.view === 'home', rail = GP.mine() && (!GP.sheet || !!back), menu = GP_NAV.map(x => x[2]), bar = GP_NAV.filter(x => x[3]).map(x => x[2]);
   const rest = all.filter(b => b !== back), on = rest.find(b => gpKind(b).includes('on')), group = on && gpGroup(gpAct(on)); let tabs = on ? rest.filter(b => gpGroup(gpAct(b)) === group || /data-a="extra"/.test(b)) : []; if (tabs.length < 2) tabs = [];
   const acts = rest.filter(b => !tabs.includes(b)).map(b => { const a = gpAct(b), n = rail && (menu.includes(a) || ['view|league', 'view|office'].includes(a)); return !n ? b : thin && !home && !bar.includes(a) && !['view|league', 'view|office'].includes(a) ? b : ''; }).filter(Boolean);
   const x = home && rail ? gpHome(o, acts, thin) : null, foot = x ? [] : acts, bk = back && !home ? back.replace('class="ib"', 'class="ib gpback"').replace(/<img[^>]*>|<svg[\s\S]*?<\/svg>/, hsIcon('back')) : '';
   // The body asks how much room it has, in rem. Beside the menu the page is drawn a little smaller, so it still gets the width it was made for.
-  const side = rail && !thin ? low ? 64 : W <= 1080 ? 184 : 218 : 0, pad = thin ? 28 : low ? 32 : 56, wide = Math.min(W, 1500) - side - pad, high = H - (thin ? rail ? 58 + 54 + 62 : 62 : low ? 48 : 80) - (tabs.length ? thin ? 50 : 52 : 0) - (foot.length ? thin ? 62 : 66 : 0) - (thin ? 20 : 26);
-  let k = thin ? 1 : clamp(wide / z / 80, .72, 1), body = x?.body; if (!x) { body = o.body(wide / z / k, high / z / k, s.port); if (/class="[^"]*\bclf\b/.test(body)) { k = 1; body = o.body(wide / z, high / z, s.port); } }
+  const side = rail && !thin ? ph ? 82 : low ? 64 : W <= 1080 ? 184 : 218 : 0, pad = thin ? 28 : low ? 32 : 56, wide = Math.min(W, 1500) - side - pad, high = H - (thin ? rail ? 58 + 54 + 62 : 62 : low ? 48 : 80) - (tabs.length ? thin ? 50 : 52 : 0) - (foot.length && !ph ? thin ? 62 : 66 : 0) - (thin ? 20 : 26);
+  let k = thin ? 1 : ph ? clamp(wide / z / 68, .72, 1.3) : clamp(wide / z / 80, .72, 1), body = x?.body; if (!x) { body = o.body(wide / z / k, high / z / k, s.port); if (/class="[^"]*\bclf\b/.test(body)) { k = 1; body = o.body(wide / z, high / z, s.port); } }
   return `<div class="pg gp ${rail ? 'mcgrid' : 'gpfull'} ${s.port ? 'port' : ''} ${x ? 'gphome' : ''}" id="mc" style="--gz:${k.toFixed(3)}">${rail ? GP.rail(home ? 'home' : GP.at()) : ''}<header>${bk}<div class="ti"><h1>${o.t}</h1>${x ? `<div class="sub">${foWhen()}</div>` : o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div><div class="sr">${rail ? '' : manualSaveButton()}${x ? '' : (o.l || '') + (o.r || '')}</div></header>${tabs.length ? `<nav class="gptabs" aria-label="${rail ? 'More pages' : 'Pages'}">${tabs.join('')}</nav>` : ''}<main>${body}</main>${foot.length ? `<footer class="n${foot.length}">${foot.join('')}</footer>` : ''}</div>`;
 }
 

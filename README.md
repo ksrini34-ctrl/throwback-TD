@@ -2,6 +2,15 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Phones play sideways
+
+`js/sideways.js` (in the head, before anything is drawn) and `css/sideways.css` (loaded last). `PH.on` is true on phones only: the main pointer is a finger and the short side of the screen is under 600. Computers and tablets keep their pages.
+- Held upright, `#turn` covers the game and asks to turn the phone; the ball and the other team's drive wait (`PH.up`), a live online game goes on. Android gets a button that goes full screen and locks the screen sideways. iPhones have neither for web pages, so there it explains the rotation lock. "Play upright" lasts until the page is loaded again.
+- Held sideways, a phone narrower than 844 gets a page 844 wide through the viewport tag, so the layouts for 700 and less are only used upright.
+- Layout: a narrow rail with words under the pictures, Save, Exit and the page's own buttons in the title row, nothing under the camera (`--nl`, `--nr`, `--nb`). A new `page()`, `v2Shell` or `foPage` page gets this by itself.
+- `manifest-phone.webmanifest` is the same as `manifest.webmanifest` but opens sideways from an Android home screen. Change both.
+- Test: `node tests/phone-browser.cjs [folder for pictures]`, about 30 s.
+
 ## Version 3.9.2 — Justin Jefferson 97
 
 - KS set Justin Jefferson to 97, everywhere: new leagues, single-player saves in 2026, online leagues under way with the "up" move (now `v: 311`, `L.rt` 312, `league_up` 3.9.2). He shows exactly 97 in 2026 and Nick Cross exactly 84 online (`NFL_EXACT`); a rating set by the commissioner stays.

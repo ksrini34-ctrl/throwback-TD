@@ -1,0 +1,91 @@
+/* ---- phones are held sideways: the page that asks to turn the phone, and what only a phone gets ---- */
+#turn{display:none}
+.td-turn #turn{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px max(24px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);text-align:center;font:500 18px/1.35 var(--body)}
+.td-turn :is(#app,#game,#modal){visibility:hidden}
+#turn svg{width:150px;height:150px}#turn path{fill:var(--ink)}#turn .tns{fill:#3f8f4a}#turn .tnb{fill:#9b5328}#turn .tnp{transform-origin:60px 60px;animation:tnturn 2.6s ease-in-out infinite}
+@keyframes tnturn{0%,25%{transform:rotate(0)}55%,90%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){#turn .tnp{animation:none;transform:rotate(-90deg)}}
+#turn h1{margin:0;font:400 38px/1 var(--head);color:var(--title,var(--ink))}#turn p{margin:0;max-width:22em}#turn .tnhow{font-size:16px;color:var(--dim)}
+#turn button{text-transform:none;min-height:52px;padding:8px 26px;font:400 25px/1 var(--head)}#turn .tnmain{background:var(--flag);color:var(--bg);border-color:var(--flag)}#turn .tnstay{min-height:44px;margin-top:10px;border:0;background:none;box-shadow:none;color:var(--dim);font:500 16px/1.2 var(--body);text-decoration:underline}#turn.no .tnmain{display:none}
+/* ==== a phone held sideways ====
+   The glass is wide and low, so everything that used to be a row of its own moves beside something: the menu is a narrow rail with words under
+   the pictures, Save and Exit and the page's own buttons sit in the title row, and the page gets the rest of the height. */
+@media(orientation:landscape){
+ :root.td-phone{--rail:82px;--nl:env(safe-area-inset-left);--nr:env(safe-area-inset-right);--nb:env(safe-area-inset-bottom)}
+ /* nothing under the camera or the round corners */
+ .td-phone :is(#app,#sheet.full)>.v2shell:not(.pg,#hs,.hsset:not(.gprail)){width:auto!important;max-width:none!important;margin-inline:var(--nl) var(--nr)!important}
+ .td-phone #hs>*{padding-inline:calc(16px + var(--nl)) calc(16px + var(--nr))}.td-phone #mc.hsset{--pad:calc(16px + var(--nl))}.td-phone #mc.hsset.gprail{--pad:16px}
+ .td-phone :is(.pg,.fopage,.foover){bottom:0}.td-phone :is(#mc.gp>main,#mc>.v2body,.v2shell>.v2body,.fopage>.fomain,.foover>.fomain){padding-bottom:calc(14px + var(--nb))!important;scroll-padding:12px}
+ .td-phone :is(#mc>.mcnav,.fonav){padding-bottom:var(--nb)!important}
+ /* ---- the rail ---- */
+ .td-phone #mc>.mcid{display:none}
+ .td-phone #mc:is(.mcgrid,.gprail)>.mcnav{grid-area:nav!important;gap:0;padding:2px 0 0;box-shadow:-70px 0 0 var(--deeper);scrollbar-width:none;overscroll-behavior:contain}
+ .td-phone #mc:is(.mcgrid,.gprail)>.mcnav .v2btn{flex:none;flex-direction:column;justify-content:center;gap:3px;min-height:43px;padding:4px 4px 4px 0;border-left-width:4px;font-size:14px;line-height:1;text-align:center;white-space:nowrap}
+ .td-phone #mc:is(.mcgrid,.gprail)>.mcnav .v2btn span{display:block}.td-phone #mc>.mcnav .mcicon{width:18px;height:18px}
+ .td-phone #mc>.mcnav .v2btn.clsub{min-height:36px;font-size:14px}
+ .td-phone #mc>.mcsave{grid-area:save;flex-direction:row;align-items:center;gap:6px;padding:5px 16px 3px 0;background:none}
+ .td-phone #mc .mcsave .r232-save{flex:none;min-height:36px;min-width:52px;padding:0 10px;font-size:16px}
+ .td-phone #mc.mcgrid{grid-template:"nav head save" auto "nav main main" minmax(0,1fr)/var(--rail) minmax(0,1fr) auto}
+ .td-phone #mc.mcgrid>.v2head{min-height:46px;padding:5px 16px 3px}.td-phone #mc.mcgrid>.v2body{padding:4px 16px 0}
+ .td-phone #mc h1{font-size:26px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* ---- franchise pages: tabs on the left, the page's own buttons on the right of the same row ---- */
+ .td-phone #mc.gp.mcgrid{grid-template:"nav head head save" auto "nav tabs foot foot" auto "nav main main main" minmax(0,1fr)/var(--rail) minmax(0,1fr) auto auto}
+ .td-phone #mc.gp.mcgrid:not(:has(>.gptabs)){grid-template:"nav head foot save" auto "nav main main main" minmax(0,1fr)/var(--rail) minmax(0,1fr) auto auto}
+ .td-phone #mc.gp.gpfull{grid-template:"head head" auto "tabs foot" auto "main main" minmax(0,1fr)/minmax(0,1fr) auto}.td-phone #mc.gp.gpfull:not(:has(>.gptabs)){grid-template:"head foot" auto "main main" minmax(0,1fr)/minmax(0,1fr) auto}
+ .td-phone #mc.gp>header{min-height:46px;padding:5px 14px 3px 16px}.td-phone #mc.gp>header .sr{flex-wrap:nowrap;white-space:nowrap}
+ .td-phone #mc:is(.gp,.gprail)>:is(footer,.v2foot){grid-area:foot;align-self:center;flex-wrap:nowrap;justify-content:flex-start;gap:6px;max-width:54vw;margin:0;padding:4px 14px 4px 0;border:0!important;background:none!important;overflow:auto hidden;scrollbar-width:none}
+ .td-phone #mc:is(.gp,.gprail)>:is(footer,.v2foot)>*{flex:none;min-height:38px;min-width:0!important;margin:0;padding:4px 13px;font-size:17px!important;white-space:nowrap}
+ .td-phone #mc:is(.gp,#_#_)>header h1{white-space:nowrap}.td-phone #mc.gp:not(:has(>.gptabs)):has(>footer)>header .sr{display:none}.td-phone #mc.gp>header .tag:not(button):not(:has(img,canvas)){display:none}
+ .td-phone #mc.gp>header .gpback,.td-phone #mc.hsset .hsback{width:42px;height:38px}
+ .td-phone .gptabs{margin:0 14px 6px 16px;border-bottom-width:1px}.td-phone #mc.gp .gptabs button{min-width:40px;min-height:40px;font-size:18px}
+ .td-phone #mc.gp>main{padding:4px 16px 0}
+ /* ---- a player ---- */
+ .td-phone #mc.gp.plout{grid-template:"nav main" minmax(0,1fr)/var(--rail) minmax(0,1fr)}.td-phone #mc.gp.plout.gpfull{grid-template:"main" minmax(0,1fr)/minmax(0,1fr)}.td-phone #mc.gp.plout>.mcsave{display:none}.td-phone #mc.gp.plout>main{padding:0 0 var(--nb)!important}.td-phone .plp{--gut:16px}.td-phone .placts{gap:6px}.td-phone :is(.fo,#_) .placts .fob{min-height:38px;padding:4px 11px}
+ /* ---- you against them ---- */
+ .td-phone :is(.cl,#_) .clteam b{font-size:25px;overflow-wrap:normal}.td-phone .clstage:not(.solo){gap:8px 12px;padding:12px 18px}.td-phone .clstage .clteam{gap:12px}.td-phone .clteam>.hm{width:58px}.td-phone :is(.cl,#_) .clvs h2{font-size:38px}.td-phone .clvs{min-width:0}
+ .td-phone #mc .clgo .v2btn{min-height:42px}
+ .td-phone #mc .clside h3{flex-direction:column;justify-content:center;gap:3px;margin:7px 0 0;padding:0;font-size:14px;line-height:1}.td-phone #mc .clside .v2btn.clsub{padding-left:0}
+ /* ---- the League pages and the like, with the same rail ---- */
+ .td-phone #mc.hsset.gprail{grid-template:"nav head foot save" auto "nav body body body" minmax(0,1fr)/var(--rail) minmax(0,1fr) auto auto}
+ .td-phone #mc.hsset.gprail>.v2body{grid-area:body!important;padding-top:4px}
+ /* ---- setup and settings: Continue sits in the title row ---- */
+ .td-phone #mc.hsset:not(.gprail){grid-template:"head foot" auto "body body" minmax(0,1fr)/minmax(0,1fr) auto}
+ .td-phone #mc.hsset.hshas{grid-template:"head head foot" auto "side body body" minmax(0,1fr)/calc(var(--pad) + 196px) minmax(0,1fr) auto}
+ .td-phone #mc.hsset>.v2head{min-height:50px;padding-block:5px}.td-phone #mc.hsset>.v2foot{align-items:center;flex-wrap:nowrap;padding:5px var(--pad) 5px 0;background:none!important;border:0!important}
+ .td-phone #mc.hsset:not(.gprail)>.v2foot:not(.hsnone){border-bottom:2px solid var(--line)!important}
+ .td-phone #mc.hsset>.v2foot :is(.v2btn,.v2primary){min-height:40px;min-width:0;padding:4px 18px;font-size:19px!important}
+ .td-phone #mc.hsset.hshas>.v2body{padding-left:20px}.td-phone .hsset>.hsside{margin:12px 0 calc(12px + var(--nb)) var(--pad)}
+ .td-phone #mc.hsset.hshas .s231-tabbar>.v2btn>b{font-size:23px!important}
+ /* ---- Trades, Free agency, Contracts & draft, and the pages of an online league ---- */
+ .td-phone .fopage{grid-template:"nav head foot save" auto "nav tools tools tools" auto "nav main main main" minmax(0,1fr) "swap main main main" auto/128px minmax(0,1fr) auto auto}
+ .td-phone :is(.fopage,#_)>.foid{display:none}.td-phone .fohead>.foh1{min-width:0;flex:1}.td-phone .foh1>div{min-width:0}.td-phone .foh1 :is(h1,p){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.td-phone .fopage>.fomain{grid-area:main!important;padding:4px 16px 0!important}
+ .td-phone :is(.fonav,.foswaps){box-shadow:-70px 0 0 var(--deeper);scrollbar-width:none}
+ .td-phone .fonav h2{margin:9px 10px 5px;font-size:20px}.td-phone .fonav h3{margin:9px 10px 1px;font-size:14px}
+ .td-phone :is(.fo,#_) .fonav>button{min-height:36px;padding:3px 6px 3px 8px;border-left-width:4px;font-size:17px;line-height:1.05}
+ .td-phone .foswaps{gap:4px;padding:6px 8px calc(4px + var(--nb)) 4px}.td-phone :is(.fo,#_) .foswap{min-height:36px;padding:4px 8px}.td-phone .foswap b{font-size:17px}.td-phone .foswap small{display:none}
+ .td-phone .fosave{align-items:center;padding:5px 16px 3px 0;background:none}.td-phone :is(.fo,#_) .fosave button{flex:none;min-height:36px;padding:0 10px;font-size:16px;white-space:nowrap}
+ .td-phone .fohead{min-height:46px;padding:5px 14px 3px 16px}.td-phone .fohead h1{font-size:26px}.td-phone .fohead p{margin-top:2px;font-size:15px}.td-phone :is(.fo,#_) .foback{height:38px}
+ .td-phone .focap b{font-size:24px}.td-phone .focap small{font-size:14px}
+ .td-phone .fotools{padding:0 16px 7px;gap:6px 14px}
+ .td-phone .fofoot{align-self:center;flex-wrap:nowrap;max-width:44vw;padding:4px 12px 4px 0;border:0;background:none;overflow:auto hidden;scrollbar-width:none}.td-phone :is(.fo,#_) .fofoot>button{flex:none;min-height:38px;padding:4px 13px;font-size:17px;white-space:nowrap}
+ .td-phone .foover>.fofoot{justify-self:end;max-width:100%;padding:6px 16px calc(6px + var(--nb))}
+ .td-phone #mc.hsset .bs-tabs{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none;gap:18px}.td-phone #mc.hsset .bs-tabs .v2btn{font-size:23px;white-space:nowrap}
+ .td-phone #toast{bottom:calc(10px + var(--nb))}
+ /* ---- home ---- */
+ .td-phone #hs>.hshero{height:27vh}.td-phone #hs .hshero h1{font-size:46px}.td-phone .hshero>div{z-index:0}.td-phone .hshero>.hsacc{z-index:1}.td-phone .hshero>div:before{content:"";position:absolute;z-index:-1;inset:0 auto 0 calc(-16px - var(--nl));width:min(64vw,560px);height:27vh;background:linear-gradient(90deg,var(--bg) 45%,transparent)}.td-phone #hs .hshero>.hsacc{right:calc(16px + var(--nr))}.td-phone .hstitle .hsrow{grid-auto-rows:minmax(150px,1fr);flex:none;height:100%}.td-phone #hs.hstitle .hsgo{grid-template-columns:auto minmax(0,1fr) auto!important;align-content:center;gap:0 12px}.td-phone .hstitle .hsgo>:is(.hm,span,.mcicon){grid-area:auto!important;align-self:center!important}.td-phone #hs.hstitle .hsgo>.hm{width:48px}.td-phone #hs.hstitle .hsgo b{font-size:26px}.td-phone #hs.hstitle .hsgo em{font-size:16px;white-space:nowrap}.td-phone #hs.hstitle .hsgo em:last-of-type:not(:first-of-type){display:none}.td-phone .hstitle .hsgo>.mcicon{width:20px!important;height:20px!important}
+ .td-phone #hs.hstitle{display:grid;grid-template-rows:27vh minmax(0,1fr) auto}.td-phone #hs.hstitle>.v2body{overflow:hidden auto}
+ .td-phone .hsbands{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}.td-phone #hs .hsgo{gap:2px 10px;padding:7px 10px;border-left-width:7px}.td-phone .hsbands .hsgo>.hm{width:44px}.td-phone #hs .hsweek{min-width:44px;font-size:30px}.td-phone #hs .hsweek small{margin-bottom:3px;font-size:14px}.td-phone #hs .hsbands .hsgo b{font-size:20px;white-space:nowrap}.td-phone .hsbands .hsgo>.mcicon{display:none}.td-phone .hsbands .hsgo{grid-template-columns:auto minmax(0,1fr)!important}.td-phone #hs .hsbands .hsgo small{font-size:15px}.td-phone #hs .hsbands .hsgo em{display:none}
+ .td-phone :is(.hsmodes,.hsask) .hsrow{grid-auto-rows:minmax(140px,1fr)!important}
+ .td-phone #hs>.hsfoot{flex-wrap:nowrap;padding-block:2px max(2px,calc(var(--nb) - 6px))}.td-phone #hs .hsfoot button{min-height:40px;padding-inline:8px 12px;font-size:17px;white-space:nowrap}
+ .td-phone #hs .hsmodes b,.td-phone #hs.hsmodes .hscopy b{font-size:22px;white-space:nowrap}.td-phone #hs.hsmodes .hscopy em{font-size:15px}
+ .td-phone #hs.hslist>.v2body{grid-template-columns:200px minmax(0,1fr)}
+ /* ---- the game ---- */
+ .td-phone #panel{left:var(--nl);right:var(--nr)}.td-phone #pre{right:8px;bottom:calc(6px + var(--nb))}.td-phone #game #pre button{min-height:40px}.td-phone #game:not(.tut) #tip{bottom:var(--nb)}
+ .td-phone #game :is(.sm,.trkh button){min-height:38px!important}.td-phone #game #sb .ctl button{min-width:64px}
+ .td-phone #sheet:not(.full){max-height:calc(100dvh - 8px);max-width:calc(100vw - var(--nl) - var(--nr))}
+ .td-phone #panel:has(.full,.hta){padding-bottom:calc(4px + var(--nb))}
+ .td-phone #panel .drive.hta{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr) auto;gap:0 14px}.td-phone .hta>.row{display:contents}.td-phone .hta>.row>:last-child{grid-area:1/3}.td-phone .hta>.row>:first-child{grid-area:1/1;align-self:center}.td-phone .hta>.htn{grid-area:1/2;align-self:center;justify-content:flex-end;margin:0!important}.td-phone .hta>.htn .htc{margin-left:0!important}.td-phone .hta>:not(.row,.htn){grid-column:1/-1}
+ /* An online league has more tabs than fit beside a page: they are one tap away, on Home. */
+ .td-phone .otpage>.foswaps{display:none}.td-phone .fopage:has(>.fofoot>:nth-child(2)) .focap{display:none}
+ .td-phone .occhat{min-height:170px}.td-phone .hta .hto{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
