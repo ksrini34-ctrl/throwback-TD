@@ -606,7 +606,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     if (this.K.kind === 'punt') return this.puntUpdate(dt);
     const K = this.K, me1 = this.kicker; K.t += dt; if (K.ph === 0) { K.pt += dt * (1.05 + kickLv() * .12); const c = K.pt % 2; K.p = c < 1 ? c : 2 - c; } if (K.ph === 1) K.a = Math.sin(K.t * (3.4 - K.acc * .13 + kickLv() * .3) * clamp(.9 + (K.d - 33) * .02, .9, 1.5)) * 7;
     if (K.ph === 2) { const run = K.t < KICK_T ? 1 : 0; me1.vx = run * 5.1; me1.vy = run * -2.9; me1.x += me1.vx * dt; me1.y += me1.vy * dt; this.struck(); if (K.t > KICK_T) { const v = this.wide(), k = clamp((K.t - KICK_T) / K.dur, 0, 1), bx = K.x + (K.end - K.x) * k; K.cam = Math.max(K.cam, clamp(bx - v * .45, -5, 125 - v)); } for (const e of this.ents) if (e !== me1 && e.r !== 'H') e.x += (e.sd ? -.5 : .25) * dt; }
-    if (K.ph === 2 && K.t > K.dur + KICK_T && !K.said) { K.said = 1; this.msg = { t: K.good ? "It's good!" : K.short ? 'Short!' : K.off<0?'Wide left!':'Wide right!', big: K.good ? 1 : -1 }; SND.play(K.good ? 'good' : !K.short && Math.abs(K.off) < POST + .45 ? 'doink' : 'miss'); }
+    if (K.ph === 2 && K.t > K.dur + KICK_T && !K.said) { K.said = 1; this.msg = { t: K.good ? "It's good!" : K.short ? 'Short!' : K.off>0?'Wide left!':'Wide right!', big: K.good ? 1 : -1 }; SND.play(K.good ? 'good' : !K.short && Math.abs(K.off) < POST + .45 ? 'doink' : 'miss'); }
     if (K.ph === 2 && K.t > K.dur + KICK_T + 1.1) { const G = this.G; this.st = 'idle'; if (K.kind === 'xp') { rec(G, K.k, 'xpa'); if (K.good) rec(G, K.k, 'xpm'); else say(G, `${nm(K.k)} misses the extra point`); doPat(G, K.good); } else doFg(G, K.good, K.d); G.running = false; this.msg = null; this.ents = []; this.reset(); }
   },
   // ---- effects ----
