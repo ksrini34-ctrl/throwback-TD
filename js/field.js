@@ -89,6 +89,7 @@ const AUDIBLES = {
 const HOLD = 1.15; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
+const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
 const FAN = 1.8; // how far outside the runner the third man and beyond aim, in yards
 const ADAPT = [.3, .6, .9, 1.35, 1.6], SHOW = [.95, .75, .45, .12, .05];
 const kickLv = () => Math.min(dLv(), 3.4); // kicks get only a little harder past Legend, so wind and meters stay playable
@@ -456,14 +457,19 @@ const F = {
   // ---- passing: pull back like a slingshot, the ball goes the other way ----
   aimAt(dx, dy) { // dx, dy: how far the finger moved, in screen pixels
 const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) * 4.15) / l / this.sc * clamp(this.sc / 1.15, 1, 1.5), m = this.maxArm(); let x = dx * gain / PXX, y = -dy * gain / PXY; const d = Math.hypot(x, y); if (d > m) { x *= m / d; y *= m / d; }
-    const A = this.aim; A.dx = x; A.dy = y; A.on = l > 14; A.run = dx < -14 && Math.abs(dx) > Math.abs(dy); this.aimMove();
+    const A = this.aim; A.dx = x; A.dy = y; A.on = l > 14; A.pullRun = dx < -14 && Math.abs(dx) > Math.abs(dy); this.aimMove();
   },
   // Aiming with the arrow keys: the target starts 9 yards out and moves while a key is held.
   aimKeys(dt) {
     const K = this.keys, x = (K.l || 0) - (K.r || 0), y = (K.d || 0) - (K.u || 0); if (!x && !y) return; if (!this.passing || this.carrier !== this.qb || this.scram) return; let A = this.aim; if (!A?.kb) A = this.aim = { on: true, kb: 1, bullet: false, dx: 9, dy: 0, hold: 0 };
     A.hold = Math.min(1, A.hold + dt * 2); const v = (12 + 14 * A.hold) * dt, l = Math.hypot(x, y), m = this.maxArm(); A.dx = Math.max(-4, A.dx + x / l * v); A.dy += y / l * v; const d = Math.hypot(A.dx, A.dy); if (d > m) { A.dx *= m / d; A.dy *= m / d; } this.aimMove();
   },
-  aimMove() { const A = this.aim; if (A && A.dx !== undefined) { A.x = clamp(this.qb.x + A.dx,0,120); A.y = clamp(this.qb.y + A.dy,0,W); A.d = Math.hypot(A.x-this.qb.x, A.y-this.qb.y); } },
+  aimMove() { const A = this.aim; if (A && A.dx !== undefined) { A.x = clamp(this.qb.x + A.dx,0,120); A.y = clamp(this.qb.y + A.dy,0,W); A.d = Math.hypot(A.x-this.qb.x, A.y-this.qb.y); A.run = !!A.pullRun || this.behind(A); } },
+  // A pass aimed BACKWARD yards or more behind the passer is a scramble instead. Only a screen or trick play whose own man is back there may still be thrown.
+  behind(A) {
+    if (this.qb.x - A.x < BACKWARD) return false; const m = (this.play?.scr || this.trk) && this.man(this.play.main); if (!m || m === this.qb) return true;
+    const [x, y] = this.where(m, this.airTime(A.d)); return Math.hypot(x - A.x, y - A.y) > 5;
+  },
   thr(p, a) { return this.O.e(p, a); }, // arm, acc or poi of whoever throws. Trick plays give a back or receiver a bit more: see js/tricks.js
   maxArm() { return armDistance(this.thr(this.qb.p, 'arm')); }, // physical air yards from release, not distance from LOS
   airTime(d, bullet) { const a = this.thr(this.qb.p, 'arm'); return .13 + d / (26.7 + armEdge(a) * 4.8) + Math.max(0,d-25)*.008*(1 - .5 * armEdge(a)); },
@@ -759,12 +765,12 @@ function bindField(cv) {
     if (!p || e.pointerId !== p.id) return; const [x, y] = pos(e), dx = x - p.x, dy = y - p.y; if (p.back || p.man) { if (Math.hypot(dx, dy) < 18) return; p.back = 0; p.man = null; if (F.st === 'pre') F.snap(); aim(); } if (F.aim) return F.aimAt(dx, dy); if (F.st === 'live' && F.passing && F.carrier === F.qb && !F.scram) { aim(); return F.aim && F.aimAt(dx, dy); }
     track(x, y);
   });
-  const up = e => { if (!p || e.pointerId !== p.id) return; const back = p.back; if (p.man) { const m = p.man; p = null; if (F.audible(m)) Game.hud(); return; } if (!back && !F.aim && !p.dir && loose()) { const [x, y] = pos(e), dx = x - p.x, dy = y - p.y; if (p.hes || p.fwd) { } else if (isBack(dx, dy, 6)) F.swipe('h'); else if (isSide(dx, dy, 5)) F.swipe(Math.sign(dy)); else if (isFwd(dx,dy,12)) F.swipe('f'); } p = null; if (back) { if (F.canGive()) { if (F.st === 'pre') F.snap(true); else F.give(); } return; } const A = F.aim; F.aim = null; if (!A || F.st !== 'live' || F.carrier !== F.qb || !A.on) return; if (A.run) F.scramble(); else F.throwIt(F.qb.x + A.dx, F.qb.y + A.dy, A.bullet); };
+  const up = e => { if (!p || e.pointerId !== p.id) return; const back = p.back; if (p.man) { const m = p.man; p = null; if (F.audible(m)) Game.hud(); return; } if (!back && !F.aim && !p.dir && loose()) { const [x, y] = pos(e), dx = x - p.x, dy = y - p.y; if (p.hes || p.fwd) { } else if (isBack(dx, dy, 6)) F.swipe('h'); else if (isSide(dx, dy, 5)) F.swipe(Math.sign(dy)); else if (isFwd(dx,dy,12)) F.swipe('f'); } p = null; if (back) { if (F.canGive()) { if (F.st === 'pre') F.snap(true); else F.give(); } return; } const A = F.aim; if (A?.on) F.aimMove(); F.aim = null; if (!A || F.st !== 'live' || F.carrier !== F.qb || !A.on) return; if (A.run) F.scramble(); else F.throwIt(F.qb.x + A.dx, F.qb.y + A.dy, A.bullet); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { p = null; F.aim = null; }); box.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || !F.on || !document.querySelector('#modal').hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return; const k = typeof r23Key==='function'?r23Key(e.key):e.key.toLowerCase(); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); if (e.repeat) return; SND.init(); if (F.rp) { F.rp.skip = 1; return; } const dir = { arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd', arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r' }[k];
     if (dir && F.st === 'live' && F.passing && F.carrier === F.qb && !F.scram) { F.keys[dir] = 1; return; } // while passing, the arrows move the target
-    if (k === ' ' || k === 'enter') { const A = F.aim; if (A?.kb && A.on && F.st === 'live') { F.aim = null; F.keys = {}; F.throwIt(F.qb.x + A.dx, F.qb.y + A.dy, A.bullet); } else if (F.st === 'pre') F.snap(); else if (F.st === 'kick') F.kickTap(); } else if (k === 'h' && F.canGive()) { if (F.st === 'pre') F.snap(true); else F.give(); }
+    if (k === ' ' || k === 'enter') { const A = F.aim; if (A?.kb && A.on && F.st === 'live') { F.aimMove(); F.aim = null; F.keys = {}; if (A.run) F.scramble(); else F.throwIt(F.qb.x + A.dx, F.qb.y + A.dy, A.bullet); } else if (F.st === 'pre') F.snap(); else if (F.st === 'kick') F.kickTap(); } else if (k === 'h' && F.canGive()) { if (F.st === 'pre') F.snap(true); else F.give(); }
     else if (k === 'p') Game.act.newplay(); else if (k === 't') Game.act.timeout(); else if (k === 'w' || k === 'arrowup') F.swipe(-1); else if (k === 's' || k === 'arrowdown') F.swipe(1); else if (k === 'd' || k === 'arrowright') F.swipe('h'); else if (k === 'a' || k === 'arrowleft') F.swipe('f'); else if (k === 'r') F.scramble();
   });
   addEventListener('keyup', e => { const k = { arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd', arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r' }[typeof r23Key==='function'?r23Key(e.key):e.key.toLowerCase()]; if (k) F.keys[k] = 0; }); addEventListener('blur', () => { F.keys = {}; });

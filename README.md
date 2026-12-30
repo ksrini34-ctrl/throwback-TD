@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Backward passes become scrambles
+
+- A pass you aim 2 or more yards behind the QB (`BACKWARD` in js/field.js) becomes a scramble when you let go, with a finger, the mouse or the keys, in every mode. "RUN" over the QB replaces the aiming line while the aim is back there. Closer than that stays a pass, and so does a throw within 5 yards of the man a screen or trick play is for. The computer's throws are untouched.
+- Test: `tests/backward-browser.cjs`, about 10 s.
+
 ## Next — Online leagues that move on by themselves
 
 - League settings, Automatic progress: the commissioner picks every so many hours or days (1 hour to 30 days) and when the first step is. Then a week, a playoff round or one step of the offseason is simmed each time, with every page closed. Everybody sees the countdown on the league's home page.
