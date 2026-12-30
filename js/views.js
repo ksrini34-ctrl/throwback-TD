@@ -40,7 +40,7 @@ const pgrid = (key, ps, w, h, o, extra = []) => { UI.list = ps.map(p => p.id); r
 const storyBar = () => { const s = pendingStories(); return s.length ? `<button class="msg" data-a="mail">${s[0].p && P(s[0].p) ? face(P(s[0].p)) : icon('fa', 30)}<span class="grow"><small>${s.length > 1 ? s.length + ' messages' : 'New message'}</small>${esc(s[0].t)}</span><u>Open</u></button>` : ''; };
 const mini = (t, v, a) => a ? tapPn(a, t, v, 'mini') : pn(t, v, 'mini');
 const morale = () => { const r = roster(me()); return r.length ? sum(r, p => p.morale) / r.length : 50; };
-const prob = () => L.phase !== 'off' || L.stage === 'udfa' ? rosterProblem() : '';
+const prob = () => L.phase !== 'off' || ['udfa', 'camp', 'roster'].includes(L.stage) ? rosterProblem() : '';
 
 // ---- home ----
 // The strip across the top of Home: games during the season, steps during the offseason.

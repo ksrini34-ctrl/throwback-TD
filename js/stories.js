@@ -47,7 +47,7 @@ const S = {
   },
   comeback: {
     w: .9, find: () => { const p = faPool().filter(p => p.age > 29 && healthy(p) && raw(p) > 1.5 && raw(p) <= 2.6)[0]; return p && canAdd(p) && capRoom(me()) > 1 ? { p: p.id } : null; }, t: d => `${full(P(d.p))} wants one more shot`, b: d => `The ${P(d.p).age}-year-old ${spotOf(P(d.p))} (${stars(P(d.p))} stars) will play for the minimum to prove he still has it.`,
-    o: [['Sign him for 1.5M', 'One year', d => { const p = P(d.p); if (p.tid !== -1 || !canAdd(p)) return 'He already found a team, or you ran out of room.'; signTo(p, me(), 1.5, 1); p.boost = .6; mor(p, 25); return 'He shows up at 5 in the morning on day one.'; }], ['Pass', 'Wish him well', () => 'He thanks you for the call.']],
+    o: [['Sign him for 1.5M', 'One year', d => { const p = P(d.p); if (p.tid !== -1 || !roomFor(p)) return 'He already found a team, or you ran out of room.'; signTo(p, me(), 1.5, 1); p.boost = .6; mor(p, 25); return 'He shows up at 5 in the morning on day one.'; }], ['Pass', 'Wish him well', () => 'He thanks you for the call.']],
   },
   tour: {
     w: 1.4, find: () => { const p = some(p => p.age >= DECLINE[p.pos] + 2 && !p.tour && raw(p) >= 2); return p && { p: p.id }; }, t: d => `${full(P(d.p))} says this is his last season`, b: () => 'He wants to go out as part of this team. Opposing stadiums are planning tributes.',

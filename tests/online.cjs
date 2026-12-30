@@ -2,7 +2,7 @@
 // 'real' or 'fiction' runs one half, so both can run at the same time.
 require('./load.cjs')(`
 OL.rest=()=>Promise.resolve();const people=[3,9,20];OL.info={people:people.map((tid,i)=>({tid,name:'P'+i}))};
-const legal=what=>{for(const t of L.teams){const r=roster(t.id),res=r.filter(p=>p.res).length;check(res<=MAX_RESERVE&&r.length-res<=ACTIVE,what+' roster '+t.ab);check(capRoom(t.id)>=-.11,what+' cap '+t.ab+' '+capRoom(t.id));check(r.every(p=>p.con&&p.con.sal>0),what+' contracts '+t.ab)}};
+const legal=what=>{for(const t of L.teams){const r=roster(t.id),res=r.filter(p=>p.res).length;check((res<=MAX_RESERVE||L.phase==='pre'&&people.includes(t.id))&&r.length-res<=ACTIVE,what+' roster '+t.ab);check(capRoom(t.id)>=-.11,what+' cap '+t.ab+' '+capRoom(t.id));check(r.every(p=>p.con&&p.con.sal>0),what+' contracts '+t.ab)}};
 const load=s=>{const d=JSON.parse(s);L=d.L;NEXT_ID=d.NEXT_ID};const bodies=t=>roster(t).map(p=>p.id).sort((a,b)=>a-b).join();
 const runs=async()=>{for(const real of process.argv[2]?[process.argv[2]==='real']:[true,false]){
   const slotWas=slot,had=localStorage.getItem(SAVE_KEY);olMake(real);check(L.online&&!!L.realRoster===real&&isMine(0)===false&&L.phase==='pre','new league');check(!L.teams[0].coach.player,'nobody is the head coach');check(save()&&slot===slotWas&&localStorage.getItem(SAVE_KEY)===had,'never touches careers on this device');legal('new');

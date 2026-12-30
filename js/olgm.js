@@ -15,7 +15,7 @@ const olCan = { // why something is not possible, or nothing
   keep: (p, tid, y) => !p || p.tid !== tid || p.con?.yrs !== 0 || !['tag', 'resign'].includes(L.stage) ? 'You cannot give him a new contract now.' : ![1, 2, 3, 4, 5].includes(y) ? 'Pick one to five years.' : olPrice(p, tid, y) > olRoomFor(p, tid) + .01 ? `That does not fit. You have ${money(Math.max(0, olRoomFor(p, tid)))} for him.` : '',
   cut: (p, tid) => !p || p.tid !== tid || !olOffOn() ? 'You cannot release him now.' : '',
   pick: (p, tid) => !olDrafting() || onClock().own !== tid ? 'It is not your turn.' : p?.tid !== -2 ? 'He is gone already.' : '',
-  bid: (p, tid, o) => !p || p.tid !== -1 || !/^fa/.test(L.stage) || waveOf(p) > +L.stage[2] ? 'He is not taking offers now.' : !olAs(tid, () => canAdd(p)) ? 'No spot for him on your roster. Release somebody first.' : o.sal > olRoomFor(p, tid) + .01 ? `That does not fit. You have ${money(Math.max(0, olRoomFor(p, tid)))} for him.` : '',
+  bid: (p, tid, o) => !p || p.tid !== -1 || !/^fa/.test(L.stage) || waveOf(p) > +L.stage[2] ? 'He is not taking offers now.' : !olAs(tid, () => roomFor(p)) ? 'No spot for him on your roster. Release somebody first.' : o.sal > olRoomFor(p, tid) + .01 ? `That does not fit. You have ${money(Math.max(0, olRoomFor(p, tid)))} for him.` : '',
 };
 
 // ==== the moves ====
@@ -33,7 +33,7 @@ function olGm(m) {
 // The computer teams pick until somebody is up who picks for themselves.
 const olRoll = () => { let n = 0; while (olDrafting() && !olHand(onClock().own) && n++ < 200) aiPick(); };
 { const old = olApply; olApply = function (m) {
-  const r = m.kind === 'gm' ? olDice(m.id, () => olAs(L.nobody, () => olGm(m))) : old(m);
+  const r = m.kind === 'gm' ? olDice(m.id, () => olAs(L.nobody, () => olKeeping([...olHands(), m.a], () => olGm(m)))) : old(m);
   if (r && L.phase === 'off' && L.stage === 'draft' && L.oldraft === L.year) { olDice(m.id + 7, () => olAs(L.nobody, olRoll)); olTidy(); } return r;
 }; }
 // The computer leaves the teams alone whose managers do it themselves.
@@ -68,7 +68,7 @@ function ogHandPanel(link) {
   const on = olHand(OL.tid), n = olExpiring(OL.tid).length, b = ogBids().length, s = L.stage, say = !on ? 'The computer does your new contracts, free agency and draft picks. Take over to do them yourself.' : ['tag', 'resign'].includes(s) ? n ? `${n} of your players ${n > 1 ? 'have' : 'has'} no contract for next season. Whoever you do not re-sign can leave.` : 'All your players have a contract.' : /^fa/.test(s) ? `Round ${s[2]} of 3. You have ${b} offer${b === 1 ? '' : 's'} out.` : s === 'draft' ? olDrafting() ? 'The draft is on.' : L.oldraft === L.year ? 'The draft is over.' : 'The draft starts when the commissioner opens it.' : 'You do your own offseason. New contracts come after the scouting step.';
   return polPanel('Your offseason', `<p>${say}</p><div class="v2row">${on ? (link ? polBtn('oltab|gm', { draft: 'Open the draft', tag: 'Your contracts', resign: 'Your contracts' }[s] || (/^fa/.test(s) ? 'Find free agents' : 'Open'), 'v2primary') : '') + polBtn('oghand|0', 'Let the computer do it') : polBtn('oghand|1', 'I’ll do it myself', 'v2primary')}</div>`);
 }
-const ogMoney = () => polPanel('Your cap', polRow('Cap space', money(capRoom(OL.tid))) + (ogBill(OL.tid) ? polRow('Your draft picks will cost', money(ogBill(OL.tid))) : '') + polRow('Players', `${roster(OL.tid).filter(p => p.con?.yrs !== 0).length} / ${ROSTER}`) + '<p class="v2muted">If you are over the cap or have too many players when the season starts, the computer releases some.</p>');
+const ogMoney = () => polPanel('Your cap', polRow('Cap space', money(capRoom(OL.tid))) + (ogBill(OL.tid) ? polRow('Your draft picks will cost', money(ogBill(OL.tid))) : '') + polRow('Players', `${roster(OL.tid).filter(p => p.con?.yrs !== 0).length} / ${ROSTER}`) + '<p class="v2muted">If you are over the cap when the season starts, the computer releases some players. If you have too many, you can cut until your first game.</p>');
 const ogOwn = () => polPanel('Your players', roster(OL.tid).filter(p => p.con?.yrs !== 0).sort(olByPos).map(p => olRow(p, polBtn('ogcut|' + p.id, 'Release'))).join(''));
 const ogFilter = () => { const u = ogUI(); return polTabs([['All', 'All'], ...POS.map(k => [k, k])], u.pos, 'ogpos') + `<div class="fd-tools"><input id="ogq" type="search" placeholder="Search by name" aria-label="Search by name" value="${esc(u.q)}"></div>`; }, ogFits = p => { const u = ogUI(), q = u.q.trim().toLowerCase(); return (u.pos === 'All' || p.pos === u.pos) && (!q || full(p).toLowerCase().includes(q)); };
 const ogReach = p => { const [a, b] = gradeRange(p).map(v => ovrOf(v)); return a === b ? `Could reach ${a}` : `Could reach ${a} to ${b}`; };

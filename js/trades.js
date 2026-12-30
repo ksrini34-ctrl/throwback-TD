@@ -37,7 +37,7 @@ function tradePick(s, k) {
 }
 // After a yes: the same table, showing who went where.
 const dealScreen = () => page({ t: 'Trade complete', sub: `With ${esc(theT(UI.done.tid))}`, l: capChip(), r: dateChip(), foot: [btn('close', 'Done', 'go')], body: (w, h, port) => tradeTable(UI.done, h, port, { done: 1, top: sayBar('Deal. Pleasure doing business.') }) });
-const showDeal = s => { SND.play('trade'); UI.done = s; screen(dealScreen); };
+const showDeal = s => { SND.play('trade'); UI.done = s; screen(dealScreen); const n = overT(overBy(me())); if (n) toast(n); };
 // Another team calls: their offer on the same table. An offer whose pieces have moved falls back to the plain message.
 const callLive = it => it && it.k === 'call' && !it.done && it.d.mine.length && [[it.d.mine, me()], [it.d.theirs, it.d.tid]].every(([a, t]) => a.every(id => { const x = asset(id); return x && (isPick(x) ? x.own : x.tid) === t; }));
 const callScreen = (it, n) => page({ t: 'Trade offer', sub: `From ${esc(theT(it.d.tid))}, ${STG[stageOf(it.d.tid)].v}${n > 1 ? `, message 1 of ${n}` : ''}`, l: capChip(), r: dateChip(), foot: [...it.o.map((o, i) => btn(`ans|${it.id}|${i}`, esc(o[0]), i ? '' : 'go'))], body: (w, h, port) => tradeTable(it.d, h, port, { top: sayBar(tradeProblem(it.d.tid, it.d.mine, it.d.theirs) || 'Here is our offer. ' + it.d.theirs.map(P).filter(Boolean).slice(0, 1).map(starterLine).join('')) }) });

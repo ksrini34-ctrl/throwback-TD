@@ -14,17 +14,27 @@ function negotiate(p, sal, yrs) {
   const tid = me(), n = talks(p); if (grudge(p)) return { msg: `You cut ${nm(p)}. He is not coming back this year.` }; if (n.pat <= 0) return { msg: `${nm(p)}'s agent is not taking calls right now.${L.phase === 'reg' ? ' Try again in a few weeks.' : ''}` };
   const v = offerScore({ sal, yrs }, n.ask), signing = p.tid !== tid, room = capRoom(tid) + (signing ? (activeN(tid, p.pos) < LIMIT[p.pos] ? 1.5 : 0) : p.con.yrs === 0 && L.phase === 'off' ? (p.res ? 0 : 1.5) : p.con.sal);
   if (sal > room + .01) return { msg: `That does not fit. You have ${money(Math.max(0, room))} of room for this deal.` };
-  if (signing && !canAdd(p)) return { msg: 'No open spot for him. Clear an active or reserve spot first.' };
+  if (signing && !roomFor(p)) return { msg: 'No open spot for him. Clear an active or reserve spot first.' };
   if (v >= .995 || (v >= .965 && chance(.5))) {
     if (signing) signTo(p, tid, sal, yrs); else { p.con = { sal, yrs }; p.neg = null; p.nt = holdUntil(); p.sy = thisYear(); }
     p.morale = clamp(p.morale + (v > 1.08 ? 14 : 8), 0, 100);
-    news(`${full(p)} ${signing ? 'signs with' : 'agrees to a new deal with'} ${tname(tid)}: ${yrs} year${yrs > 1 ? 's' : ''}, ${money(sal)} a year.`, { p: p.id }); return { ok: true, msg: `${full(p)} signs. ${yrs} year${yrs > 1 ? 's' : ''} at ${money(sal)}.` };
+    news(`${full(p)} ${signing ? 'signs with' : 'agrees to a new deal with'} ${tname(tid)}: ${yrs} year${yrs > 1 ? 's' : ''}, ${money(sal)} a year.`, { p: p.id }); return { ok: true, msg: `${full(p)} signs. ${yrs} year${yrs > 1 ? 's' : ''} at ${money(sal)}.${signing ? overT(overBy(tid), 1) : ''}` };
   }
   if (v < .7) { n.pat -= 2; p.morale = clamp(p.morale - 7, 0, 100); return { msg: n.pat > 0 ? `"That is an insult." The agent wants ${money(priceFor(n.ask, yrs))} for ${yrs} year${yrs > 1 ? 's' : ''}.` : 'The agent hangs up. Talks are off for now.' }; }
   n.pat--; const floor = (n.floor || (n.floor = n.ask.sal * .92)); n.ask = { ...n.ask, sal: Math.round(Math.max(floor, n.ask.sal * (.62 + v * .38)) * 10) / 10 };
   return { msg: n.pat > 0 ? `"We can move a little." New ask: ${money(priceFor(n.ask, yrs))} for ${yrs} year${yrs > 1 ? 's' : ''}. ${n.pat} more round${n.pat > 1 ? 's' : ''} before they walk.` : 'The agent walks away from the table for now.' };
 }
 const canAdd = p => activeN(me(), p.pos) < LIMIT[p.pos] || roster(me()).filter(x => x.res).length < MAX_RESERVE;
+// Trades and signings may take a team over the roster limit. It has to cut down before its next game: rosterProblem() holds a franchise
+// back until then, and in an online league the sim does it for whoever did not (js/online.js). The autopilot still only fills open spots.
+const mayGoOver = () => L.online ? !!L.over : !L.auto && (!L.mode || L.mode === 'franchise'), roomFor = p => mayGoOver() || canAdd(p);
+// How many players a team is over the limit. Before free agency opens nobody counts yet: contracts are about to end.
+const overBy = tid => L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1') ? 0 : Math.max(0, roster(tid).filter(p => p.res).length - MAX_RESERVE);
+const overT = (n, sp) => n > 0 ? `${sp ? ' ' : ''}You are ${n} over the roster limit. Cut ${n} before your next game.` : '';
+const overSoon = (tid, out, inn) => { // the same for a trade that is still on the table
+  const f = a => a.map(asset).filter(x => x && !isPick(x)); if (!mayGoOver() || !f(inn).length || L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1')) return '';
+  const n = afterTrade(tid, f(out), f(inn)).extra - MAX_RESERVE; return n > 0 ? ` You would be ${n} over the roster limit and have to cut ${n} before your next game.` : '';
+};
 function cutPlayer(p) { if(ttDeadEligible(p))ttRecordDead(p); const f = friendOf(p.id); if (f && inMe(f)) { f.morale = clamp(f.morale - 10, 0, 100); } const s = stars(p), quick = p.sg && p.sy === thisYear() && L.phase !== 'post'; p.cutAt = clockNow() + 20; release(p); if (quick) { L.brk = (L.brk || 0) + 1; L.rep = clamp(L.rep - 1.5, 0, 100); news(`Agents noticed: ${tname(me())} cut ${full(p)} soon after signing him.`, { p: p.id, bad: 1 }); } if (s >= 3.5) roster(me()).forEach(x => x.morale = clamp(x.morale - 2, 0, 100)); news(`${tname(me())} release ${full(p)}.`, { p: p.id }); }
 function toggleReserve(p) {
   if (p.res) { if (activeN(me(), p.pos) >= LIMIT[p.pos]) return `Active ${p.pos} spots are full (${LIMIT[p.pos]}). Swap him with a starter instead.`; p.res = false; keepPromise(p.id, 'start'); return ''; }
@@ -63,7 +73,7 @@ function tradeProblem(tid, mine, theirs) {
   if (tradeClosed()) return 'The trade deadline has passed. Trades reopen after the season.';
   const fresh = A.find(justSigned); if (fresh) return `${nm(fresh)} just signed. You can trade him ${fresh.nt % 20 ? 'from Week ' + (fresh.nt % 20) : 'after the season'}.`;
   if (L.jobs?.includes(tid)) return `The ${T(tid).name} offered you a job, so no trades with them right now.`; if ([...mine, ...theirs].map(asset).some(a => isPick(a) && usedPick(a))) return 'That pick has already been used.';
-  const m = afterTrade(me(), A, B), o = afterTrade(tid, B, A), before = capUsed(me()); if (m.extra > MAX_RESERVE) return 'You would have too many players. Reserve holds 5.'; if (m.cap > CAP + .01 && m.cap > before) return `You would be ${money(m.cap - CAP)} over the cap.`; if (o.cap > CAP + .01 && o.cap > capUsed(tid)) return `${tname(tid)} cannot fit that under the cap.`; return '';
+  const m = afterTrade(me(), A, B), o = afterTrade(tid, B, A), before = capUsed(me()); if (m.extra > MAX_RESERVE && !mayGoOver()) return 'You would have too many players. Reserve holds 5.'; if (m.cap > CAP + .01 && m.cap > before) return `You would be ${money(m.cap - CAP)} over the cap.`; if (o.cap > CAP + .01 && o.cap > capUsed(tid)) return `${tname(tid)} cannot fit that under the cap.`; return '';
 }
 // Free agents you sign cannot be traded for eight weeks, so signing players only to flip them does not pay.
 const clockNow = () => L.phase === 'off' || L.phase === 'pre' ? (L.year + (L.phase === 'off' ? 1 : 0)) * 20 : L.year * 20 + Math.min(L.week, 19);
@@ -228,7 +238,7 @@ function runWave(w) {
   for (const p of faPool()) {
     if (waveOf(p) > w) continue; const mine = L.offers[p.id], bids = liveBids(p).map(b => ({ ...b, u: appeal(p, b.tid, b) })).sort((a, b) => b.u - a.u), top = bids[0];
     if (mine) {
-      const u = appeal(p, me(), mine); if (!canAdd(p) || mine.sal > capRoom(me()) + 1.51) { res.push({ p: p.id, t: 'no', x: 'You no longer have room, so the offer was pulled.' }); }
+      const u = appeal(p, me(), mine); if (!roomFor(p) || mine.sal > capRoom(me()) + 1.51) { res.push({ p: p.id, t: 'no', x: 'You no longer have room, so the offer was pulled.' }); }
       else if (u >= .93 && (!top || u >= top.u)) { signTo(p, me(), mine.sal, mine.yrs); p.morale = 80; res.push({ p: p.id, t: 'yes', x: `signs with you: ${mine.yrs} yr, ${money(mine.sal)}${top ? `. ${tname(top.tid)} offered ${money(top.sal)}` : ''}` }); news(`${full(p)} (${spotOf(p)}, ${stars(p)} stars) signs with ${tname(me())}.`, { p: p.id, big: 1 }); logDeal(p); continue; }
       else if (top && u > top.u - .16 && raw(p) >= 2.8) { L.final.push({ p: p.id, tid: top.tid, u: top.u, rs: top.sal, ry: top.yrs, sal: mine.sal, yrs: mine.yrs }); continue; }
       else if (!top) { res.push({ p: p.id, t: 'no', x: 'said no to your offer. He is still available.' }); p.faDrop = (p.faDrop || 1) * .92; continue; }
@@ -239,7 +249,7 @@ function runWave(w) {
   L.offers = {}; for (const t of L.teams) if (!isMine(t.id)) tidyTeam(t.id); L.waveRes = res; return res;
 }
 function finalOffer(i, sal, yrs) { // one blind last offer against the rival
-  const f = L.final[i], p = P(f.p); L.final.splice(i, 1); const ok = sal && canAdd(p) && sal <= capRoom(me()) + 1.51 && appeal(p, me(), { sal, yrs }) >= f.u;
+  const f = L.final[i], p = P(f.p); L.final.splice(i, 1); const ok = sal && roomFor(p) && sal <= capRoom(me()) + 1.51 && appeal(p, me(), { sal, yrs }) >= f.u;
   if (ok) { signTo(p, me(), sal, yrs); logDeal(p); p.morale = 82; news(`${full(p)} picks ${tname(me())} after a last-minute offer.`, { p: p.id, big: 1 }); return `${full(p)} is yours: ${yrs} yr, ${money(sal)}.`; }
   signTo(p, f.tid, f.rs, f.ry); logDeal(p); news(`${full(p)} signs with ${tname(f.tid)}.`, { p: p.id }); return `${full(p)} chose ${tname(f.tid)} at ${money(f.rs)}.`;
 }

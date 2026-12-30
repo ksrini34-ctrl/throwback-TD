@@ -46,5 +46,5 @@ const collegeTxt = p => { const c = college(p), n = scoutNote(p); return `<p>${e
 Object.assign(ACT, {
   foc(id) { focusPick(P(id)); }, setfoc(id, k) { const p = P(id); p.foc = k; closeModal(); redo(); toast(k ? `${nm(p)} works on ${ATTR[k].toLowerCase()} from now on.` : `${nm(p)} works on everything.`); },
   drpos(k) { UI.sub.dr = k; UI.sub.dv = ''; ACT.view('draft'); },
-  udfa(id) { const p = P(id); if (!p || p.tid !== -2) return; if (roster(me()).length >= 33) return nope('Cut someone first.'); if (capRoom(me()) + 1.5 < 1) return nope('No cap room.'); const r = callUdfa(p); closeModal(); redo(); (r.ok ? toast : nope)(r.x); },
+  udfa(id) { const p = P(id); if (!p || p.tid !== -2) return; if (!mayGoOver() && roster(me()).length >= 33) return nope('Cut someone first.'); if (capRoom(me()) + 1.5 < 1) return nope('No cap room.'); const r = callUdfa(p); closeModal(); redo(); (r.ok ? toast : nope)(r.x + (r.ok ? overT(overBy(me()), 1) : '')); },
 });

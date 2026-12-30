@@ -28,7 +28,7 @@ function olDice(seed, f) {
 function olMake(real) { // a new league at the start of 2026, run by nobody yet
   const nw = UI.nw, mode = UI.modePick, step = UI.step; OL.making = 1; UI.modePick = null; UI.nw = { tid: 0, diff: 1, gd: 1, start: 1, real }; R23.seedReal = real;
   try { createLeague(0, 1, 1); } finally { OL.making = 0; R23.seedReal = false; UI.nw = nw; UI.modePick = mode; UI.step = step; }
-  Object.assign(L, { online: 1, auto: 1, mode: 'franchise', v: 200, build: R23.version, nobody: 0, olog: [], god: {}, goal: null }); L.opt = { ...L.opt, stories: 0, life: 0, real: 1 };
+  Object.assign(L, { online: 1, over: 1, auto: 1, mode: 'franchise', v: 200, build: R23.version, nobody: 0, olog: [], god: {}, goal: null }); L.opt = { ...L.opt, stories: 0, life: 0, real: 1 };
   L.news = []; news(`The ${L.year} season is here.`); olTidy(); return L;
 }
 // What only makes sense for one person's own franchise does not belong in a shared save.
@@ -52,12 +52,24 @@ function olProblem(a, b, give, get) {
   if (tradeClosed()) return 'The trade deadline has passed. Trades reopen after the season.';
   const A = give.map(asset).filter(x => !isPick(x)), B = get.map(asset).filter(x => !isPick(x));
   for (const [t, out, inn] of [[a, A, B], [b, B, A]]) {
-    const r = afterTrade(t, out, inn), now = afterTrade(t, [], []); if (r.extra > MAX_RESERVE && r.extra > now.extra) return `${tname(t)} would have too many players. The bench holds ${MAX_RESERVE}.`;
+    const r = afterTrade(t, out, inn), now = afterTrade(t, [], []); if (!L.over && r.extra > MAX_RESERVE && r.extra > now.extra) return `${tname(t)} would have too many players. The bench holds ${MAX_RESERVE}.`;
     if (r.cap > CAP + .01 && r.cap > now.cap) return `${tname(t)} would be ${money(r.cap - CAP)} over the salary cap.`;
   }
   return '';
 }
 const olAsk = (a, b, give, get) => olAs(a, () => withPicksPriced(() => tradeProblem(b, give, get) || (tradeEval(b, give, get).ratio >= .97 ? '' : 'They would not agree to that.')));
+// ---- over the roster limit ----
+// A trade may take a person's team over the limit (L.over: leagues simmed by version 3.5.0 or later, so that every device knows the rule).
+// They choose who goes, on their roster page. Whoever is still over when their next game is simmed gets cut down by the
+// computer, so nobody holds up the league.
+const olKeeping = (tids, f) => { const add = L.over ? [...tids].filter(t => !ROSTER_KEEP.has(t)) : []; add.forEach(t => ROSTER_KEEP.add(t)); try { return f(); } finally { add.forEach(t => ROSTER_KEEP.delete(t)); } };
+function olCutDown() { // right before the games: everybody with a game to play that has not been played already
+  for (const g of olWeek()) if (g.hs === undefined && !L.olres?.[olSlot(g)]) for (const t of [g.h, g.a]) {
+    if (!overBy(t)) continue; const was = roster(t).map(p => [p, p.con]); tidyTeam(t); const out = was.filter(([p]) => p.tid !== t);
+    for (const [p, con] of out) if (con) ttRecordDead({ tid: t, con }); // it costs the same as doing it yourself
+    if (out.length) news(`${tname(t)} ${does(t, 'are')} over the roster limit, so the computer releases ${andList(out.map(([p]) => `${full(p)} (${spotOf(p)})`))}.`, { big: 1 });
+  }
+}
 // Add one move to the league. The checks run again here, so a move that makes no sense changes nothing, on every device alike.
 function olApply(m) {
   return olDice(m.id, () => olAs(L.nobody, () => {
@@ -67,7 +79,7 @@ function olApply(m) {
       if (people.includes(to)) p.fl = now + 12; else delete p.fl; // the computer pays nothing extra for somebody you only just traded for
       if (isPick(p)) { p.own = to; continue; } p.tid = p.lastTid = to; p.res = false; p.blk = false; p.neg = null; p.sold = now + 20; p.morale = clamp(p.morale + 10, 45, 85);
     }
-    for (const t of [a, b]) { tidyTeam(t); if (L.phase !== 'off') { fillHoles(t); tidyTeam(t); } if (T(t).ord) delete T(t).ord; }
+    olKeeping(people, () => { for (const t of [a, b]) { tidyTeam(t); if (L.phase !== 'off') { fillHoles(t); tidyTeam(t); } if (T(t).ord) delete T(t).ord; } });
     NEED.key = ''; L.olog.unshift({ id: m.id, y: L.phase === 'off' ? L.year + 1 : L.year, w: weekLabel(), a, b, x, u: people.length > 1 ? 1 : 0 }); if (L.olog.length > 120) L.olog.length = 120;
     news(`Trade: ${tname(a)} ${does(a, 'send')} ${x[0]} to ${tname(b)} for ${x[1]}.`, { big: 1 }); return true;
   }));
@@ -81,6 +93,9 @@ let olMore = () => [], olBodies = {}; // pages other files add
 let olBookPlayed = () => { }; // the games people played themselves, see js/live.js
 function olStep() {
   if (L.phase === 'pre') { const p = OL.people(), a = L.teams.map(t => t.id).filter(t => !p.has(t)); L.me = L.nobody = a.length ? a[L.year % a.length] : 0; kickoffSeason(); }
+  if (L.over && L.phase !== 'off') olCutDown(); return olKeeping(OL.people(), olStepOn);
+}
+function olStepOn() {
   olBookPlayed(); if (L.phase !== 'off') { const g = myGame(); if (g && g.hs === undefined) bookResult(g, simOut(newGame(g.h, g.a, { po: L.phase === 'post' }))); finishWeek(); return; }
   const s = L.stage; for (const c of ['oc', 'dc']) if (!T(me())[c]) T(me())[c] = makeCoord(c);
   for (let n = 0; n < 6 && L.phase === 'off' && L.stage === s; n++) { L.final = []; const no = nextStage(); if (no && !/^fa/.test(s)) throw Error(no); }
@@ -97,7 +112,7 @@ const OL_RUNS = {
   year: { n: () => `To the ${L.year + 1} season`, stop: () => L.phase !== 'off', on: () => L.phase === 'off' && L.stage !== STAGES.at(-1) },
 };
 async function olSim(k, tell = () => { }) { // changes L; nothing is shared until it is uploaded
-  L.me = L.nobody;
+  L.me = L.nobody; L.over = 1;
   for (let n = 1; n < 40; n++) { olStep(); tell(olWhen()); if (OL_RUNS[k].stop(n)) break; await OL.rest(); }
   olTidy(); L.build = R23.version;
 }
@@ -198,15 +213,18 @@ const OL_TABS = [['home', 'Home'], ['team', 'Rosters'], ['trades', 'Trades'], ['
 const olTag = tid => { const w = OL.who(tid); return w ? ` <i class="ol-who">${esc(w.you ? 'You' : w.name)}</i>` : ''; }, olTeam = (tid, z = 26) => `${helmet(T(tid), z)} ${esc(tname(tid))}${olTag(tid)}`;
 const olOffers = () => OL.info.trades.filter(t => t.status === 'open' && !t.mine);
 function olGame(g) { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''}">${olTeam(t)}<b>${s ?? ''}</b></span>`; return `<div class="ol-game">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}</div>`; }
+// Somebody over the limit: what to do about it, and who else is, for the commissioner.
+const olOverNow = () => L.over && L.phase !== 'off' ? overBy(OL.tid) : 0, olOverWho = () => { const a = L.over ? OL.info.people.filter(p => !p.you && overBy(p.tid)) : []; return a.length ? ` ${esc(andList(a.map(p => p.name)))} ${a.length > 1 ? 'are' : 'is'} over the roster limit. Whoever does not cut before their game is simmed gets cut down by the computer.` : ''; };
+const olOverBar = () => { const n = olOverNow(); return n ? `<button class="ol-alert" data-a="oltab|team">You are ${n} over the roster limit. Choose who to cut before your next game, or the computer does it when the week is simmed ▸</button>` : ''; };
 let olBossText = () => 'Trades stay open between steps.';
 function olHome() {
   const t = T(OL.tid), people = OL.people(), offers = olOffers(), weeks = [...(L.sched || []).slice(1).filter(w => w.some(g => g.hs !== undefined)).map((w, i) => ['Week ' + (i + 1), w.filter(g => g.hs !== undefined)]), ...(['post', 'off'].includes(L.phase) ? L.po || [] : []).map((w, i) => [ROUND[i], w.filter(g => g.hs !== undefined)]).filter(x => x[1].length)], last = weeks.at(-1), pl = g => people.has(g.h) || people.has(g.a);
   const next = L.phase === 'reg' || L.phase === 'pre' ? L.sched[L.week] : L.phase === 'post' ? L.bracket : [], mine = next.find(g => g.h === t.id || g.a === t.id), div = standings(t.conf).divs[t.div], place = div.indexOf(t) + 1, nth = ['', '1st', '2nd', '3rd', '4th'][place];
   const nextTxt = mine ? (mine.h === t.id ? 'vs ' : 'at ') + olTeam(mine.h === t.id ? mine.a : mine.h, 22) : L.phase === 'off' ? 'After the offseason' : L.phase === 'post' ? L.alive?.flat().includes(t.id) ? 'Resting this round' : 'Season over' : 'Bye week';
   const runs = Object.entries(OL_RUNS).filter(([, r]) => r.on()), won = L.phase === 'off' && L.champ >= 0;
-  return (offers.length ? `<button class="ol-alert" data-a="oltab|trades">${offers.length === 1 ? `${esc(OL.who(offers[0].a)?.name || tname(offers[0].a))} sent you a trade offer` : `You have ${offers.length} trade offers`} ▸</button>` : '') + '<div class="ol-cols"><div>' +
+  return olOverBar() + (offers.length ? `<button class="ol-alert" data-a="oltab|trades">${offers.length === 1 ? `${esc(OL.who(offers[0].a)?.name || tname(offers[0].a))} sent you a trade offer` : `You have ${offers.length} trade offers`} ▸</button>` : '') + '<div class="ol-cols"><div>' +
     polPanel(esc(tname(t)), polRow('Record', recStr(t)) + (L.phase === 'pre' ? '' : polRow('Division', nth + ' of 4')) + polRow('Next game', nextTxt) + polRow('Cap space', money(Math.max(0, capRoom(t.id)))) + polRow('Trades', tradeClosed() ? 'Closed until after the season' : L.phase === 'off' ? 'Open' : 'Open through Week 12')) +
-    (OL.info.boss ? polPanel('Commissioner', `<p>${L.phase === 'off' ? olBossText() : 'Simming moves the league forward for everybody.'}</p><div class="v2row">${runs.map(([k, r], i) => polBtn('olsim|' + k, esc(r.n()), i ? '' : 'v2primary')).join('')}</div>` + polRow('Invite code', `<b class="ol-code">${esc(OL.info.code)}</b>`) + `<div class="v2row">${polBtn('olcopy', 'Copy code')}</div>`) : polPanel('Next sim', `<p>${esc(OL.info.people.find(p => p.boss)?.name || 'The commissioner')} is the commissioner and decides when the league moves on.</p>`)) + '</div><div>' +
+    (OL.info.boss ? polPanel('Commissioner', `<p>${L.phase === 'off' ? olBossText() : 'Simming moves the league forward for everybody.' + olOverWho()}</p><div class="v2row">${runs.map(([k, r], i) => polBtn('olsim|' + k, esc(r.n()), i ? '' : 'v2primary')).join('')}</div>` + polRow('Invite code', `<b class="ol-code">${esc(OL.info.code)}</b>`) + `<div class="v2row">${polBtn('olcopy', 'Copy code')}</div>`) : polPanel('Next sim', `<p>${esc(OL.info.people.find(p => p.boss)?.name || 'The commissioner')} is the commissioner and decides when the league moves on.</p>`)) + '</div><div>' +
     (won ? polPanel(L.year + ' champion', `<p class="ol-champ">${olTeam(L.champ, 44)}</p>`) : '') + (last ? polPanel(last[0] + ' results', last[1].filter(pl).map(olGame).join('') || last[1].map(olGame).join('')) : '') +
     polPanel('News', L.news.slice(0, 12).map(n => `<div class="v2newsrow"><small>${esc(n.w || '')}</small><p>${esc(n.x)}</p></div>`).join('') || '<p>No news yet.</p>') + '</div></div>';
 }
@@ -219,8 +237,8 @@ function olSelect(id, sel, skip) { // the people's teams first
   return `<div class="fd-tools"><select id="${id}" aria-label="Team">${g('People', x)}${g('Computer teams', y)}</select></div>`;
 }
 function olRoster() {
-  const u = olUI(), tid = u.team ?? OL.tid, a = roster(tid).sort(olByPos), ks = olPicks(tid);
-  return olSelect('ol-team', tid) + '<div class="ol-cols"><div>' + polPanel('Starters', a.filter(p => !p.res).map(p => olRow(p)).join('')) + '</div><div>' + polPanel(esc(tname(tid)), polRow('Record', recStr(T(tid))) + polRow('Cap space', money(Math.max(0, capRoom(tid)))) + (tid === OL.tid ? '' : `<div class="v2row">${polBtn('olwith|' + tid, 'Trade with them', 'v2primary')}</div>`)) + polPanel('Bench', a.filter(p => p.res).map(p => olRow(p)).join('') || '<p>Nobody.</p>') + polPanel('Draft picks', ks.map(k => polRow(esc(pickName(k)), k.o === tid ? 'Own' : 'From ' + esc(T(k.o).ab))).join('') || '<p>None.</p>') + '</div></div>';
+  const u = olUI(), tid = u.team ?? OL.tid, a = roster(tid).sort(olByPos), ks = olPicks(tid), over = tid === OL.tid ? olOverNow() : 0;
+  return olSelect('ol-team', tid) + '<div class="ol-cols"><div>' + polPanel('Starters', a.filter(p => !p.res).map(p => olRow(p)).join('')) + '</div><div>' + (over ? polPanel('Over the roster limit', `<p>Cut or trade ${over} before your next game. The bench holds ${MAX_RESERVE}. If you do not, the computer picks who goes when the week is simmed.</p>`) : '') + polPanel(esc(tname(tid)), polRow('Record', recStr(T(tid))) + polRow('Cap space', money(Math.max(0, capRoom(tid)))) + (tid === OL.tid ? '' : `<div class="v2row">${polBtn('olwith|' + tid, 'Trade with them', 'v2primary')}</div>`)) + polPanel('Bench', a.filter(p => p.res).map(p => olRow(p)).join('') || '<p>Nobody.</p>') + polPanel('Draft picks', ks.map(k => polRow(esc(pickName(k)), k.o === tid ? 'Own' : 'From ' + esc(T(k.o).ab))).join('') || '<p>None.</p>') + '</div></div>';
 }
 // ---- trades ----
 const olDeal = () => { const u = olUI(); u.tr ||= { tid: [...OL.people()].find(t => t !== OL.tid) ?? (OL.tid + 1) % 32, give: [], get: [], side: 'get', pos: 'All', q: '' }; const s = u.tr; if (s.tid === OL.tid) s.tid = (OL.tid + 1) % 32; s.give = s.give.filter(id => olHas(id, OL.tid)); s.get = s.get.filter(id => olHas(id, s.tid)); return s; };
@@ -230,9 +248,10 @@ function olList() { // what one side can put in
   const s = olDeal(), tid = s.side === 'get' ? s.tid : OL.tid, q = s.q.trim().toLowerCase(), has = new Set(s[s.side]), add = id => polBtn(`oladd|${s.side}|${id}`, has.has(id) ? 'Remove' : 'Add', has.has(id) ? 'selected' : ''), a = s.pos === 'Picks' ? [] : roster(tid).filter(p => (s.pos === 'All' || p.pos === s.pos) && (!q || full(p).toLowerCase().includes(q))).sort(olByPos), ks = q || !['All', 'Picks'].includes(s.pos) ? [] : olPicks(tid);
   return a.map(p => olRow(p, add(p.id))).join('') + ks.map(k => olAsset(k.id, add(k.id))).join('') || '<p>Nobody matches.</p>';
 }
+const olSoon = s => olAs(OL.tid, () => overSoon(OL.tid, s.give, s.get));
 function olVerdict(s) { // what a computer team thinks, or whether an offer can be sent
-  if (!s.give.length && !s.get.length) return { t: 'Add players or picks from both sides.' }; if (!s.give.length) return { t: 'Now add what you would send.', ...(OL.who(s.tid) ? olProblem(OL.tid, s.tid, s.give, s.get) ? {} : { ok: 1, t: 'You would send nothing back.' } : { more: 1 }) }; const no = olProblem(OL.tid, s.tid, s.give, s.get); if (no) return { t: no, bad: 1 }; if (OL.who(s.tid)) return { t: `${OL.who(s.tid).name} gets to say yes or no.`, ok: 1 };
-  return olAs(OL.tid, () => { const e = tradeProblem(s.tid, s.give, s.get); if (e) return { t: e, bad: 1 }; const r = tradeEval(s.tid, s.give, s.get).ratio; return r >= 1 ? { t: r >= 1.2 ? 'They would say yes right away.' : 'They would say yes.', ok: 1 } : { t: r >= .85 ? 'Close. Add a little.' : r >= .6 ? 'They want more.' : 'They are not interested in that.', more: s.get.length > 0 }; });
+  if (!s.give.length && !s.get.length) return { t: 'Add players or picks from both sides.' }; if (!s.give.length) return { t: 'Now add what you would send.', ...(OL.who(s.tid) ? olProblem(OL.tid, s.tid, s.give, s.get) ? {} : { ok: 1, t: 'You would send nothing back.' + olSoon(s) } : { more: 1 }) }; const no = olProblem(OL.tid, s.tid, s.give, s.get); if (no) return { t: no, bad: 1 }; if (OL.who(s.tid)) return { t: `${OL.who(s.tid).name} gets to say yes or no.` + olSoon(s), ok: 1 };
+  return olAs(OL.tid, () => { const e = tradeProblem(s.tid, s.give, s.get); if (e) return { t: e, bad: 1 }; const r = tradeEval(s.tid, s.give, s.get).ratio; return r >= 1 ? { t: (r >= 1.2 ? 'They would say yes right away.' : 'They would say yes.') + olSoon(s), ok: 1 } : { t: r >= .85 ? 'Close. Add a little.' : r >= .6 ? 'They want more.' : 'They are not interested in that.', more: s.get.length > 0 }; });
 }
 function olTrades() {
   const s = olDeal(), v = olVerdict(s), human = OL.who(s.tid), all = OL.info.trades, inn = olOffers(), out = all.filter(t => t.status === 'open' && t.mine), done = all.filter(t => t.status !== 'open' && !(t.status === 'withdrawn')).slice(0, 5), name = tid => esc(OL.who(tid)?.name || tname(tid));
@@ -300,11 +319,11 @@ Object.assign(ACT, {
       const now = OL.who(tid); if (!!now !== !!who) { nope('That team changed hands. Look at the trade again.'); return false; } const no = olProblem(OL.tid, tid, give, get) || (now ? '' : olAsk(OL.tid, tid, give, get)); if (no) { nope(no); return false; }
       return now ? OL.rpc('league_offer', { p_id: OL.id, p_to: tid, p_give: give, p_get: get }) : OL.rpc('league_cpu', { p_id: OL.id, p_to: tid, p_give: give, p_get: get, p_rev: OL.info.rev, p_move: OL.last });
     });
-    if (r) { const u = olUI(); if (u.tr) Object.assign(u.tr, { give: [], get: [] }); if (OL.open()) olDraw(1); if (!who) SND.play('trade'); toast(who ? `Offer sent to ${who.name}.` : 'Trade complete.'); }
+    if (r) { const u = olUI(); if (u.tr) Object.assign(u.tr, { give: [], get: [] }); if (OL.open()) olDraw(1); if (!who) SND.play('trade'); toast(who ? `Offer sent to ${who.name}.` : 'Trade complete.' + overT(olOverNow(), 1)); }
   },
   async olyes(id) {
     const rev = OL.info.rev; const r = await OL.act('Accepting the trade…', () => { const t = olTrade(id); if (!t || t.status !== 'open') { nope('That offer is gone.'); return false; } if (OL.info.rev !== rev) { nope('The league just moved on. Look at the offer again.'); return false; } const no = olProblem(t.a, t.b, t.give, t.get); if (no) { nope(no); return false; } return OL.rpc('league_answer', { p_trade: id, p_say: 'accepted', p_rev: OL.info.rev, p_move: OL.last }); });
-    if (r?.closed) nope('That offer is gone.'); else if (r) { SND.play('trade'); toast('Trade complete.'); }
+    if (r?.closed) nope('That offer is gone.'); else if (r) { SND.play('trade'); toast('Trade complete.' + overT(olOverNow(), 1)); }
   },
   async olno(id) { const r = await OL.act('Declining…', () => OL.rpc('league_answer', { p_trade: id, p_say: 'declined', p_rev: 0, p_move: 0 })); if (r) toast(r.closed ? 'That offer was already gone.' : 'Offer declined.'); return r; },
   async olpull(id) { const r = await OL.act('Withdrawing…', () => OL.rpc('league_answer', { p_trade: id, p_say: 'withdrawn', p_rev: 0, p_move: 0 })); if (r) toast(r.closed ? 'It was answered already.' : 'Offer withdrawn.'); },

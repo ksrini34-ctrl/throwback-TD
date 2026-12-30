@@ -163,11 +163,12 @@ function offseasonAge(p) {
   delete p.sore; if (p.inj) { p.inj.w -= 24; if (p.inj.w <= 0) comeBack(p); }
 }
 // ---- AI roster upkeep: best healthy players active, prospects and backups on reserve ----
+const ROSTER_KEEP = new Set(); // teams that nobody cuts players from right now: their manager has until the next game
 function tidyTeam(tid) {
   const r = roster(tid), val = p => raw(p) - (healthy(p) ? 0 : 20) + (p.career && healthy(p) ? L.career?.bench ? -15 : 25 : 0), extra = [];
   for (const pos of POS) { const a = r.filter(p => p.pos === pos).sort((x, y) => val(y) - val(x)); a.forEach((p, i) => { p.res = i >= LIMIT[pos]; if (p.res) extra.push(p); }); } pairBacks(tid, 1);
   const keep = p => (p.pot - 1) * (p.age < 26 ? 1 : .3) + raw(p) * .7 - (p.con ? p.con.sal / 9 : 0) + (healthy(p) ? 0 : raw(p) * .6);
-  extra.sort((a, b) => (b.career?1000:0)-(a.career?1000:0) || keep(b) - keep(a)).slice(MAX_RESERVE).filter(p=>!p.career).forEach(release);
+  if (!ROSTER_KEEP.has(tid)) extra.sort((a, b) => (b.career?1000:0)-(a.career?1000:0) || keep(b) - keep(a)).slice(MAX_RESERVE).filter(p=>!p.career).forEach(release);
   let n = 0; while (capRoom(tid) < 0 && n++ < 20) { const c = capCut(tid); if (!c) break; release(c); }
 }
 function release(p) { delete p.rest; delete p.bend; p.tid = -1; p.res = false; p.con = null; p.blk = false; delete p.susp; p.neg = null; p.role = null; }
@@ -227,7 +228,7 @@ function playOthers(list, po) { for (const g of list) if (g.hs === undefined && 
 // Your roster must be legal before games: 29 players, 5 on reserve, under the cap (injury fill-ins never count against you).
 function rosterProblem() {
   const r = roster(me()), res = r.filter(p => p.res).length, base = sum(r, p => p.con ? p.con.sal : 0) + sum(POS, pos => Math.max(0, LIMIT[pos] - activeN(me(), pos))) * RANDOM_COST + ttDeadCap(me());
-  if (res > MAX_RESERVE) return `You have ${res} players on reserve and the limit is ${MAX_RESERVE}. Cut or trade ${res - MAX_RESERVE}.`; if (base > CAP + .01) return `You are ${money(base - CAP)} over the cap. Cut, trade or rework a deal.`; return '';
+  if (res > MAX_RESERVE) return `You have ${res} players on reserve and the limit is ${MAX_RESERVE}. Cut or trade ${res - MAX_RESERVE} before your next game.`; if (base > CAP + .01) return `You are ${money(base - CAP)} over the cap. Cut, trade or rework a deal.`; return '';
 }
 function finishWeek() { // called once your own game is done (or you had a bye)
   if (L.phase === 'reg') {
