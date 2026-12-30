@@ -14,6 +14,13 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Run `supabase/friends.sql` once, after `schema.sql`. It only adds, so the live version keeps working. Without it the page says that friends are not switched on yet and everything else works as before.
 - For other files: `FR.friends`, `FR.load()`, and `are_friends`, `my_friend`, `fr_me` in SQL. Test: `tests/friends-browser.cjs`, run like `tests/online-browser.cjs`.
 
+## Version 3.9.0 — Young players, picks and contracts in trades
+
+- Young players are worth much more in trades: every year under 27 adds to the price (`tvYoung` in `js/tradevalue.js`), and teams pay for what a young passer may become.
+- Draft picks are worth about a third more (`PICKV5` in `js/value.js`): a first is about 27 late, 36 in the middle and 75 at the very top. The scale: a mid first is an 85 overall receiver of 26 (Garrett Wilson), Ashton Jeanty is a high first.
+- Contracts count both ways (`tvDeal`): a cheap deal adds up to 60%, more the longer it runs, and every million over the market comes off for every year left.
+- Online: `L.tv` 5. New leagues have it, older ones get it with the next sim or when the first person opens them (`league_up`, the "up" move now has `v: 309`), so trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live. Test: `node tests/tradevalue.cjs`.
+
 ## Version 3.8.1 — Four ratings
 
 - KS set Jalen Ramsey to 89 and Nick Cross, Amik Robertson and A.J. Terrell to 84. New leagues and single-player saves in 2026 have them (`nflSkillVersion` 309). Online leagues under way keep their ratings (`L.rt` 308), so `league_up` stays as it was in 3.8.0 and there is no database step.

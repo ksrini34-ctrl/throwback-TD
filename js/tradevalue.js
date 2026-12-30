@@ -1,22 +1,35 @@
 // What a player is worth in a trade (KS, 2026-12-30): by his real overall instead of his stars, with his age and his position counting for what
-// they really do. Takes over playerValue() from value.js and tt303.js. Picks keep their prices: a first is about 20 to 35, a second 10 to 14, a third 5.
+// they really do. Takes over playerValue() from value.js and tt303.js. Pick prices are in value.js.
 // Online leagues replay every trade on every device, so a league keeps the old prices until its commissioner sims it in a version that has these.
-// L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions, 4 has the package rules at the end.
+// L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions, 4 has the package rules at the end,
+// 5 pays more for young players and picks and counts contracts in full (KS, 2026-12-30: a mid first is an 85 overall receiver of 26, Jeanty a high first).
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
 const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
 const packages = () => newPrices() && (!L.online || L.tv >= 4);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 4; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 4; L.rt = Math.max(L.rt || 0, 308); nfl306Rerate(); return old(...a); }; }
+const youngPay = () => packages() && (!L.online || L.tv >= 5);
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 5; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 5; L.rt = Math.max(L.rt || 0, 308); nfl306Rerate(); return old(...a); }; }
 
 // Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.
-const TV_OVR = (v, qb) => { const low = qb ? 72 : 66; return 85 * Math.pow(clamp((ovrLine(v, OVR_PRO) - low) / (97 - low), 0, 1.07), packages() ? qb ? 2.4 : 2.8 : qb ? 2.1 : 2.45); };
+const TV_OVR = (v, qb, low = qb ? 72 : 66) => { return 85 * Math.pow(clamp((ovrLine(v, OVR_PRO) - low) / (97 - low), 0, 1.07), packages() ? qb ? 2.4 : 2.8 : qb ? 2.1 : 2.45); };
 // Passers first, then the men who rush them, protect them, catch from them and cover. Kickers go for a late pick at most.
 const TV_POS = { QB: 2, EDGE: 1.25, OT: 1.15, WR: 1.15, CB: 1.1, IDL: 1, DL: 1.1, DB: .95, S: .78, LB: .74, TE: .72, IOL: .7, RB: .62, K: .045 };
 // The last age at full price, and what every year after that takes off. Runners fall first and fastest, passers and kickers last.
 const TV_AGE = { QB: [31, .12], RB: [25, .17], WR: [27, .13], TE: [28, .13], OT: [29, .13], IOL: [29, .13], DL: [28, .13], LB: [27, .14], DB: [27, .14], K: [36, .15] };
 const tvAge = p => { const [top, cut] = TV_AGE[p.pos], over = p.age - top; return over > 0 ? Math.max(.08, 1 - over * cut) : p.pos === 'K' ? 1 : 1 + clamp(25 - p.age, 0, 4) * .05; };
+// Youth: what every year under 27 adds, on top of the football he still has in him. The part of a price above 45 gets half of it, so a young star
+// is worth a lot more without costing a whole draft. A young passer is still paid for what he may become: teams wait for him until about 26.
+const TV_YOUNG = [0, .16, .3, .44, .58, .7, .8], tvYoung = (p, v) => v <= 0 || p.pos === 'K' ? 0 : TV_YOUNG[clamp(27 - p.age, 0, 6)] * (Math.min(v, 45) + Math.max(0, v - 45) * .5);
+// The contract, both ways: how far under the market he plays and for how long adds up to 60%. Every million over it, for every year left, comes off.
+function tvDeal(p, v, y) { const g = dealGap(p, y); return g < 0 ? Math.max(-40, g * clamp(y, 1, 4) * .6) : dealOver(p) || v <= 0 ? 0 : v * .6 * clamp(g / Math.max(1, market(p)), 0, 1) * (.25 + .1875 * clamp(y, 0, 4)); }
+function youngWorth(p) {
+  const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66; let v = 0; outYears(p).forEach((s, i) => { v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
+  v *= (kindOf(p) === 'RB' ? .74 : TV_POS[kindOf(p)] ?? 1) * Math.min(1, tvAge(p)); v += tvYoung(p, v); v += tvDeal(p, v, y);
+  if (p.inj && p.inj.w > 6) v *= v > 0 ? .75 : 1; if (v > 0) v *= clamp(v / 8, .3, 1); return Math.max(-30, v);
+}
 function tradeWorth(p) {
+  if (youngPay()) return youngWorth(p);
   const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1); let v = 0; outYears(p).forEach((s, i) => { v += TV_OVR(s, p.pos === 'QB') * YEARW[i] * (i < own ? 1 : .5); });
   v *= (TV_POS[kindOf(p)] ?? 1) * tvAge(p);
   // A cheap deal adds up to 35% of what he is worth as a player, so it cannot make a star out of a backup. A bad one can still sink him.
