@@ -249,6 +249,16 @@ begin
   return jsonb_build_object('id', l.id, 'name', l.name, 'meta', l.meta, 'in', exists (select 1 from public.league_members where league_id = l.id and user_id = auth.uid()),
     'people', (select jsonb_agg(jsonb_build_object('tid', tid, 'name', name) order by joined_at) from public.league_members where league_id = l.id));
 end $$;
+-- The whole league for somebody with the code, so they can look at a team before they take it over. Reads only.
+create or replace function public.league_scout(p_code text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare l record;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select id, rev, data into l from public.leagues where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g'));
+  if l.id is null then return null; end if;
+  return jsonb_build_object('rev', l.rev, 'data', translate(encode(l.data, 'base64'), E'\n', ''),
+    'moves', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'a', a, 'b', b, 'give', give, 'get', get) order by id), '[]') from public.league_moves where league_id = l.id));
+end $$;
 create or replace function public.league_join(p_code text, p_tid integer, p_who text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); x uuid;
 begin

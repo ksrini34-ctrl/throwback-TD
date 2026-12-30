@@ -4,7 +4,7 @@ const assert=require('assert'),crypto=require('crypto'),ok=n=>console.log('ok  '
 const {pool,call,refused,shot,person,errs,uid,bye:end}=await require('./online-service.cjs')('olchat');bye=end;
 const idle=p=>p.waitForFunction(()=>OL.open()&&!OL.busy,null,{timeout:60000}),ev=(p,f,x)=>p.evaluate(f,x),fits=async p=>assert.ok(await ev(p,()=>document.documentElement.scrollWidth<=innerWidth),'too wide');
 const A=await person('Ann'),B=await person('Bo',{width:390,height:844}),ua=uid('Ann'),ub=uid('Bo');
-await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Chat League');await A.click('[data-a="olpick|5"]');await A.click('[data-a=olmake]');await idle(A);const code=(await ev(A,()=>OL.info.code)),id=await ev(A,()=>OL.id);
+await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Chat League');await A.click('[data-a="olpick|5"]');await A.click('[data-a=tpok]');await A.click('[data-a=olmake]');await idle(A);const code=(await ev(A,()=>OL.info.code)),id=await ev(A,()=>OL.id);
 // 1. write, read, only in the league
 await A.click('[data-a="oltab|chat"]');await A.fill('#ocsay','Before Bo came');await A.keyboard.press('Enter');await A.waitForFunction(()=>OC.msgs.length===1);await call(ub,'league_join',{p_code:code,p_tid:9,p_who:'Bo'});await ev(B,id=>OL.enter(id),id);await idle(B);await B.waitForFunction(()=>OC.msgs.length===1);assert.equal(await ev(B,()=>ocNew()),0);
 await A.fill('#ocsay','<img src=x onerror="window.bad=1"> who wants a trade?');await A.click('[data-a=ocsend]');await A.waitForFunction(()=>OC.msgs.length===2);assert.equal(await A.inputValue('#ocsay'),'');await ev(A,async()=>{for(const t of ['I need a corner.','First pick is on the table.'])await OL.rpc('league_chat_say',{p_id:OL.id,p_body:t});await OC.pull()});

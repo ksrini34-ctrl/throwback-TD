@@ -7,7 +7,7 @@ const idle=p=>p.waitForFunction(()=>OL.open()&&!OL.busy,null,{timeout:120000}),c
 const same=async(...ps)=>{const a=await Promise.all(ps.map(p=>ev(p,()=>olPack())));for(const x of a.slice(1))assert.ok(x===a[0],'devices see different leagues')},fits=async p=>assert.ok(await ev(p,()=>document.documentElement.scrollWidth<=innerWidth),'too wide');
 const sim=async k=>{await ev(A,async k=>{await OL.sim(k)},k);await idle(A);await check(B)},stage=()=>ev(A,()=>L.stage),tap=async(p,a)=>{await p.click(`[data-a="${a}"]`);await idle(p)};
 const A=await person('Ann'),B=await person('Bo',{width:390,height:844}),ub=uid('Bo');
-await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Draft League');await A.click('[data-a="olpick|5"]');await A.click('[data-a=olmake]');await idle(A);const code=(await A.textContent('.ol-code')).trim(),id=await ev(A,()=>OL.id);
+await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Draft League');await A.click('[data-a="olpick|5"]');await A.click('[data-a=tpok]');await A.click('[data-a=olmake]');await idle(A);const code=(await A.textContent('.ol-code')).trim(),id=await ev(A,()=>OL.id);
 await call(ub,'league_join',{p_code:code,p_tid:9,p_who:'Bo'});await ev(B,id=>OL.enter(id),id);await idle(B);
 await sim('playoffs');await sim('title');assert.equal(await stage(),'review');for(let n=0;n<9&&await stage()!=='resign';n++)await sim('stage');assert.equal(await stage(),'resign');
 // 1. taking over and a new contract

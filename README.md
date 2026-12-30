@@ -13,6 +13,8 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Trades do not have to be position for position: what a team needs only nudges its price (`fitOf` in `js/tradevalue.js`), the trade finder no longer favours the spot you give up, and a franchise passer can be had for other positions if they win the deal by 10%. A spot left empty does not stop a trade: you are told, and computer teams sign somebody. Online from the first sim on this version (`L.tv` 3, `anyPos()`).
 - Overalls instead of stars, everywhere: every player, prospect, coach and unit shows a number (`ovrH` and `ovrT` in `js/ui.js`), prospects a range until they are scouted. Sorting, filters, free agency waves and goals are in overalls too. Stars are left only for college recruits, school prestige, favorites and exhibition challenges.
 - Every real NFL player has a new overall (`js/nfl-ovr-data.js`, made by `scripts/nfl-overalls`), and his skills are fitted to it (`nfl306Solve` in `js/nfl250.js`). Careers still in 2026 move each player by the difference and keep what he has gained or lost; later seasons are left alone; an online league moves when its commissioner sims. Test: `node tests/nflovr.cjs`.
+- See a team before you take it, when you start a franchise, create an online league or join one: ratings, cap room, best players, needs, injuries and picks. It is the real team: a franchise starts with the same dice as its preview, and joining reads the league with the new service function `league_scout`. Code: `js/pickteam.js`, `css/pickteam.css`.
+- Joining an online league works at any time of the year. Whoever joins takes over a computer team as it stands.
 
 ## Version 3.4.1 — Trade finder in online leagues
 

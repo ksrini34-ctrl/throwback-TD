@@ -1,0 +1,7 @@
+/* A team before you take it (js/pickteam.js), on top of css/officelook.css */
+#sheet:not(.full):has(>.dlg.tpdlg){max-width:760px}
+.tphead .ar{flex:none;display:grid;place-items:center;width:44px;height:56px;padding:0;border:0;background:none;cursor:pointer}.tphead>div{flex:1;min-width:0}.tphead{align-items:center}.fodh.tphead{padding-inline:12px}.tphead .hm{margin-bottom:12px}
+.tpbest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.tpbest>div{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--hair)}.tpbest .fc{width:40px;align-self:flex-end}.tpbest .fon{flex:1;min-width:0}.tpbest strong{font:400 28px/1 var(--head)}
+.tprows{margin-top:14px}.tprows>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:6px 0;font-size:var(--f2)}.tprows small{padding-top:2px}
+.tpwait{min-height:200px;display:grid;place-items:center;margin:0;text-align:center;font-size:var(--f3)}.tpdlg .fonote{margin:0 0 14px}
+@media(max-width:700px){.tphead .hm{width:58px;height:auto}.tphead{gap:8px}.tphead .ar{width:36px}.fodh.tphead{padding-inline:4px}.tpbest{grid-template-columns:minmax(0,1fr)}.tpbest>div{min-height:46px}.tprows>div{grid-template-columns:92px minmax(0,1fr)}}
