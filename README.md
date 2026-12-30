@@ -2,7 +2,7 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Version 3.5.0 — Over the roster limit until the next game
+## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency
 
 - Trades and signings can take a team over the roster limit (24 active players and 5 reserves). It has to cut down before its next game: a franchise cannot play or sim until then (`rosterProblem` in `js/league.js`). The salary cap still limits every move. Computer teams cut down by themselves. Code: `mayGoOver`, `overBy` and `overT` in `js/franchise.js`.
 - Online leagues: you choose who goes on the Rosters page and cannot start your own game before that. When the commissioner sims while somebody is still over, the computer cuts for them, so nobody holds up the league (`olCutDown` in `js/online.js`). It starts in a league with the first sim on this version (`L.over`).
