@@ -5,7 +5,8 @@ X=[0,.04,.1,.2,.35,.5,.7,1,1.3,1.7,2.4]; Y=[99,95,90,86,82,78.5,74.5,70,67.5,65.
 # Calls made by hand, all from KS (December 29 and 30, 2026). KS named who goes up or down and set Smith-Njigba 99 and Styles 90; the other numbers are Claude's.
 H=json.load(open('/tmp/nfl/hand.json')) if os.path.exists('/tmp/nfl/hand.json') else {"Jaxon Smith-Njigba":99,"Sonny Styles":90,"Drake Maye":91,"Dak Prescott":89,"Matthew Stafford":87,"Jayden Daniels":86,"C.J. Stroud":85,"Brock Purdy":99,
  "Bijan Robinson":99,"James Cook":97,"Chuba Hubbard":91,"Bucky Irving":90,"Ashton Jeanty":88,"Chris Olave":88,"Jordan Mailata":91,"Micah Parsons":98,"Zack Baun":90,"Derwin James":90,
- "Denzel Ward":96,"Pat Surtain II":98,"Christian Gonzalez":94,"Kevin Byard":84,"Dillon Thieneman":83,"DeShon Elliott":80,"Evan Williams":92,"Cam Little":90}
+ "Denzel Ward":96,"Pat Surtain II":98,"Christian Gonzalez":94,"Kevin Byard":84,"Dillon Thieneman":83,"DeShon Elliott":80,"Evan Williams":92,"Cam Little":90,
+ "Jalen Ramsey":89,"Nick Cross":84,"Amik Robertson":84,"A.J. Terrell":84}
 # How many players sit in the 90s, 80s, 70s and 60s, by position: the balance of Madden NFL 27 (position lists on maddenratings.com, December 30,
 # 2026), as [rank, overall]. Only the shape, never his rating there. DIV: ranks that are one list there and several spots here (LT + RT and so on).
 M=dict(QB=[(1,98),(2,97),(3,96),(4,95),(6,94),(8,91),(10,89),(12,87),(14,85),(16,82),(18,80),(20,79),(24,77),(28,74),(32,73),(38,71),(44,69),(53,67),(64,66),(75,64)],

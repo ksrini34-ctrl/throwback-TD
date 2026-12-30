@@ -2,6 +2,10 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.8.1 — Four ratings
+
+- KS set Jalen Ramsey to 89 and Nick Cross, Amik Robertson and A.J. Terrell to 84. New leagues and single-player saves in 2026 have them (`nflSkillVersion` 309). Online leagues under way keep their ratings (`L.rt` 308), so `league_up` stays as it was in 3.8.0 and there is no database step.
+
 ## Version 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
 
 - Injured players cannot be traded, in any mode or by any team, and trade finders, calls and the trade block leave them out (`noTrade` in `js/ir.js`). Only god mode and a commissioner's forced trade still can.

@@ -46,7 +46,7 @@ function nfl252Attributes(b,pos,spot,old){
    const ev=evidence[k];if(ev){const w=ev[1]*(scout[k]!==undefined?.45:1);q=q*(1-w)+(1+9*ev[0]/100)*w;}
    p.att[k]=Math.round(clamp(q,1,10)*10)/10;
  }
- const att=nfl305Anchor(b,p,r,scout);return old===true?att:nfl306Solve(p,(old===306?NFL_OVR1:old===307?NFL_OVR2:NFL_OVR)[b.i],old===306);
+ const att=nfl305Anchor(b,p,r,scout);return old===true?att:nfl306Solve(p,old===306?NFL_OVR1[b.i]:old===307?NFL_OVR2[b.i]:old===308?NFL_OVR3[b.i]??NFL_OVR[b.i]:NFL_OVR[b.i],old===306);
 }
 // The skills above give a player his shape. NFL_OVR says how good he is, so everything moves up or down together until his overall is that number.
 // His arm stays as measured, and his body moves a little at first and further only when his skills alone cannot get there.
@@ -77,7 +77,7 @@ function nfl305Anchor(b,p,r,scout){
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=308;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=309;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -105,13 +105,15 @@ function nfl250Lineup(tid){
 function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
  // Online KS decides for each set whether leagues under way get it. L.rt (308) says this one has the third set: made or simmed in 3.8.0 or later,
- // or brought up to date (js/olboss.js). Until then it goes by the 307 set, as it did when its moves were made.
- const set=L.online&&!(L.rt>=308)?307:308,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
+ // or brought up to date (js/olboss.js). Until then it goes by the 307 set, as it did when its moves were made. 309 is 3.8.1 (four players KS
+ // set by hand, NFL_OVR3): new leagues only, leagues under way stay on 308.
+ const set=!L.online||L.rt>=309?309:L.rt>=308?308:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
   const b=nflBioFor(p);if(!b||p.nflSkillVersion>=set||p.career||p.id===L.career?.pid)continue;
-  const at=p.spot;if(set===308&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
-  const now=nfl252Attributes(b,p.pos,p.spot,set===307?307:undefined);
+  if(p.nflSkillVersion===308&&NFL_OVR3[b.i]===undefined){p.nflSkillVersion=set;continue}
+  const at=p.spot;if(set>=308&&!(p.nflSkillVersion>=308)&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
+  const now=nfl252Attributes(b,p.pos,p.spot,set===309?undefined:set);
   if(fresh&&!p.st?.gp&&!p.car?.length&&!(L.online&&p.nflSkillVersion>305)){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
   else{const was=nfl252Attributes(b,p.pos,at,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
   p.nflSkillVersion=set;setAthleticCeilings(p);
