@@ -105,10 +105,13 @@ const IQ = {
 // How a runner moves sideways, from agility 1 to agility 10. He plants, pushes off, and carries that speed on a slant until he has squared up again.
 const CUT = {
   open: [.95, 2.8], crowd: [.7, 2.1], // yards one cut covers, with room and with two or more men close
-  plant: [.13, .025], // seconds with the foot in the ground before he goes anywhere
-  brake: [30, 95], push: [38, 100], square: [15, 24], // yards a second, each second: killing speed the other way, pushing off, straightening up
+  plant: [.12, .015], // seconds with the foot in the ground before he goes anywhere
+  brake: [34, 130], push: [42, 120], square: [15, 24], // yards a second, each second: killing speed the other way, pushing off, straightening up
   cost: [.88, .38], sink: [.3, .07], // forward speed a slant eats, and the part of his speed lost in the plant
   gas: [13, 36], // getting back up to speed
+  again: [.1, .04], turn: [.06, .02], // seconds after a cut before the next one, and the extra when it goes back the other way
+  fake: [.78, .42], hesi: [1.1, .6], // seconds before a cut can fool a defender again, and before a stop and go
+  early: .28, // a swipe made this many seconds too soon still counts, as soon as he can
 }, byAgi = (r, ag) => r[0] + (r[1] - r[0]) * agi01(ag);
 const F = {
   G: null, keys: {}, on: false, st: 'idle', cam: 0, ents: [], ball: null, parts: [], shake: 0, msg: null, t: 0,
@@ -353,6 +356,7 @@ const F = {
   },
   // ---- you have the ball: he runs straight at the end zone, and the only move is a juke to either side ----
   runWithBall(e, dt) {
+    if (this.soon && !this.hes && !this.dv && this.jukeT <= 0 && this.jukeWait(this.soon) <= 1e-9) { const d = this.soon; this.soon = 0; this.juke(d); if (this.st !== 'live') return; }
     if (this.cutT > 0) this.cutT -= dt; if (this.slipT > 0) this.slipT -= dt; if (this.burst > 0) this.burst -= dt;
     const tired = clamp((this.pt - (this.gotAt || 0) - 2 - e.sta * .5) * .03, 0, .18), sp = e.spd * (e === this.qb && this.scram ? 1.12 : 1) * (1 - tired) * (this.burst > 0 ? 1.08 : 1) * ((this.space = this.inSpace(e)) ? RUN.gas : 1) * (this.slipT > 0 ? .5 : 1);
     if (this.dv) this.diving(e, dt); else
@@ -385,18 +389,19 @@ const F = {
   // Movement timing is independent of the defender-fake timer. A fresh swipe may
   // move the runner again as soon as he has planted his foot, in either direction.
   jukeRecovery(d,c=this.carrier) {
-    const ag=agi01(c.ag), arcade=gameArcade(), reverse=this.lastJDir && this.lastJDir!==d;
-    return (arcade?.055:.085)+(1-ag)*(arcade?.055:.085)+(reverse?(1-ag)*(arcade?.035:.075)+.015:0);
+    return (byAgi(CUT.again,c.ag)+(this.lastJDir&&this.lastJDir!==d?byAgi(CUT.turn,c.ag):0))*(gameArcade()?.7:1);
   },
-  // d: -1 up the screen, 1 down the screen. No automatic repeat or queued spam.
+  // Seconds until he can cut that way.
+  jukeWait(d) { return this.lastMove === 'j' ? Math.max(0, this.lastJ + (this.jukeDur || JUKE_T) + this.jukeRecovery(d) - this.pt) : 0; },
+  // d: -1 up the screen, 1 down the screen. One swipe is one cut. Only the last swipe made just before he is ready is kept (soon), so mashing does not pile up.
   juke(d) {
     if ((d!==1&&d!==-1) || !this.canMove() || this.jukeT > 0 || this.hes) return;
-    if(this.lastMove==='j' && this.pt-(this.lastJ??-9)<(this.jukeDur||JUKE_T)+this.jukeRecovery(d)) return;
+    if(this.jukeWait(d)>1e-9) return;
     if ((d < 0 ? this.carrier.y : W - this.carrier.y) < 1.1 && this.hurry()) return this.dead('oob'); // late in a half a juke into the sideline steps out and stops the clock
     const c=this.carrier, ag=agi01(c.ag), arc=gameArcade(), again=this.pt-(this.lastJ??-9)<.85 ? (this.chain=(this.chain||0)+1) : (this.chain=0);
     this.sideways=again&&this.lastJDir===d?(this.sideways||0)+1:0;this.lastJ=this.pt;this.lastMove='j';this.lastJDir=d;this.nextJ=0;this.path=0;this.slot=null;this.turnA=0;this.hole=null;
     this.jukeDir=d;this.moves++;this.ghosts=[];
-    const slip=this.slips(ag,again);const canFake=!slip&&!this.sideways&&this.pt-(this.lastFake??-9)>=(arc?.52:.68);this.cutSlip=canFake;
+    const slip=this.slips(ag,again);const canFake=!slip&&!this.sideways&&this.pt-(this.lastFake??-9)>=byAgi(CUT.fake,c.ag)*(arc?.77:1);this.cutSlip=canFake;
     if(canFake)this.lastFake=this.pt;
     let near = null, nd = 3.6; for (const e of this.def) { const q = this.dist(e, c); if (!e.eng && e.stun <= 0 && !(e.bite > 0) && e.x > c.x - .6 && q < nd) { nd = q; near = e; } } // only the closest man in front can bite
     if (canFake && near && chance(clamp(.48 - (near.tk - 6) * .055 - (near.r === 'LB' ? .07 : 0) + (c.ag - 6.2) * .095 - ((near.ag || 5) - 6) * .045 + clamp(near.vy * -d * .025, -.1, .1) - Math.min(3,again) * (.045 - .02 * this.D.soft) - (1.03 - this.D.react) * .8 - this.wise(d) + wxRule(this.G).bite, .06, .85))) { near.bite = .30; this.cutSlip=false; near.by = c.y - d * .6; this.res.brk = (this.res.brk || 0) + 1; (this.res.miss || (this.res.miss = [])).push(near.p); }
@@ -415,7 +420,7 @@ const F = {
   hesiTimes(ag) { const k = agi01(ag); return { stop: .23 - .14 * k, hold: .07, go: .34 - .18 * k }; },
   reactTime(e) { return (.52 - .36 * agi01(e.ag || 5)) * clamp(.4 + this.D.react * .6, .6, 1.3) * wxRule(this.G).late; },
   hesi() {
-    if (!this.canMove() || this.hes || this.jukeT > 0 || this.pt - (this.lastJ ?? -9) < (gameArcade()?.72:1.05)) return;
+    if (!this.canMove() || this.hes || this.jukeT > 0 || this.pt - (this.lastJ ?? -9) < byAgi(CUT.hesi, this.carrier.ag) * (gameArcade() ? .7 : 1)) return;
     const c = this.carrier, again = this.pt - (this.lastJ ?? -9) < 1.5 ? (this.chain = (this.chain || 0) + 1) : (this.chain = 0), H = this.hes = { t: 0, v: Math.hypot(c.vx, c.vy), ...this.hesiTimes(c.ag) }; if (this.slips(agi01(c.ag), 0)) { H.hold += .12; H.go *= 1.5; } this.lastJ = this.pt; this.lastMove = 'h'; this.nextJ = 0; this.moves++;
     const free = this.def.filter(e => !e.eng && e.stun <= 0 && !(e.bite > 0) && e.x > c.x - 6 && this.dist(e, c) < 7), crowd = free.filter(e => this.dist(e, c) < 4).length > 2; let near = null, nd = 5.2;
     for (const e of free) { e.hz = this.reactTime(e) * (again ? .4 : 1); const q = this.dist(e, c); if (e.x > c.x - .6 && q > 1.1 && q < nd) { nd = q; near = e; } }
@@ -429,7 +434,7 @@ const F = {
     if (a >= H.go) { this.hes = null; this.burst = .25 + .4 * agi01(e.ag); this.cutT = 0; }
   },
   // Every swipe lands here. One made while the ball is in the air or being handed over is played as soon as he has it.
-  swipe(d) { if (this.canMove() && this.G.tut) Tut.did[d === 'h' || d === 'f' ? d : 'j'] = 1; if (this.canMove()) d === 'h' ? this.hesi() : d === 'f' ? this.dive() : this.juke(d); else if (d === 'f') return; else if (this.st === 'air' || (this.st === 'live' && !this.passing && !this.handed)) { this.early = d; this.earlyAt = this.pt; } },
+  swipe(d) { if (this.canMove() && this.G.tut) Tut.did[d === 'h' || d === 'f' ? d : 'j'] = 1; if (this.canMove()) { const w = typeof d === 'number' && !this.hes ? this.jukeWait(d) : 0; this.soon = w > 1e-9 && w <= CUT.early ? d : 0; d === 'h' ? this.hesi() : d === 'f' ? this.dive() : this.juke(d); } else if (d === 'f') return; else if (this.st === 'air' || (this.st === 'live' && !this.passing && !this.handed)) { this.early = d; this.earlyAt = this.pt; } },
   playEarly() { const d = this.early; this.early = 0; if (d && this.pt - this.earlyAt < .8) d === 'h' ? this.hesi() : this.juke(d); },
   canMove() { return !this.dv && this.st === 'live' && this.carrier && !this.carrier.sd && (this.carrier !== this.qb || this.scram); },
   // The widest opening near the quarterback when he takes off. He drifts to it until he crosses the line or you juke.
@@ -598,7 +603,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     G.running = !(r.k === 'inc' || r.oob || r.td || r.k === 'int' || r.k === 'fum'); const out = applyPlay(G, o); if (out === 'downs') { say(G, 'Turnover on downs'); G.running = false; } if (out === 'safety') { say(G, 'Safety. Two points for the defense', 1); G.running = false; } if (G.newQ) { G.running = false; } G.log.at(-1).sc = [...G.sc]; if(this.ttTimeout&&G.running&&!G.over&&G.to[this.ui.mine]>0){G.to[this.ui.mine]--;G.running=false;SND.play('timeout');toast('Timeout. The clock stops.')} this.ttTimeout=false;this.reset();
   },
   reset0() { this.reset(1); }, // clears a play without moving the game on
-  reset(quiet) { this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.gather = 0; this.sure = 0; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.carry = 0; this.stepOut = false; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.slipT = 0; this.slipAt = null; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
+  reset(quiet) { this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.gather = 0; this.sure = 0; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.carry = 0; this.soon = 0; this.stepOut = false; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.slipT = 0; this.slipAt = null; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
   // ---- kicking: the first tap stops the power bar, the second stops the swinging arrow ----
   kick(kind) {
     const G = this.G, xp = kind === 'xp', d = xp ? (L.college?20:33) : fgDist(G), o = G.tm[G.poss], D = G.tm[1 - G.poss], k = o.lu.K[0], x = 120 - d, ks = this.kit[G.poss], kd = this.kit[1 - G.poss], v = this.wide();
@@ -734,13 +739,14 @@ function bindField(cv) {
   const box = document.querySelector('#game'); let p = null; const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, onBack = (x, y) => { if (!F.rb || !F.canGive()) return false; const d = e => Math.hypot(x / F.sc - F.sx(e.x), (y / F.sc - F.sy(e.y) + 8) * .9), b = d(F.rb); return b < Math.max(20, 26 / F.sc) && b < d(F.qb) + 3; };
   const onMan = (x, y) => F.st !== 'pre' ? null : F.elig.filter(e => e.r !== 'R').map(e => [e, Math.hypot(x / F.sc - F.sx(e.x) - 4, y / F.sc - F.sy(e.y) + 9)]).filter(a => a[1] < Math.max(19, 25 / F.sc)).sort((a, b) => a[1] - b[1])[0]?.[0]; // the receiver under your finger
   const aim = () => { F.keys = {}; if (F.st === 'live' && F.passing && F.carrier === F.qb && !F.scram) F.aim = { on: false, bullet: false }; };
-  // Reads moves from a finger. Juke: 9 px up or down counts, a slant counts; one cut per gesture. Hesi: 12 px back, to the right.
+  // Reads moves from a finger. Juke: 9 px up or down counts, a slant counts; one cut each way, so a finger that zigzags cuts back and forth without lifting. Hesi: 12 px back, to the right.
   const isBack = (dx, dy, n) => dx >= n && Math.abs(dy) < dx * .75, isSide = (dx, dy, n) => Math.abs(dy) >= n && Math.abs(dy) >= Math.abs(dx) * (dx > 0 ? .75 : .35);
   const isFwd = (dx, dy, n) => dx <= -n && Math.abs(dy) < -dx * .3; // forward, to the left: the dive
   const track = (x, y) => {
-    if (p.dir || p.hes || p.fwd) return; // one move per deliberate gesture; release before swiping again
+    if (p.dir && !p.hes && !p.fwd) { p.far = p.dir > 0 ? Math.max(p.far, y) : Math.min(p.far, y); if ((p.far - y) * p.dir >= 12) { p.dir = -p.dir; p.far = y; F.swipe(p.dir); } return; }
+    if (p.dir || p.hes || p.fwd) return; // one move per deliberate gesture
     const dx = x - p.x, dy = y - p.y; if (!p.hes && isBack(dx, dy, 12)) { p.hes = 1; p.x = x; p.y = y; return F.swipe('h'); }
-    if (isSide(dx, dy, p.hes ? 14 : 9) && !(p.hes && Math.abs(dy) < Math.abs(dx))) { p.dir = Math.sign(dy); p.far = y; p.slid = 0; F.swipe(p.dir); }
+    if (isSide(dx, dy, p.hes ? 14 : 9) && !(p.hes && Math.abs(dy) < Math.abs(dx))) { p.dir = Math.sign(dy); p.far = y; F.swipe(p.dir); }
     else if (!p.hes && !p.fwd && isFwd(dx, dy, 26)) { p.fwd = 1; F.swipe('f'); }
   }, loose = () => F.canMove() || F.st === 'air' || (F.st === 'live' && !F.passing && !F.handed);
   box.addEventListener('pointerdown', e => {
