@@ -91,7 +91,6 @@ function ogPage() {
   return '<div class="ol-cols"><div>' + (res?.length ? polPanel(`Your offers in round ${L.olfa.w}`, res.map(([n, pos, ok, x]) => `<div class="v2newsrow"><small>${pos}</small><p><b class="${ok ? 'ol-new' : ''}">${esc(n)}</b>. ${esc(x)}</p></div>`).join('')) : '') + left + '</div><div>' + ogHandPanel() + (fa && on ? polPanel('Offers you have out', bids.map(b => olRow(P(b.p), polBtn('ogoffer|' + b.p, 'Change'))).join('') + (bids.length ? polRow('In all', money(sum(bids, b => b.sal))) + '<p class="v2muted">You can offer more than you have. Once your room is gone, the rest no longer count.</p>' : '<p>None.</p>')) : '') + ogMoney() + (on ? ogOwn() : '') + '</div></div>';
 }
 olBodies.gm = ogPage;
-{ const old = olHome; olHome = function () { const h = old(); return olOffOn() ? h.replace('<div class="ol-cols"><div>', m => m + ogHandPanel(1)) : h; }; }
 
 // ---- an offer ----
 function ogOffer() {

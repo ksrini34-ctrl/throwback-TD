@@ -26,7 +26,7 @@ function omPut(tid, lu) { // whoever was picked and can play has his spot, the o
 }; }
 function omSync(tid) { // who is active and who is on the bench, after the manager or an injury changed something. Nobody is released here.
   const d = T(tid).dep || {}, r = roster(tid), val = p => raw(p) - (healthy(p) ? 0 : 20);
-  for (const pos of POS) { const pick1 = (d[pos] || []).filter(id => omFits(P(id), tid, pos) && healthy(P(id))); r.filter(p => p.pos === pos).sort((a, b) => pick1.includes(b.id) - pick1.includes(a.id) || val(b) - val(a)).forEach((p, i) => { p.res = i >= LIMIT[pos]; }); }
+  for (const pos of POS) { const pick1 = (d[pos] || []).filter(id => omFits(P(id), tid, pos) && healthy(P(id))); r.filter(p => p.pos === pos && !onIR(p)).sort((a, b) => pick1.includes(b.id) - pick1.includes(a.id) || val(b) - val(a)).forEach((p, i) => { p.res = i >= LIMIT[pos]; }); }
   pairBacks(tid, 1); for (const pos of ['DB', 'OT', 'IOL']) (d[pos] || []).forEach((id, i) => { const p = P(id); if (omFits(p, tid, pos)) p.spot = pos === 'DB' ? seatWant(pos, i) || p.nat : NAT[pos][i]; });
 }
 { const old = tidyTeam; tidyTeam = function (tid) { const r = old(tid); if (T(tid)?.dep) omSync(tid); return r; }; }

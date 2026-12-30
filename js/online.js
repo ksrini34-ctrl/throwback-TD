@@ -215,19 +215,7 @@ const olOffers = () => OL.info.trades.filter(t => t.status === 'open' && !t.mine
 function olGame(g) { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''}">${olTeam(t)}<b>${s ?? ''}</b></span>`; return `<div class="ol-game">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}</div>`; }
 // Somebody over the limit: what to do about it, and who else is, for the commissioner.
 const olOverNow = () => L.over && L.phase !== 'off' ? overBy(OL.tid) : 0, olOverWho = () => { const a = L.over ? OL.info.people.filter(p => !p.you && overBy(p.tid)) : []; return a.length ? ` ${esc(andList(a.map(p => p.name)))} ${a.length > 1 ? 'are' : 'is'} over the roster limit. Whoever does not cut before their game is simmed gets cut down by the computer.` : ''; };
-const olOverBar = () => { const n = olOverNow(); return n ? `<button class="ol-alert" data-a="oltab|team">You are ${n} over the roster limit. Choose who to cut before your next game, or the computer does it when the week is simmed ▸</button>` : ''; };
 let olBossText = () => 'Trades stay open between steps.';
-function olHome() {
-  const t = T(OL.tid), people = OL.people(), offers = olOffers(), weeks = [...(L.sched || []).slice(1).filter(w => w.some(g => g.hs !== undefined)).map((w, i) => ['Week ' + (i + 1), w.filter(g => g.hs !== undefined)]), ...(['post', 'off'].includes(L.phase) ? L.po || [] : []).map((w, i) => [ROUND[i], w.filter(g => g.hs !== undefined)]).filter(x => x[1].length)], last = weeks.at(-1), pl = g => people.has(g.h) || people.has(g.a);
-  const next = L.phase === 'reg' || L.phase === 'pre' ? L.sched[L.week] : L.phase === 'post' ? L.bracket : [], mine = next.find(g => g.h === t.id || g.a === t.id), div = standings(t.conf).divs[t.div], place = div.indexOf(t) + 1, nth = ['', '1st', '2nd', '3rd', '4th'][place];
-  const nextTxt = mine ? (mine.h === t.id ? 'vs ' : 'at ') + olTeam(mine.h === t.id ? mine.a : mine.h, 22) : L.phase === 'off' ? 'After the offseason' : L.phase === 'post' ? L.alive?.flat().includes(t.id) ? 'Resting this round' : 'Season over' : 'Bye week';
-  const runs = Object.entries(OL_RUNS).filter(([, r]) => r.on()), won = L.phase === 'off' && L.champ >= 0;
-  return olOverBar() + (offers.length ? `<button class="ol-alert" data-a="oltab|trades">${offers.length === 1 ? `${esc(OL.who(offers[0].a)?.name || tname(offers[0].a))} sent you a trade offer` : `You have ${offers.length} trade offers`} ▸</button>` : '') + '<div class="ol-cols"><div>' +
-    polPanel(esc(tname(t)), polRow('Record', recStr(t)) + (L.phase === 'pre' ? '' : polRow('Division', nth + ' of 4')) + polRow('Next game', nextTxt) + polRow('Cap space', money(Math.max(0, capRoom(t.id)))) + polRow('Trades', tradeClosed() ? 'Closed until after the season' : L.phase === 'off' ? 'Open' : 'Open through Week 12')) +
-    (OL.info.boss ? polPanel('Commissioner', `<p>${L.phase === 'off' ? olBossText() : 'Simming moves the league forward for everybody.' + olOverWho()}</p><div class="v2row">${runs.map(([k, r], i) => polBtn('olsim|' + k, esc(r.n()), i ? '' : 'v2primary')).join('')}</div>` + polRow('Invite code', `<b class="ol-code">${esc(OL.info.code)}</b>`) + `<div class="v2row">${polBtn('olcopy', 'Copy code')}</div>`) : polPanel('Next sim', `<p>${esc(OL.info.people.find(p => p.boss)?.name || 'The commissioner')} is the commissioner and decides when the league moves on.</p>`)) + '</div><div>' +
-    (won ? polPanel(L.year + ' champion', `<p class="ol-champ">${olTeam(L.champ, 44)}</p>`) : '') + (last ? polPanel(last[0] + ' results', last[1].filter(pl).map(olGame).join('') || last[1].map(olGame).join('')) : '') +
-    polPanel('News', L.news.slice(0, 12).map(n => `<div class="v2newsrow"><small>${esc(n.w || '')}</small><p>${esc(n.x)}</p></div>`).join('') || '<p>No news yet.</p>') + '</div></div>';
-}
 function olRow(p, act = '') {
   return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">${outT(p)}</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
 }
@@ -272,7 +260,7 @@ function olPeople() {
 }
 function olLeague() { return polLeagueBody().replace(/data-a="(polleague|polmetric|p)\|/g, (_, k) => `data-a="ollg|${k}|`).replace(/<button[^>]*data-a="poloriginal\|[^>]*>[^<]*<\/button>/g, ''); }
 function olPage() {
-  const u = olUI(), n = olOffers().length, tabs = [OL_TABS[0], ...olMore(), ...OL_TABS.slice(1)].map(([k, t]) => [k, k === 'trades' && n ? `Trades (${n})` : t]), body = { home: olHome, team: olRoster, trades: olTrades, league: olLeague, people: olPeople, ...(olMore().length ? olBodies : {}) }[u.page] || olHome;
+  const u = olUI(), n = olOffers().length, tabs = [OL_TABS[0], ...olMore(), ...OL_TABS.slice(1)].map(([k, t]) => [k, k === 'trades' && n ? `Trades (${n})` : t]), body = { team: olRoster, trades: olTrades, league: olLeague, people: olPeople, ...(olMore().length ? olBodies : {}) }[u.page] || olPeople;
   return olShell(esc(OL.info.name), esc(olWhen()) + (OL.err ? ` · <span class="fd-why">${esc(OL.err)}</span>` : ''), polTabs(tabs, u.page, 'oltab') + body(), polBtn('olexit', 'All leagues'));
 }
 function olDraw(top) {

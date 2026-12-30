@@ -302,26 +302,7 @@ olBookPlayed = () => { if (L.olres && L.phase !== 'off') for (const g of olWeek(
 { const old = OL.sim; OL.sim = async function (k) { this.unfinished = null; if (!this.busy && this.info?.boss && this.info.games?.some(g => g.status === 'live')) try { const a = await this.rpc('league_live', { p_id: this.id }); this.unfinished = []; for (const x of a) this.unfinished.push([x.slot, await Cloud.unpack(x.state)]); } catch (e) { return nope(olWhy(e)); } try { return await old.call(this, k); } finally { this.unfinished = null; } }; }
 { const old = olSim; olSim = async function (...a) { for (const [slot, raw] of OL.unfinished || []) try { olAs(L.nobody, () => olFinishLive(slot, raw)); } catch (e) { console.warn('Live game', slot, e.message); } return old(...a); }; }
 { const old = OL.tell; OL.tell = function (d) { const t = old.call(this, d); if (t || !d.was) return t; const g = olMine(), now = olLive(g), was = d.was.games?.find(x => x.slot === now?.slot); if (!g || !now || now.status !== 'open') return ''; const o = g.h === this.tid ? 1 : 0; return now.here[o] && !was?.here[o] ? `${this.who(o ? g.a : g.h)?.name || 'Your opponent'} is ready to play you.` : ''; }; }
-// Next game on the league's first page: play it, join it, or see how it ended.
-function olPlayPanel() {
-  const g = olMine(); if (!g || !Cloud.signedIn()) return ''; const home = g.h === OL.tid, o = home ? g.a : g.h, them = OL.who(o), r = olRes(g), x = olLive(g), i = home ? 0 : 1, up = x?.here[1 - i], n = them ? esc(them.name) : esc(tname(o)); let body, go = '';
-  if (r) body = `<p>${r.sc[i] > r.sc[1 - i] ? 'You won' : r.sc[i] < r.sc[1 - i] ? 'You lost' : 'You tied'} ${r.sc[i]}-${r.sc[1 - i]}. It counts when the commissioner sims the week.</p>`;
-  else if (x && !x.mine && x.status !== 'open') body = `<p>${n} is finishing this game against the computer. ${olBrief(x)}</p>`;
-  else if (x?.status === 'live') { body = `<p>Your game is still going. ${olBrief(x)}${them && x.live !== false && up ? ` ${n} is there.` : ''}</p>`; go = 'Back to the game'; }
-  else if (them) { body = up ? `<p><b class="ol-new">${n} is ready and waiting for you.</b></p>` : `<p>You both have to be here to play. ${n} sees when you are waiting.</p>`; go = up ? `Play ${n} now` : `Play ${n} live`; }
-  else { body = `<p>Play your offense yourself. The computer runs ${esc(tname(o))}.</p>`; go = 'Play this game'; }
-  return polPanel((home ? 'vs ' : 'at ') + olTeam(o, 26), body + polRow('Quarters', L.set.q / 60 + ' minutes') + polRow('Difficulty', DIFF[L.diff].n) + (go ? `<div class="v2row">${polBtn('lvplay', go, 'v2primary')}</div>` : ''));
-}
 const olBrief = x => x.brief?.sc ? `${+x.brief.sc[0] || 0}-${+x.brief.sc[1] || 0} ${x.brief.q > 4 ? 'in overtime' : `in the ${['', '1st', '2nd', '3rd', '4th'][x.brief.q] || ''} quarter`} (home team first).` : '';
-function olPlayed() { // this week's games that belong to people
-  const p = OL.people(), a = olWeek().filter(g => g.hs === undefined && (p.has(g.h) || p.has(g.a))); if (!a.length) return ''; const st = g => { const r = olRes(g), x = olLive(g); return r ? 'Final' : x?.status === 'live' ? x.here.some(Boolean) ? 'Being played' : 'Started' : x?.here.some(Boolean) ? 'Waiting to start' : 'Not played yet'; };
-  return polPanel('Games people play this week', a.map(g => { const r = olRes(g); return olGame(r ? { ...g, hs: r.sc[0], as: r.sc[1] } : g).replace(/<\/div>$/, `<small>${st(g)}</small></div>`); }).join('') + (OL.info.boss ? '<p class="v2muted">Games nobody plays are simmed with the week.</p>' : ''));
-}
-{ const old = olHome; olHome = function () {
-  let h = old(); if (L.phase === 'off') return h; const boss = OL.info.boss ? polPanel('Rules for games people play', cxRow('Quarter length', '', [120, 180, 240, 300].map(q => polBtn(`lvrule|q|${q}`, q / 60 + ' min', L.set.q === q ? 'selected' : '')).join('')) + cxRow('Difficulty', '', DIFF.map((d, i) => polBtn(`lvrule|diff|${i}`, d.n, L.diff === i ? 'selected' : '')).join(''))) : '';
-  return h.replace('<div class="ol-cols"><div>', () => '<div class="ol-cols"><div>' + olPlayPanel()).replace('</div><div>', () => boss + '</div><div>' + olPlayed());
-}; }
-
 // ==== exhibitions between two people ====
 const lvUI = () => olUI(), LV_SRC = [['nfl', 'NFL rosters'], ['fiction', 'Fictional players']];
 async function lvMine() { const u = olUI(); if (!Cloud.signedIn()) return; try { const a = await OL.rpc('live_mine'); if (UI.ol !== u) return; u.games = a; u.err = ''; } catch (e) { if (UI.ol !== u) return; u.err = olWhy(e); } if (!L && !LV.id && UI.step === 'online' && u.page === 'ex') titleScreen(); }

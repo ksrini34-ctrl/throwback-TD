@@ -5,7 +5,7 @@ const otName = tid => esc(OL.who(tid)?.name || tname(tid)), otOut = () => OL.inf
 const otGo = (sec, top = 1) => { const u = olUI(); u.page = 'trades'; u.ts = sec; closeModal(); olDraw(top); };
 // The deal as the drawing helpers know it, and their buttons turned into the ones online leagues use.
 const otDeal = s => ({ tid: s.tid, mine: s.give, theirs: s.get }), otSwap = h => h.replace(/data-a="tr\|mine\|/g, 'data-a="oladd|give|').replace(/data-a="tr\|theirs\|/g, 'data-a="oladd|get|').replace(/data-a="tradd\|mine\|/g, 'data-a="otpick|give|').replace(/data-a="tradd\|theirs\|/g, 'data-a="otpick|get|').replace(/data-a="p\|/g, 'data-a="olcard|');
-const otShut = () => tradeClosed() ? 'Trades are closed until after the season' : L.phase === 'reg' ? 'Trades close after week 12' : 'Open until week 12';
+const otShut = () => tradeClosed() ? 'Trades are closed until after the season' : !omSet('dead') ? 'Open until the season is over' : L.phase === 'reg' ? 'Trades close after week 12' : 'Open until week 12';
 
 // ---- the frame ----
 // The pages with this frame, other files add theirs: name, the action that opens a section, the menu, the section Back leads to.
@@ -14,7 +14,7 @@ const OT_TABS = { trades: { n: 'Trades', go: 'otgo', nav: OT_NAV, home: 'home' }
 function otPage(o) {
   const tab = o.tab || 'trades', F = OT_TABS[tab], t = T(OL.tid), r = capRoom(OL.tid), inn = olOffers().length, up = o.up || (o.sec === F.home ? 'oltab|home' : `${F.go}|${F.home}`);
   const item = ([k, n]) => `<button class="${k === o.sec ? 'foon' : ''}" ${k === o.sec ? 'aria-current="page"' : ''} data-a="${F.go}|${k}">${n}${k === 'offers' && inn ? ` (${inn})` : ''}</button>`;
-  const swaps = [...Object.entries(OT_TABS).map(([k, x]) => [k, x.n]), ...olMore()];
+  const swaps = [...Object.entries(OT_TABS).map(([k, x]) => [k, x.n]), ...olMore()].sort((a, b) => ohSort(a[0]) - ohSort(b[0]));
   return `<div class="fo fopage otpage" style="--tc:${t.c1};--tc2:${t.c2}">
     <button class="foid" data-a="oltab|team" title="Your roster">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
     <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.nav.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
@@ -44,7 +44,7 @@ const OT = {
   home() {
     const n = olOffers().length, out = otOut().length, r = roster(OL.tid), act = r.filter(p => !p.res).length, shut = tradeClosed(), men = L.teams.filter(t => t.id !== OL.tid && OL.who(t.id)), sell = L.teams.filter(t => t.id !== OL.tid && !OL.who(t.id) && stageOf(t.id) === 'sell').sort((x, y) => winPct(x) - winPct(y)).slice(0, 5);
     return otPage({ sec: 'home', t: 'Trades', foot: [btn('otgo|find', 'Trade finder'), btn('otgo|trade', 'Trade table', 'go')], body: foFacts([
-      ['Trades', shut ? 'Closed' : 'Open', shut ? 'Until after the season' : L.phase === 'reg' ? 'Deadline is week 12' : 'Until week 12', 'otgo|trade', shut ? '' : 'good'],
+      ['Trades', shut ? 'Closed' : 'Open', shut ? 'Until after the season' : !omSet('dead') ? 'No deadline' : L.phase === 'reg' ? 'Deadline is week 12' : 'Until week 12', 'otgo|trade', shut ? '' : 'good'],
       ['Offers to you', n || 'None', n ? 'Open them' : 'Nobody is waiting for you', 'otgo|offers', n ? 'flag' : ''], ['Offers you sent', out || 'None', out ? 'Waiting for an answer' : 'Nothing is open', 'otgo|offers'],
       ['Roster', `${act}/${ACTIVE}`, `${benchN(OL.tid)} of ${MAX_RESERVE} reserves${irNote(OL.tid)}`, 'oltab|team']])
       + `<div class="fotwo">${foBox('People in this league', men.length ? men.map(otTeamRow).join('') : foNone('Nobody has joined yet.'), foBtn('oltab|people', 'Managers'))}${foBox('Where you need help', `<div class="foneeds">${foNeedRows(6, 'otneed')}</div>`, foBtn('otgo|needs', 'Every position'))}${foBox('Computer teams that are selling', sell.length ? sell.map(otTeamRow).join('') : foNone('Nobody is selling right now.'), foBtn('otgo|stages', 'Every team'))}${foBox('Latest trades', (L.olog || []).slice(0, 4).map(x => `<button class="fonews" data-a="otall|1">${esc(tname(x.a))} sent ${esc(x.x[0])} to ${esc(tname(x.b))} for ${esc(x.x[1])}.</button>`).join('') || foNone('No trades yet.'), foBtn('otgo|past', 'Past trades'))}</div>` });
