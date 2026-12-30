@@ -22,3 +22,6 @@ KS found the ratings inflated and too much about this one season, and pointed at
 
 3.8.1 (version 309): KS set Jalen Ramsey 89, Nick Cross, Amik Robertson and A.J. Terrell 84. `NFL_OVR3` keeps their 3.8.0 numbers, because online leagues
 under way stay on 308. A later set needs `NFL_OVR3` to hold every player it changes (the 3.8.0 number) and a full `NFL_OVR4` for this one.
+
+3.9.0 (version 310): KS set Derrick Brown 90, run stopping first (`NFL_BEST`). `NFL_OVR4` has his 3.8.1 number. Online leagues under way got 310 on KS's word
+(the "up" move with v 309, `L.rt` 310).

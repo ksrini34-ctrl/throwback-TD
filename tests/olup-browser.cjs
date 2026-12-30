@@ -13,7 +13,7 @@ const old=await ev(A,async()=>{const men=roster(5).filter(p=>!p.res);for(let t=0
 db.root='';const open=async p=>{await p.goto(url);await ev(p,async id=>{await OL.enter(id)},id);await p.waitForFunction(()=>OL.open()&&!OL.busy)};
 await open(B);assert.deepEqual(await ev(B,()=>[L.over,L.tv,L.olmg,L.cm,L.week]),[1,5,1,1,old.wk]);
 // the new ratings are there at once, and nobody is still on an older set
-assert.deepEqual(await ev(B,()=>[L.irl,L.rt,Object.values(L.pl).filter(p=>nflBioFor(p)&&p.nflSkillVersion!==308).length]),[1,308,0]);
+assert.deepEqual(await ev(B,()=>[L.irl,L.rt,Object.values(L.pl).filter(p=>nflBioFor(p)&&p.nflSkillVersion!==310).length]),[1,310,0]);
 // the cap goes to 200M at once, and what was done before still counts by the old one
 assert.deepEqual(await ev(B,()=>[L.scap,CAP]),[200,200]);
 const words=await ev(B,()=>{const bad=[];for(const [t,xs] of [['run',['home','health','lineup','staff']],['fa',['home','men']],['rost',['home']]])try{ACT.oltab(t);if(/next sim. You|up to date|after the (commissioner|next)/i.test($('#app')?.innerText||document.body.innerText))bad.push(t)}catch(e){}return bad});assert.deepEqual(words,[]);

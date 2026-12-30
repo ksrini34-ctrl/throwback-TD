@@ -34,6 +34,10 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Contracts count both ways (`tvDeal`): a cheap deal adds up to 60%, more the longer it runs, and every million over the market comes off for every year left.
 - Online: `L.tv` 5. New leagues have it, older ones get it with the next sim or when the first person opens them (`league_up`, the "up" move now has `v: 309`), so trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live. Test: `node tests/tradevalue.cjs`.
 
+## Version 3.9.0 — Derrick Brown, and all ratings in every online league
+
+- KS set Derrick Brown to 90, run stopping first (`NFL_BEST`, `nflSkillVersion` 310). Single-player saves in 2026 and online leagues under way get him and the four of 3.8.1 (KS, 2026-12-30), the leagues in the "up" move with v 309 (`L.rt` 310). Players a commissioner has changed himself stay as they are.
+
 ## Version 3.8.1 — Four ratings
 
 - KS set Jalen Ramsey to 89 and Nick Cross, Amik Robertson and A.J. Terrell to 84. New leagues and single-player saves in 2026 have them (`nflSkillVersion` 309). Online leagues under way keep their ratings (`L.rt` 308), so `league_up` stays as it was in 3.8.0 and there is no database step.
