@@ -2,9 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Version 3.9.1 — Nick Cross at safety
+## Version 3.9.1 — Older stars keep their value, Nick Cross at safety
 
-- Nick Cross is a safety (`NFL_SPOT`), where he plays every snap, at the 84 KS set (`nflSkillVersion` 311). New leagues have it, single-player saves in 2026 get it when opened, online leagues with their next sim (`L.rt` 311). No database step.
+- Nick Cross is a safety (`NFL_SPOT`), where he plays every snap, at the 84 KS set (`nflSkillVersion` 311). New leagues have it, single-player saves in 2026 get it when opened, online leagues with the same step as the prices below (`L.rt` 311).
+- Good, great and elite players keep most of their trade value when they are old (`tvStill`, `tvOld` in `js/tradevalue.js`): the better the overall, the less each year past his prime takes off, and a big contract takes at most part of it. Teams that are buying or contending pay up to a fifth more for them, and rebuilding teams take less off. Veterans who are not good any more drop off as before.
+- Online: `L.tv` 6. Older leagues get both when the first person opens them (`league_up`, the "up" move now has `v: 310`); trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live.
 
 ## Version 3.9.0 — Trade deadline day
 

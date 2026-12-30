@@ -1,15 +1,18 @@
 // What players are worth in a trade: overall, age, position, and online leagues that have not moved to these prices yet.
 require('./load.cjs')(`
-olMake(true);check(L.tv===5&&youngPay()&&anyPos()&&packages(),'a new league has the new prices');
+olMake(true);check(L.tv===6&&oldPay()&&youngPay()&&anyPos()&&packages(),'a new league has the new prices');
 const all=Object.values(L.pl).filter(p=>p.tid>=0&&p.con),v=(pos,o,age,nat)=>{const p=JSON.parse(JSON.stringify(all.find(p=>p.pos===pos&&(!nat||p.nat===nat)&&!(p.inj?.w>6))));p.age=age;p.pot=0;p.con={yrs:3,sal:0};const r=rawAt(o),was=raw;for(let i=0;i<200;i++){const d=r-raw(p);if(Math.abs(d)<.01)break;for(const k in p.att)p.att[k]=clamp(p.att[k]+d*.6,.1,10)}p.con.sal=market(p);return playerValue(p)};
 const third=Math.max(...L.picks.filter(k=>k.r===3).map(pickValue)),first=avg(L.picks.filter(k=>k.r===1&&k.y===L.year+1),pickValue);
 for(const p of all)if(p.pos==='K')check(playerValue(p)<third,'a kicker is worth less than a good third: '+full(p)+' '+playerValue(p));
 check(v('QB',95,27)>v('WR',95,26)&&v('WR',95,26)>v('RB',95,25)&&v('RB',95,25)>v('K',95,27)*8,'positions');
-check(v('RB',92,24)>v('RB',92,27)*1.5&&v('RB',92,27)>v('RB',92,30)*1.5,'runners fade first');check(v('QB',92,30)>v('QB',92,34)*1.4,'passers fade late');
+check(v('RB',92,24)>v('RB',92,27)*1.4&&v('RB',92,30)/v('RB',92,25)<v('WR',92,30)/v('WR',92,25),'runners fade first '+['RB','WR'].map(k=>[24,25,27,30].map(a=>v(k,92,a).toFixed(0))).join(' | '));check(v('QB',92,30)>v('QB',92,34)*1.15&&v('RB',80,24)>v('RB',80,29)*4,'passers fade late, ordinary runners fast');
 check(v('WR',95,26)>v('WR',90,26)*1.25&&v('WR',90,26)>v('WR',85,26)*1.4,'every point of overall counts');
 // KS's own examples: a mid first is an 85 overall receiver of 26 (Garrett Wilson), Ashton Jeanty a high first. Contracts count both ways.
 {const by=n=>all.find(p=>full(p)===n),mid=PICKV5[1](.5),wil=playerValue(by('Garrett Wilson')),jea=playerValue(by('Ashton Jeanty'));console.log('mid first',mid.toFixed(0),'Garrett Wilson',wil.toFixed(0),'pick 5',PICKV5[1](1-4/31).toFixed(0),'Ashton Jeanty',jea.toFixed(0));check(Math.abs(wil/mid-1)<.12,'an 85 receiver of 26 is a mid first');check(jea>PICKV5[1](1-9/31)&&jea<PICKV5[1](1),'Jeanty is a high first');
 const p={...by('Garrett Wilson')},at=(sal,yrs)=>{p.con={sal,yrs};return playerValue(p)};check(at(3,4)>at(3,1)&&at(3,4)>at(8,4)&&at(8,4)>at(18,4)&&at(18,1)>at(18,4),'contracts both ways');check(v('WR',85,22)>v('WR',85,26)*1.3&&v('WR',85,26)>v('WR',85,29)*1.3,'young players');}
+// Old and still good (KS, 2026-12-30): an elite man keeps most of it, contenders pay the most, a rebuilding team still pays, and nobody old beats the same man younger.
+{const t30=v('WR',97,32),t26=v('WR',97,26);check(t30>t26*.5&&t30<t26,'elite at 32 '+t30+' '+t26);check(v('WR',90,31)>v('WR',90,26)*.45,'great at 31');check(v('WR',78,31)<3,'an old backup is still worth nothing');for(const o of [85,90,97])for(let a=27;a<38;a++)check(v('WR',o,a)>=v('WR',o,a+1)-.01,'older is never dearer '+o+' '+a);
+const by=n=>all.find(p=>full(p)===n),p=by('Trent Williams'),con=L.teams.find(t=>t.id&&leanOf(t.id)>=1).id,reb=L.teams.find(t=>t.id&&stageOf(t.id)==='reb').id,k=playerValue(p);check(stagePrice(p,con,false)>1.25&&stagePrice(p,reb,false)>.75,'contenders pay the most');console.log('Trent Williams, 38:',k.toFixed(0),'to a contender',(k*stagePrice(p,con,false)).toFixed(0),'to a rebuilding team',(k*stagePrice(p,reb,false)).toFixed(0));}
 const was=L.tv;delete L.tv;const k=all.filter(p=>p.pos==='K').sort((a,b)=>raw(b)-raw(a))[0],old=playerValue(k);L.tv=was;check(old>playerValue(k)*2,'a league from before keeps the old prices');
 console.log('average first',first.toFixed(0),'· 95 at each spot:',['QB','WR','OT','DL','DB','LB','TE','IOL','RB','K'].map(x=>x+' '+v(x,95,26).toFixed(0)).join(', '));
 // Every team in turn, one team alone has too few such swaps. Any position for any position: fair one for one swaps are as likely a yes at two different spots as at the same one.

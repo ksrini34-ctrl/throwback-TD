@@ -2,13 +2,15 @@
 // they really do. Takes over playerValue() from value.js and tt303.js. Pick prices are in value.js.
 // Online leagues replay every trade on every device, so a league keeps the old prices until its commissioner sims it in a version that has these.
 // L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions, 4 has the package rules at the end,
-// 5 pays more for young players and picks and counts contracts in full (KS, 2026-12-30: a mid first is an 85 overall receiver of 26, Jeanty a high first).
+// 5 pays more for young players and picks and counts contracts in full (KS, 2026-12-30: a mid first is an 85 overall receiver of 26, Jeanty a high first),
+// 6 lets good, great and elite players keep most of their value when they are old (KS, 2026-12-30).
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
 const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
 const packages = () => newPrices() && (!L.online || L.tv >= 4);
 const youngPay = () => packages() && (!L.online || L.tv >= 5);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 5; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 5; L.rt = 311; nfl306Rerate(); return old(...a); }; }
+const oldPay = () => youngPay() && (!L.online || L.tv >= 6);
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 6; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 6; L.rt = 311; nfl306Rerate(); return old(...a); }; }
 
 // Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.
@@ -23,9 +25,13 @@ const tvAge = p => { const [top, cut] = TV_AGE[p.pos], over = p.age - top; retur
 const TV_YOUNG = [0, .16, .3, .44, .58, .7, .8], tvYoung = (p, v) => v <= 0 || p.pos === 'K' ? 0 : TV_YOUNG[clamp(27 - p.age, 0, 6)] * (Math.min(v, 45) + Math.max(0, v - 45) * .5);
 // The contract, both ways: how far under the market he plays and for how long adds up to 60%. Every million over it, for every year left, comes off.
 function tvDeal(p, v, y) { const g = dealGap(p, y); return g < 0 ? Math.max(-40, g * clamp(y, 1, 4) * .6) : dealOver(p) || v <= 0 ? 0 : v * .6 * clamp(g / Math.max(1, market(p)), 0, 1) * (.25 + .1875 * clamp(y, 0, 4)); }
+// Old and still good: 0 at 77 overall, 1 from 95. The better he is, the less every year past his prime takes off, and the less he is expected to
+// fade. His contract can take at most 40% of an elite player's price. Somebody who could retire any year
+// (three years past DECLINE) loses a bit more. A veteran who is no longer good drops off as before.
+const tvStill = p => clamp((ovrLine(raw(p), OVR_PRO) - 77) / 18, 0, 1), tvOld = p => { const [top, cut] = TV_AGE[p.pos], over = p.age - top, q = tvStill(p); return over <= 0 ? 1 : Math.max(.08 + .36 * q, 1 - over * Math.min(cut, .17 - .04 * q) * (1 - .76 * q ** .7)) * (1 - .08 * clamp(p.age - DECLINE[p.pos] - 2, 0, 6)); };
 function youngWorth(p) {
-  const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66; let v = 0; outYears(p).forEach((s, i) => { v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
-  v *= (kindOf(p) === 'RB' ? .74 : TV_POS[kindOf(p)] ?? 1) * Math.min(1, tvAge(p)); v += tvYoung(p, v); v += tvDeal(p, v, y);
+  const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66, still = oldPay(), q = still ? tvStill(p) : 0, now = raw(p); let v = 0; outYears(p).forEach((s, i) => { if (s < now) s = now - (now - s) * (1 - .65 * q); v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
+  v *= (kindOf(p) === 'RB' ? .74 : TV_POS[kindOf(p)] ?? 1) * (still && p.pos !== 'K' ? tvOld(p) : Math.min(1, tvAge(p))); v += tvYoung(p, v); const deal = tvDeal(p, v, y); v += still && v > 0 ? Math.max(deal, q ? -v * (1.2 - .8 * q) : deal) : deal;
   if (p.inj && p.inj.w > 6) v *= v > 0 ? .75 : 1; if (v > 0) v *= clamp(v / 8, .3, 1); return Math.max(-30, v);
 }
 function tradeWorth(p) {
@@ -37,7 +43,12 @@ function tradeWorth(p) {
 }
 { const old = playerValue; playerValue = function (p) { return newPrices() ? tradeWorth(p) : old(p); }; }
 // A team that is starting over pays little for somebody who will be done before it is good again.
-{ const old = stagePrice; stagePrice = function (a, id, giving) { const v = old(a, id, giving); if (!newPrices() || giving || isPick(a) || id === me() || a.pos === 'K') return v; const over = a.age - TV_AGE[a.pos][0]; return over > 0 && leanOf(id) < 0 ? v * (1 - Math.min(over, 4) * .06) : v; }; }
+// Teams that are buying or contending pay the most for an old star, and do not let their own go cheap (KS, 2026-12-30). A team that is
+// starting over takes little off for somebody who is still that good.
+{ const old = stagePrice; stagePrice = function (a, id, giving) {
+  const v = old(a, id, giving); if (!newPrices() || isPick(a) || id === me() || a.pos === 'K') return v; const over = a.age - TV_AGE[a.pos][0], lean = over > 0 ? leanOf(id) : 0, q = lean && oldPay() ? tvStill(a) : 0;
+  if (lean > 0) return a.fl > clockNow() ? v : v * (1 + (giving ? .1 : .2) * Math.min(lean, 1) * q); return giving || !lean ? v : v * (1 - Math.min(over, 4) * .06 * (1 - .75 * q));
+}; }
 // Any position for any position (KS, 2026-12-30). What a team needs only nudges the price now. Before, a man who would not start for them was
 // worth half and one of their starters cost up to half more, unless the same position came back, so fair deals had to be swaps at one spot.
 { const old = fitOf; fitOf = function (a, tid, giving, ctx = NOCTX) {

@@ -107,7 +107,7 @@ function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
  // Online KS decides for each set whether leagues under way get it, and L.rt says which one a league has: 307 until it is brought up to date
  // (js/olboss.js) or simmed, 308 from 3.8.0, 309 in leagues made in 3.8.1 (four players KS set by hand), 310 since 3.9.0 (Derrick Brown). KS had 310
- // go to all of them. 311 only makes Nick Cross a safety at the 84 KS set: new leagues, and the others with their next sim. Until its "up" move a league goes by the set its moves were made with.
+ // go to all of them. 311 only makes Nick Cross a safety at the 84 KS set, for all of them with the 3.9.1 move. Until its "up" move a league goes by the set its moves were made with.
  const set=!L.online||L.rt>=311?311:L.rt>=308?L.rt:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
