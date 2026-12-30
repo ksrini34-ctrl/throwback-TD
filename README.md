@@ -2,6 +2,10 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.4.1 — Trade finder in online leagues
+
+- Online leagues, Trades: pick who you would give up, and see what every team would send for it, like the finder of a franchise you play alone (`findOffers` in `js/finder.js`, `OT.shop` and `OT.find` in `js/oltrade.js`). Only trades both rosters and caps allow are shown. For a team run by a person it is an idea to send them, and they still answer. No change to the service.
+
 ## Version 3.4.0 — Arm strength, cuts with weight, a kicker's view and online trades
 
 - Arm strength on the card decides how far a man can throw: 15 yards at 0.1, 65 at 10, evenly between. It also sets ball speed and how well deep throws hold up. Whoever has no arm rating, such as a back or receiver on a trick play, throws with 0.1. Code: `armDistance`, `armEdge` and `NO_ARM` in `js/sim.js`.
