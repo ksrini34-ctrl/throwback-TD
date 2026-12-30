@@ -1,0 +1,22 @@
+/* Online leagues: rosters and free agency (js/olteam.js), on top of css/officelook.css and css/oltrade.css */
+.otpage .foswaps{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.fo,#_).otpage .foswap{padding:9px 10px}.otpage .foswap b{font-size:19px}
+:is(.fo,#_) input#ogq{flex:0 1 260px;min-height:42px;margin-left:auto;padding:5px 12px;font:500 var(--f2)/1.1 var(--body);color:var(--ink);background:var(--deeper);border:1px solid var(--line);border-radius:4px}
+.oeband .oenums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-left:20px;border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}.oenums>div{text-align:center}.oenums b{display:block;margin:3px 0;font:400 44px/1 var(--head)}.oenums em{font-size:var(--f0)}
+.oewarn{margin:0;padding:12px 16px;font-weight:600;background:color-mix(in srgb,var(--bad) 20%,var(--bg));border-left:6px solid var(--bad)}.fomain>.oeband+.oewarn{margin-top:12px}.oesay{margin:12px 0 0}
+.oecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;padding-top:14px}
+:is(.fo,#_) .oecard{display:grid;align-content:start;min-width:0;padding:0;border:0;border-radius:4px;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px var(--line)}:is(.fo,#_) .oecard:hover{box-shadow:0 0 0 3px var(--flag)}
+.oeart{position:relative;display:grid;justify-items:center;align-items:end;height:96px;overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tc) 78%,#fff 6%) 0 12px,var(--tc) 12px 24px);border-bottom:4px solid var(--tc2)}
+.oeart .fopos{position:absolute;left:6px;top:6px}.oeart>b{position:absolute;right:5px;top:5px;min-width:42px;padding:3px 5px 1px;text-align:center;font:400 30px/1 var(--head);color:#fff;background:rgba(0,0,0,.62);border-radius:3px}.oeart .fc{width:82px}.oeart .fotag{position:absolute;right:5px;bottom:5px}.oehurt .oeart .fc{opacity:.55}
+.oecard>strong{padding:8px 10px 0;font:600 var(--f3)/1.1 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(.fo,#_) .oecard>small{padding:3px 10px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oefoot{display:flex;justify-content:space-between;gap:6px;margin:8px 10px 9px;padding-top:6px;font-size:var(--f0);white-space:nowrap;border-top:1px solid var(--hair)}
+.oeovr{flex:none;width:92px;text-align:center}.oeovr b{display:block;font:400 26px/1 var(--head)}.oeovr small{white-space:nowrap}.oerow>.fotag{align-self:center}
+.oeteams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+:is(.fo,#_) .oeteams button{display:flex;align-items:center;gap:11px;min-height:68px;padding:6px 12px 6px 6px;border:0;border-left:6px solid var(--tc);border-radius:0;background:color-mix(in srgb,var(--tc) 22%,var(--deep))}:is(.fo,#_) .oeteams button:hover{background:color-mix(in srgb,var(--tc) 38%,var(--deep))}:is(.fo,#_) .oeteams button.fome{background:color-mix(in srgb,var(--tc) 22%,var(--deep))!important;box-shadow:inset 0 0 0 2px var(--flag)}
+.oeteams em{width:28px;text-align:center}.oeteams .fon{flex:1}.oeteams strong{text-align:right;font:400 30px/1 var(--head)}.oeteams{--sm:var(--ink)}.oeteams strong small{display:block;margin-top:2px;white-space:nowrap}.oeteams .ol-who{margin:0}
+.fodh .oebig{margin-left:auto;padding-bottom:14px;font:400 64px/1 var(--head)}.fodh .fopos{margin-right:4px}.fodlg .fofacts{margin-top:4px}.oeatts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin-top:16px}.oeatts>div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(40px,1fr) 34px;align-items:center;gap:10px;min-height:36px;border-bottom:1px solid var(--hair)}.oeatts b{text-align:right;font-weight:600}
+:is(.fo,#_) .oeno{color:var(--bad)!important}
+@media(max-width:1180px){.oeband .oenums{grid-column:1/-1;padding:12px 0 0;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}}
+@media(max-width:700px){.otpage .foswaps{display:flex;overflow-x:auto;scrollbar-width:none}:is(.fo,#_).otpage .foswap{flex:1 0 auto;padding:4px 10px}.otpage .foswap b{font-size:18px}:is(.fo,#_) input#ogq{flex:1 1 100%;margin:0}
+ .oecards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.oeovr{width:62px}.oeovr b{font-size:23px}.oeovr small{font-size:13px}.oenums b{font-size:34px}.fodh .oebig{font-size:46px}.oeatts{grid-template-columns:minmax(0,1fr)}.oerow .fc{display:none}}
+.fomain>.oetools+*{margin-top:12px}.oetools .fotabs{width:max-content;max-width:100%}
+.oeovr small{white-space:normal;line-height:1.15}@media(max-width:700px){.oeovr{padding-right:8px}}

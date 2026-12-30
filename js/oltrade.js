@@ -8,15 +8,17 @@ const otDeal = s => ({ tid: s.tid, mine: s.give, theirs: s.get }), otSwap = h =>
 const otShut = () => tradeClosed() ? 'Trades are closed until after the season' : L.phase === 'reg' ? 'Trades close after week 12' : 'Open until week 12';
 
 // ---- the frame ----
-// o: sec, t, sub, tools, body, foot, key, up (where Back leads)
+// The pages with this frame, other files add theirs: name, the action that opens a section, the menu, the section Back leads to.
+const OT_TABS = { trades: { n: 'Trades', go: 'otgo', nav: OT_NAV, home: 'home' } };
+// o: tab, sec, t, sub, tools, body, foot, key, up (where Back leads)
 function otPage(o) {
-  const t = T(OL.tid), r = capRoom(OL.tid), inn = olOffers().length, more = olMore(), chat = more.find(x => x[0] === 'chat'), gm = more.find(x => x[0] === 'gm'), up = o.up || (o.sec === 'home' ? 'oltab|home' : 'otgo|home');
-  const item = ([k, n]) => `<button class="${k === o.sec ? 'foon' : ''}" ${k === o.sec ? 'aria-current="page"' : ''} data-a="otgo|${k}">${n}${k === 'offers' && inn ? ` (${inn})` : ''}</button>`;
-  const swaps = [['trades', 'Trades', ''], gm ? [...gm, 'Your own offseason'] : ['team', 'Rosters', 'Every team and its picks'], chat && [...chat, 'Talk to the others']].filter(Boolean);
+  const tab = o.tab || 'trades', F = OT_TABS[tab], t = T(OL.tid), r = capRoom(OL.tid), inn = olOffers().length, up = o.up || (o.sec === F.home ? 'oltab|home' : `${F.go}|${F.home}`);
+  const item = ([k, n]) => `<button class="${k === o.sec ? 'foon' : ''}" ${k === o.sec ? 'aria-current="page"' : ''} data-a="${F.go}|${k}">${n}${k === 'offers' && inn ? ` (${inn})` : ''}</button>`;
+  const swaps = [...Object.entries(OT_TABS).map(([k, x]) => [k, x.n]), ...olMore()];
   return `<div class="fo fopage otpage" style="--tc:${t.c1};--tc2:${t.c2}">
     <button class="foid" data-a="oltab|team" title="Your roster">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
-    <nav class="fonav" aria-label="Trades"><h2>Trades</h2>${OT_NAV.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
-    <div class="foswaps" role="group" aria-label="League pages">${swaps.map(([k, n, d]) => `<button class="foswap ${k === 'trades' ? 'foon' : ''}" ${k === 'trades' ? 'aria-current="true"' : ''} data-a="oltab|${k}"><b>${esc(n)}</b><small>${d}</small></button>`).join('')}</div>
+    <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.nav.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
+    <div class="foswaps" role="group" aria-label="League pages">${swaps.map(([k, n]) => `<button class="foswap ${k === tab ? 'foon' : ''}" ${k === tab ? 'aria-current="true"' : ''} data-a="oltab|${k}"><b>${esc(n)}</b></button>`).join('')}</div>
     <div class="fosave"><button data-a="oltab|home">Home</button><button data-a="olexit">All leagues</button></div>
     <header class="fohead"><div class="foh1"><button class="foback" data-foback data-a="${up}" aria-label="Back">${icon('left', 20)}</button><div><h1>${o.t}</h1><p>${o.sub || `${esc(OL.info.name)}, ${esc(olWhen())}`}${OL.err ? `<span class="badc">. ${esc(OL.err)}</span>` : ''}</p></div></div><button class="focap" data-a="oltab|team"><small>${r < 0 ? 'Over the cap' : 'Cap room'}</small><b class="${r < 0 ? 'badc' : ''}">${money(Math.abs(r))}</b></button></header>
     ${o.tools ? `<div class="fotools">${o.tools}</div>` : ''}<main class="fomain scr" data-s="ot:${o.key || o.sec}">${o.body}</main>${o.foot?.length ? `<footer class="fofoot">${foBar(o.foot).join('')}</footer>` : ''}</div>` + olBusy();
@@ -33,6 +35,8 @@ function otFind(give, pos) {
   const old = tradeProblem; let a; tradeProblem = (t, mine, theirs) => olProblem(OL.tid, t, mine, theirs) || old(t, mine, theirs);
   try { a = olAs(OL.tid, () => withPicksPriced(() => findOffers(give, pos))); } finally { tradeProblem = old; } u.fo = { key, a }; return a;
 }
+
+const otRoster = t => { const u = olUI(); Object.assign(u, { page: 'team', team: t, os: 'lineup' }); closeModal(); olDraw(1); }; // one team's roster, js/olteam.js
 
 // ---- the pages ----
 const OT = {
@@ -104,7 +108,7 @@ for (const k of ['olwith', 'olput']) { const old = ACT[k]; ACT[k] = function (x)
 { const old = ACT.olsend; ACT.olsend = async function () { const u = olUI(), s = olDeal(), d = { ...otDeal(s), mine: [...s.give], theirs: [...s.get] }, who = OL.who(s.tid); await old.call(this); if (!OL.open() || u.page !== 'trades' || !d.mine.length && !d.theirs.length || u.tr.give.length + u.tr.get.length) return; u.done = d; otGo(who ? 'offers' : 'done'); }; }
 { const old = ACT.olyes; ACT.olyes = async function (id) { const u = olUI(), t = olTrade(id), n = L.olog?.[0]?.id; await old.call(this, id); if (!OL.open() || !t || u.page !== 'trades' || olTrade(id)?.status !== 'accepted' || L.olog?.[0]?.id === n) return; u.done = { tid: t.a, mine: t.get, theirs: t.give }; otGo('done'); }; }
 Object.assign(ACT, {
-  otgo(k) { if (OL.busy || !OL.open()) return; const s = olDeal(), u = olUI(); if (k === 'find' && u.ts === 'shop' && !s.give.length) return nope('Pick who you would give up first.'); if (k === 'find') u.fp = 'All'; if (k === 'shop' || k === 'find') Object.assign(s, { side: 'give', pos: 'All', q: '' }); otGo(k); }, otall(v) { if (OL.busy || !OL.open()) return; olUI().all = !!v; otGo('past'); }, otneed(k) { if (OL.busy || !OL.open()) return; olUI().hp = k; otGo('help'); }, otteam(t) { if (OL.busy || !OL.open()) return; olUI().team = +t; ACT.oltab('team'); },
+  otgo(k) { if (OL.busy || !OL.open()) return; const s = olDeal(), u = olUI(); if (k === 'find' && u.ts === 'shop' && !s.give.length) return nope('Pick who you would give up first.'); if (k === 'find') u.fp = 'All'; if (k === 'shop' || k === 'find') Object.assign(s, { side: 'give', pos: 'All', q: '' }); otGo(k); }, otall(v) { if (OL.busy || !OL.open()) return; olUI().all = !!v; otGo('past'); }, otneed(k) { if (OL.busy || !OL.open()) return; olUI().hp = k; otGo('help'); }, otteam(t) { if (OL.busy || !OL.open()) return; otRoster(+t); },
   otfpos(k) { if (OL.busy || !OL.open()) return; olUI().fp = k; otGo('find'); },
   otopen(i) { const u = olUI(), o = u.fo?.a[+i]; if (!o || OL.busy || !OL.open()) return; Object.assign(olDeal(), { tid: o.tid, give: [...o.mine], get: [...o.theirs], side: 'get', q: '' }); otGo('trade'); },
   otpick(side, pos) { if (OL.busy || !OL.open()) return; Object.assign(olDeal(), { side, pos, q: '' }); otGo('pick'); },

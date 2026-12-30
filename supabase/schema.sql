@@ -377,6 +377,21 @@ begin
   insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', d) returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
 end $$;
+-- Signing and releasing players outside of the rounds of free agency, all year. p_do: {t: 'sign', p, y} for what he asks, {t: 'drop', p}.
+-- The first one to sign him gets him: a second one is told to catch up. Every device checks cap room and roster again.
+create or replace function public.league_roster(p_id uuid, p_do jsonb, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_id); t text := p_do ->> 't'; r integer; d jsonb; n bigint;
+begin
+  select rev into r from public.leagues where id = p_id;
+  if public.lg_last(p_id) <> p_move or r <> p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if coalesce(p_do ->> 'p', '') !~ '^[0-9]{1,9}$' then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  d := case when t = 'sign' and p_do ->> 'y' in ('1', '2', '3', '4', '5') then jsonb_build_object('t', t, 'p', (p_do ->> 'p')::integer, 'y', (p_do ->> 'y')::integer)
+    when t = 'drop' then jsonb_build_object('t', t, 'p', (p_do ->> 'p')::integer) end;
+  if d is null then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  if (select count(*) from public.league_moves where league_id = p_id) >= 700 then raise exception 'move_limit' using errcode = 'P0001'; end if;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', d) returning id into n;
+  return jsonb_build_object('ok', true, 'move', n);
+end $$;
 -- An offer to a free agent. Without a salary it is taken back.
 create or replace function public.league_bid(p_id uuid, p_player integer, p_sal numeric, p_yrs integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.league_members := public.lg_me(p_id); l record;

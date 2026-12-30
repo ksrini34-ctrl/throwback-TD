@@ -1,0 +1,27 @@
+// Rosters and free agency in an online league: two people, one on a phone. Sign and release during the season, the first one gets him.
+// Run it like tests/online-browser.cjs.
+const assert=require('assert'),ok=n=>console.log('ok  '+n);let bye=async()=>{};
+(async()=>{
+const {call,refused,shot,person,errs,uid,bye:end}=await require('./online-service.cjs')('olteam');bye=end;
+const idle=p=>p.waitForFunction(()=>OL.open()&&!OL.busy,null,{timeout:120000}),ev=(p,f,x)=>p.evaluate(f,x),check=async p=>{await ev(p,()=>OL.check());await idle(p)};
+const same=async()=>{const [a,b]=[await ev(A,()=>olPack()),await ev(B,()=>olPack())];assert.ok(a===b,'devices see different leagues')},fits=async(p,n)=>assert.deepEqual(await ev(p,()=>[document.documentElement.scrollWidth<=innerWidth,$('.fomain').scrollWidth<=$('.fomain').clientWidth]),[true,true],n+' too wide');
+const A=await person('Ann',{width:1440,height:860}),B=await person('Bo',{width:390,height:844}),ub=uid('Bo');
+await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Sunday League');await A.click('[data-a="olpick|5"]');await A.click('[data-a=olmake]');await idle(A);const code=(await A.textContent('.ol-code')).trim(),id=await ev(A,()=>OL.id);
+await call(ub,'league_join',{p_code:code,p_tid:9,p_who:'Bo'});await ev(B,id=>OL.enter(id),id);await idle(B);await ev(A,async()=>{await OL.sim('week')});await idle(A);await check(B);
+// the same player for both: the first one gets him
+const p1=await ev(A,()=>faPool().find(p=>healthy(p)&&!oeCan.sign(p,5,1)&&!oeCan.sign(p,9,1)).id);
+await ev(A,()=>ACT.oltab('fa'));await shot(A,'team-fa');await A.click('[data-a="ofgo|agents"]');await shot(A,'team-agents');await ev(B,()=>ACT.oltab('fa'));await shot(B,'team-p-fa');await fits(B,'fa');await ev(B,()=>ACT.ofgo('agents'));await shot(B,'team-p-agents');await fits(B,'agents');
+await ev(A,id=>ACT.ofsign(id),p1);await A.click('[data-a="ofyrs|1"]');await shot(A,'team-sign');await ev(B,id=>{ACT.ofsign(id);ACT.ofyrs(1)},p1);await shot(B,'team-p-sign');
+await A.click('[data-a=ofsigngo]');await A.waitForFunction(()=>/signs with you/.test($('#toast').textContent));await idle(A);await B.click('[data-a=ofsigngo]');await B.waitForFunction(()=>/gone already/.test($('#toast').textContent));await idle(B);
+assert.deepEqual(await ev(B,id=>[P(id).tid,P(id).con.yrs,L.olsig.length],p1),[5,1,1]);await same();assert.match(await ev(A,id=>olAs(5,()=>tradeProblem(12,[id],[])),p1),/just signed/);ok('a free agent signs with whoever is first, and cannot be traded to the computer right away');
+// release: a real button, dead money, he does not come back
+const [p2,cap]=await ev(B,()=>{const p=roster(9).filter(p=>p.res).sort((a,b)=>b.con.sal-a.con.sal)[0];ACT.oltab('team');return[p.id,ttDeadCap(9)]});await shot(B,'team-p-roster');await fits(B,'roster');await B.click(`[data-a="olcard|${p2}"]`);await shot(B,'team-p-card');await B.click(`[data-a="ogcut|${p2}"]`);await B.click(`[data-a="ogcutgo|${p2}"]`);await B.waitForFunction(()=>/is released/.test($('#toast').textContent));await idle(B);await check(A);await same();
+assert.equal(await ev(A,id=>P(id).tid,p2),-1);assert.ok(await ev(A,()=>ttDeadCap(9))>cap);assert.match(await ev(B,id=>oeCan.sign(P(id),9,1),p2),/not coming back/);ok('released: half of the salary stays on the cap, and he does not come back this year');
+await refused(call(ub,'league_roster',{p_id:id,p_do:{t:'sign',p:'x',y:1},p_rev:await ev(B,()=>OL.info.rev),p_move:await ev(B,()=>OL.last)}),/bad_gm/);await call(ub,'league_roster',{p_id:id,p_do:{t:'drop',p:p1},p_rev:await ev(B,()=>OL.info.rev),p_move:await ev(B,()=>OL.last)});await check(A);await check(B);assert.equal(await ev(A,id=>P(id).tid,p1),5);await same();ok('made-up moves do nothing');
+// over the limit by signing, down again by releasing, then a week
+const over=await ev(A,async()=>{for(const p of faPool().filter(p=>healthy(p)&&p.pos!=='K').reverse()){if(overBy(5)>0)break;if(!oeCan.sign(p,5,1)){olUI().ofs={id:p.id,y:1};await ACT.ofsigngo()}}return overBy(5)});assert.equal(over,1);await ev(A,()=>ACT.oltab('team'));await shot(A,'team-roster');assert.match(await A.textContent('.oewarn'),/1 player too many/);
+await ev(A,()=>ACT.ogcutgo(roster(5).filter(p=>p.res).sort((a,b)=>a.con.sal-b.con.sal)[0].id));await idle(A);assert.equal(await ev(A,()=>overBy(5)),0);await check(B);await same();await ev(A,async()=>{await OL.sim('week')});await idle(A);await check(B);assert.equal(await ev(B,()=>L.week),3);assert.ok(await ev(B,id=>P(id).tid!==5||P(id).nt>clockNow(),p1));await same();ok('over the limit by signing, down by releasing, and the week is played with it');
+for(const s of ['list','deals','picks','teams']){await ev(A,s=>ACT.oego(s),s);await shot(A,'team-'+s);await ev(B,s=>ACT.oego(s),s);await shot(B,'team-p-'+s);await fits(B,s)}for(const s of ['prices','signed']){await ev(A,s=>ACT.ofgo(s),s);await shot(A,'team-'+s);await ev(B,s=>ACT.ofgo(s),s);await shot(B,'team-p-'+s);await fits(B,s)}
+await A.click('[data-a="oltab|team"]');await A.selectOption('#ol-team','9');assert.match(await A.textContent('.fohead'),/Tennessee|Titans/);await shot(A,'team-other');await ev(A,()=>ACT.olcard(roster(9)[0].id));await shot(A,'team-card');await ev(A,()=>{closeModal();ACT.oltab('home')});await shot(A,'team-home');await ev(B,()=>ACT.oltab('home'));await shot(B,'team-p-home');
+assert.deepEqual(errs,[]);console.log('PASS online rosters and free agency');await bye();
+})().catch(async e=>{console.error(e);await bye().catch(()=>{});process.exit(1)});
