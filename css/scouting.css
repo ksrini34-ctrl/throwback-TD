@@ -1,0 +1,26 @@
+/* Scouting in a franchise (js/scouting.js): scouts, reports and the pop-up for one prospect. Colors come from the theme or a position. */
+.foscouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.foscouts section{display:grid;align-content:start;gap:11px;padding:16px;background:var(--deep);border-top:4px solid var(--line)}.foscouts .scon{border-top-color:var(--flag)}
+.scwho b{display:block;font:400 25px/1 var(--head);color:var(--title)}.scwho small{display:block;margin-top:4px}
+.foscouts label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-weight:500}.foscouts label select{min-width:0;flex:1}
+:is(.fo,#_) .sctarget{display:flex;align-items:flex-end;gap:10px;padding:6px 8px 0;border:0;border-radius:4px;background:var(--soft)}.sctarget .fc{width:52px}.sctarget .fon{padding-bottom:7px}
+.screps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.fotwo .screps{grid-template-columns:minmax(0,1fr)}
+:is(.fo,#_) .screp{display:flex;align-items:center;gap:12px;min-height:82px;padding:8px 12px 0;border:0;border-left:4px solid var(--line);border-radius:0;background:var(--deep)}:is(.fo,#_) .screp:hover{border-left-color:var(--flag)}
+.screp .fc{width:58px;align-self:flex-end}.screp .fon{flex:1;padding-bottom:8px}.screp .fon>b{display:flex;align-items:center;gap:7px;margin:2px 0 3px;font-weight:600}.screp .fon>span{display:block;font-size:var(--f1);line-height:1.2;white-space:normal}
+.scmove{flex:none;display:grid;justify-items:end;gap:2px;padding-bottom:8px;text-align:right}.scmove small{text-decoration:line-through}.scmove b{font:400 24px/1 var(--head);white-space:nowrap}
+.sccomb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.sccomb h3{margin:0 0 4px;font:600 var(--f1)/1.2 var(--body);color:var(--dim)}.sccomb strong{font:400 24px/1 var(--head)}
+/* one prospect */
+.schead .fotag{text-decoration:none;vertical-align:4px;margin-left:6px}.schead>div:nth-of-type(1){flex:1;min-width:0}.scflip{display:flex;gap:6px;align-self:flex-start}
+:is(.fo,#_) .scflip .ar{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:4px;background:var(--soft)}
+.scscale{margin-top:18px}.sctrack{position:relative;height:18px;border-radius:3px;background:var(--soft)}.sctrack i{position:absolute;inset:0 auto;border-radius:3px;background:var(--flag)}.sctrack u{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.scticks{position:relative;height:20px;margin-top:5px}.scticks small{position:absolute;transform:translateX(-50%)}
+.sccols{display:grid;grid-template-columns:1.25fr 1fr;gap:0 28px}.sccols p{margin:0 0 8px}
+.scskills{display:grid;gap:7px}.scskills>div{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;align-items:center;gap:10px}.scskills b{font-weight:600}.scskills .scno :is(span,b){color:var(--dim)}
+.scsend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}:is(.fo,#_) .scsend button{display:grid;align-content:start;gap:3px;padding:10px 12px;border:0;border-bottom:4px solid transparent;border-radius:0;background:var(--deep)}:is(.fo,#_) .scsend button:hover{border-bottom-color:var(--line)}:is(.fo,#_) .scsend .foon{border-bottom-color:var(--flag);background:color-mix(in srgb,var(--flag) 17%,var(--bg))}.scsend b{font:400 21px/1 var(--head)}
+@media(max-width:1080px){.foscouts{grid-template-columns:repeat(2,minmax(0,1fr))}.screps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ .foscouts,.sccomb,.sccols{grid-template-columns:minmax(0,1fr)}.foscouts{gap:8px}.foscouts section{padding:12px}.screp .fc{width:48px}:is(.fo,#_) .screp{gap:9px;padding-inline:9px}.scmove b{font-size:20px}
+ .scsend{grid-template-columns:minmax(0,1fr)}.scflip{flex-direction:column}:is(.fo,#_) .scflip .ar{width:36px;height:36px}.scskills>div{grid-template-columns:104px minmax(0,1fr) 54px}
+ .foask{padding:6px 8px 5px;font-size:14px}
+}
+@media(max-width:700px){.fodlg:has(.schead) .fodf{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:var(--bg);border-top:1px solid var(--line)}}

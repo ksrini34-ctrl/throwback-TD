@@ -31,11 +31,14 @@ function collegeSchedule(){
   games.push(...extra);L.sched[w]=games.map(([a,b])=>{used.add(key(a,b));if(home[a]>home[b]||home[a]===home[b]&&chance(.5))[a,b]=[b,a];home[a]++;home[b]--;return {h:a,a:b}});
  }
 }
-function collegeRank(teams=L.teams){
+// upto: as it stood after that week of the regular season. Without it, bowl and playoff wins count too, and the champion ends up first.
+function collegeRank(teams=L.teams,upto=99){
  // An opponent is worth his record and the level of his program, so an 11-1 season in a small conference does not outrank 10-2 in a big one.
  const scores=L.teams.map(t=>({n:0,sos:0,good:0})),worth=L.teams.map(t=>winPct(t)*.45+((t.prestige??t.tier)-1)/4*.55);
- for(const wk of L.sched||[])for(const g of wk||[])if(g.hs!==undefined)for(const [a,b,win] of [[g.h,g.a,g.hs>g.as],[g.a,g.h,g.as>g.hs]]){const v=scores[a];v.n++;v.sos+=worth[b];if(win)v.good+=worth[b]}
- const value=t=>{const v=scores[t.id],n=v.n;if(!n)return t.prestige??t.tier;return winPct(t)*100+v.sos/n*60+v.good/n*30+clamp((t.pf-t.pa)/n,-35,35)*.18+(t.prestige??t.tier)*.3+(L.college.cc.includes(t.id)?2:0)};
+ const past=upto<12,rec=L.teams.map(()=>[0,0,0]),post=L.teams.map(()=>0);
+ for(const [i,wk] of (L.sched||[]).entries())if(i<=upto)for(const g of wk||[])if(g.hs!==undefined)for(const [a,b,win] of [[g.h,g.a,g.hs>g.as],[g.a,g.h,g.as>g.hs]]){const v=scores[a];v.n++;v.sos+=worth[b];if(win)v.good+=worth[b];const r=rec[a];r[win?0:1]++;r[2]+=(a===g.h?1:-1)*(g.hs-g.as)}
+ if(upto>12)for(const r of L.college.post||[])for(const g of r.games)if(g.hs!==undefined)post[g.hs>g.as?g.h:g.a]+={bowl:3,round1:4,quarter:8,semi:12,title:60}[r.stage]||0;
+ const value=t=>{const v=scores[t.id],n=v.n,won=past?rec[t.id][0]/Math.max(1,rec[t.id][0]+rec[t.id][1]):winPct(t),gap=past?rec[t.id][2]:t.pf-t.pa;if(!n)return t.prestige??t.tier;return won*100+v.sos/n*60+v.good/n*30+clamp(gap/n,-35,35)*.18+(t.prestige??t.tier)*.3+(!past&&L.college.cc.includes(t.id)?2:0)+post[t.id]};
  return [...teams].sort((a,b)=>value(b)-value(a)||a.id-b.id)
 }
 function collegeConfRank(c){return collegeRank(L.teams.filter(t=>t.conf===c)).sort((a,b)=>b.dw/Math.max(1,b.dw+b.dl)-a.dw/Math.max(1,a.dw+a.dl))}

@@ -58,16 +58,8 @@ Object.assign(ACT, {
   nightopen() { if (UI.env || calm()) return revealNow(); UI.env = 1; redraw(); SND.play('drum'); UI.envT = setTimeout(() => { if (UI.env && UI.scr === nightScreen && L?.night) revealNow(); }, 1900); },
   nightnext() { const N = L.night; if (!N) return closeModal(); const a = N.list[N.i]; const at = nightStop(N, a); if (at) N[at] = 1; else if (!a && N.i >= 0) N.hd = 1; else { N.open = 0; N.i++; } if (N.i >= N.list.length) nightNews(); save(); redraw(); },
   nightskip() { const N = L.night; if (!N) return closeModal(); clearTimeout(UI.envT); UI.env = 0; nightNews(); if (N.i < N.list.length || N.hall?.length && !N.hd) { N.i = N.list.length; N.hd = 1; save(); return redraw(); } N.done = 1; closeModal(); redo(); },
-  nightagain() { if (!L.night) return closeModal(); Object.assign(L.night, { i: L.night.v ? -1 : 0, open: 0, pro: 0, rk: 0, hd: 0 }); save(); redraw(); }, race(k) { UI.race = k; redraw(); },
+  nightagain() { if (!L.night) return closeModal(); Object.assign(L.night, { i: L.night.v ? -1 : 0, open: 0, pro: 0, rk: 0, hd: 0 }); save(); redraw(); },
 });
 
 // ---- the race, under League, Stats ----
-let RACE = {}; // counted once a week, not on every redraw
-function racePage(w, h, port) {
-  const k = UI.race || 'MVP', bar1 = `<div class="tabs rct">${[...AWARDS].reverse().filter(a => a.k !== 'Comeback player' || L.phase !== 'pre').map(a => btn('race|' + a.k, { MVP: 'MVP', 'Offensive player': 'Off.', 'Defensive player': 'Def.', 'Offensive rookie': 'Rookie O', 'Defensive rookie': 'Rookie D', 'Comeback player': 'Comeback', Blocker: 'Protector', Coach: 'Coach', 'General manager': 'GM' }[a.k], a.k === k ? 'on' : '')).join('')}</div>`, N = L.night; let l = [], note = '';
-  if (L.phase === 'pre' || (L.phase === 'reg' && L.week < 5)) return `<p class="none">The awards races open after Week 4, when there is enough to vote on.</p>`;
-  if (L.phase === 'reg') { const id = [L.me, L.year, L.week, T(me()).w, T(me()).l].join(); if (RACE.id !== id) { const { out, R } = runVotes(); RACE = { id, l: {} }; for (const a of AWARDS) RACE.l[a.k] = out[a.k].filter(x => x.pts).slice(0, 5).map(x => nominee(a.k, x, R)); } l = RACE.l[k]; note = `If the ${VOTERS} voters had to choose today`; }
-  else if (N && !N.done && N.v && N.i < N.list.length) return `<div class="none">The votes are in, and the envelopes are sealed until awards night.<br><br>${nightOn() ? btn('night', 'Go to awards night', 'go') : ''}</div>`;
-  else { const a = N?.list.find(x => awardOf(x.k).k === k); l = a && a.nom[0].pts !== undefined ? [...a.nom].sort((x, y) => y.pts - x.pts) : []; note = `How the ${VOTERS} voters saw it`; }
-  const top = l[0]?.pts || 1; return bar1 + scroller('race', h - tabH(port, 2), l.length ? `<div class="rcs"><p class="dim ctr">${awardOf(k).n}. ${note}.</p>${l.map((x, i) => { const t = nightTeam(x); return `<button class="${mineN(x) ? 'me' : ''}" data-a="${x.id && P(x.id) ? 'p|' + x.id : 'team|' + t.id}"><em>${i + 1}</em>${helmet(t, 30)}<span><b>${esc(x.n)}</b><small>${esc([x.pos, x.gm ? [recStr(t), ...x.why.filter(s => !/^\d+-\d+/.test(s)).map(s => s[0].toLowerCase() + s.slice(1))].join(', ') : x.c ? recStr(t) : `${t.ab} ${recStr(t)}`, ...x.st.slice(0, x.c ? 0 : 3).map(([v, n]) => `${v} ${n.toLowerCase().replace('td', 'TD').replace(/s$/, v === '1' || v === 1 ? '' : 's')}`)].filter(Boolean).join(', '))}</small><u><i style="width:${x.pts / top * 100}%"></i></u></span><strong>${x.pts}</strong></button>`; }).join('')}</div>` : '<p class="none">Nobody has a strong case yet.</p>');
-}
+const racePage = (w, h) => scroller('race', h, `<div class="slpage">${lpAwards()}</div>`); // drawn in leaguepages.js

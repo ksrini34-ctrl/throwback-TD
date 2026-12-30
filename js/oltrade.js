@@ -46,7 +46,7 @@ const OT = {
     return otPage({ sec: 'home', t: 'Trades', foot: [btn('otgo|find', 'Trade finder'), btn('otgo|trade', 'Trade table', 'go')], body: foFacts([
       ['Trades', shut ? 'Closed' : 'Open', shut ? 'Until after the season' : L.phase === 'reg' ? 'Deadline is week 12' : 'Until week 12', 'otgo|trade', shut ? '' : 'good'],
       ['Offers to you', n || 'None', n ? 'Open them' : 'Nobody is waiting for you', 'otgo|offers', n ? 'flag' : ''], ['Offers you sent', out || 'None', out ? 'Waiting for an answer' : 'Nothing is open', 'otgo|offers'],
-      ['Roster', `${act}/${ACTIVE}`, `${r.length - act} of ${MAX_RESERVE} reserves`, 'oltab|team']])
+      ['Roster', `${act}/${ACTIVE}`, `${benchN(OL.tid)} of ${MAX_RESERVE} reserves${irNote(OL.tid)}`, 'oltab|team']])
       + `<div class="fotwo">${foBox('People in this league', men.length ? men.map(otTeamRow).join('') : foNone('Nobody has joined yet.'), foBtn('oltab|people', 'Managers'))}${foBox('Where you need help', `<div class="foneeds">${foNeedRows(6, 'otneed')}</div>`, foBtn('otgo|needs', 'Every position'))}${foBox('Computer teams that are selling', sell.length ? sell.map(otTeamRow).join('') : foNone('Nobody is selling right now.'), foBtn('otgo|stages', 'Every team'))}${foBox('Latest trades', (L.olog || []).slice(0, 4).map(x => `<button class="fonews" data-a="otall|1">${esc(tname(x.a))} sent ${esc(x.x[0])} to ${esc(tname(x.b))} for ${esc(x.x[1])}.</button>`).join('') || foNone('No trades yet.'), foBtn('otgo|past', 'Past trades'))}</div>` });
   },
   trade() {
@@ -86,7 +86,7 @@ olTrades = () => (OT[olUI().ts] || OT.home)();
 // One side's players and picks. Also drawn again while you type in the search box.
 olList = function () {
   const s = olDeal(), us = s.side === 'give', tid = us ? OL.tid : s.tid, q = s.q.trim().toLowerCase(), has = new Set(s[s.side]), beats = foBeats(), a = s.pos === 'Picks' ? [] : roster(tid).filter(p => (s.pos === 'All' || p.pos === s.pos) && (!q || full(p).toLowerCase().includes(q))).sort(olByPos), ks = q || !['All', 'Picks'].includes(s.pos) ? [] : olPicks(tid);
-  return (ks.length ? `<div class="fopicks fotop">${ks.map(k => foPick(k, `oladd|${s.side}|${k.id}`, { sel: has.has(k.id) })).join('')}</div>` : '') + (a.length ? foList(a.map(p => foRow(p, { a: `oladd|${s.side}|${p.id}`, sel: has.has(p.id), note: `Age ${p.age}, ${p.con?.yrs ? foYears(p.con.yrs) + ' left' : 'deal is over'}`, tag: has.has(p.id) ? 'Picked' : p.inj ? `Out ${p.inj.w}w` : !us && beats(p) ? 'Upgrade' : '', tagc: !has.has(p.id) && p.inj ? 'fored' : '' }))) : ks.length ? '' : foNone('Nobody here.'));
+  return (ks.length ? `<div class="fopicks fotop">${ks.map(k => foPick(k, `oladd|${s.side}|${k.id}`, { sel: has.has(k.id) })).join('')}</div>` : '') + (a.length ? foList(a.map(p => foRow(p, { a: `oladd|${s.side}|${p.id}`, sel: has.has(p.id), note: `Age ${p.age}, ${p.con?.yrs ? foYears(p.con.yrs) + ' left' : 'deal is over'}`, tag: has.has(p.id) ? 'Picked' : p.inj ? outT(p) : !us && beats(p) ? 'Upgrade' : '', tagc: !has.has(p.id) && p.inj ? 'fored' : '' }))) : ks.length ? '' : foNone('Nobody here.'));
 };
 
 // ---- getting around ----

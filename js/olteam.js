@@ -40,7 +40,7 @@ function oeBand(tid) { // which team, how good, and what it needs
 }
 const oeWarn = tid => { const n = oeOver(tid), r = capRoom(tid); return tid !== OL.tid ? '' : n > 0 ? `<p class="oewarn">You have ${n} player${n > 1 ? 's' : ''} too many. Release or trade ${n > 1 ? 'them' : 'one'} before the next game.</p>` : r < -.01 ? `<p class="oewarn">You are ${money(-r)} over the salary cap.</p>` : ''; };
 function oeCard(p) {
-  const bits = cardBits(p); return `<button class="oecard ${p.inj ? 'oehurt' : ''}" data-a="olcard|${p.id}"><span class="oeart">${foChip(p.pos, foSpot(p))}<b>${polOverall(p)}</b>${face(p)}${p.inj ? `<u class="fotag fored">Out ${p.inj.w}w</u>` : ''}</span><strong>${esc(nm(p))}</strong><small>${bits ? esc(bits.join(', ')) : p.exp ? foYears(p.exp) + ' played' : 'Rookie'}</small><span class="oefoot"><i>Age ${p.age}</i><i>${p.con ? money(p.con.sal) + (p.con.yrs ? `, ${p.con.yrs} yr` : ', no deal') : ''}</i></span></button>`;
+  const bits = cardBits(p); return `<button class="oecard ${p.inj ? 'oehurt' : ''}" data-a="olcard|${p.id}"><span class="oeart">${foChip(p.pos, foSpot(p))}<b>${polOverall(p)}</b>${face(p)}${p.inj ? `<u class="fotag fored">${outT(p)}</u>` : ''}</span><strong>${esc(nm(p))}</strong><small>${bits ? esc(bits.join(', ')) : p.exp ? foYears(p.exp) + ' played' : 'Rookie'}</small><span class="oefoot"><i>Age ${p.age}</i><i>${p.con ? money(p.con.sal) + (p.con.yrs ? `, ${p.con.yrs} yr` : ', no deal') : ''}</i></span></button>`;
 }
 const oeSort = { pos: ['Position', olByPos], ovr: ['Overall', (a, b) => raw(b) - raw(a)], age: ['Youngest', (a, b) => a.age - b.age || raw(b) - raw(a)], pay: ['Salary', (a, b) => (b.con?.sal || 0) - (a.con?.sal || 0)], end: ['Deal ends', (a, b) => (a.con?.yrs || 0) - (b.con?.yrs || 0) || raw(b) - raw(a)] };
 const oeSwap = h => otSwap(h).replace(/data-a="sub\|x\|/g, 'data-a="').replace(/data-a="fapos\|/g, 'data-a="ofneed|');
@@ -57,7 +57,7 @@ const OE = {
   },
   list() {
     const u = olUI(), tid = u.team ?? OL.tid, k = oeSort[u.oso] ? u.oso : 'pos', a = roster(tid).sort(oeSort[k][1]);
-    return OE.page('list', foList(a.map(p => oeRow(p, { note: `Age ${p.age}, ${p.res ? 'bench' : 'starter'}`, tag: p.inj ? `Out ${p.inj.w}w` : '', tagc: 'fored', sub: p.con?.yrs ? foYears(p.con.yrs) : 'no deal' }))), { key: k, tools: foTabs('x', Object.entries(oeSort).map(([k, [n]]) => ['oesort|' + k, n]), 'oesort|' + k, 'Sort by').replace(/data-a="sub\|x\|/g, 'data-a="') });
+    return OE.page('list', foList(a.map(p => oeRow(p, { note: `Age ${p.age}, ${p.res ? 'bench' : 'starter'}`, tag: p.inj ? outT(p) : '', tagc: 'fored', sub: p.con?.yrs ? foYears(p.con.yrs) : 'no deal' }))), { key: k, tools: foTabs('x', Object.entries(oeSort).map(([k, [n]]) => ['oesort|' + k, n]), 'oesort|' + k, 'Sort by').replace(/data-a="sub\|x\|/g, 'data-a="') });
   },
   deals() { const u = olUI(), tid = u.team ?? OL.tid, k = u.odl ? 1 : 0; return OE.page('deals', oeSwap(olAs(tid, k ? foDeals : foFuture)), { key: k, tools: foTabs('x', [['oedeals|', 'Cap by year'], ['oedeals|1', 'Paid and worth']], 'oedeals|' + (k || ''), 'Contracts').replace(/data-a="sub\|x\|/g, 'data-a="') }); },
   picks() { const tid = olUI().team ?? OL.tid, ks = olPicks(tid), ys = [...new Set(ks.map(k => k.y))]; return OE.page('picks', ys.map(y => foBox(y, `<div class="fopicks">${ks.filter(k => k.y === y).map(k => foPick(k)).join('')}</div>`)).join('') || foNone('They have traded all of their picks away.')); },
@@ -75,7 +75,7 @@ function ofHand() { // who runs your offseason
 const ofPool = () => faPool().filter(p => healthy(p) || !oeWave()), ofAsk = p => olAs(OL.tid, () => askFor(p, OL.tid));
 function ofRow(p, beats) { // a press signs him, or makes an offer
   const w = oeWave(), a = ofAsk(p), b = w && ogBid(p.id), n = w && p.bids ? liveBids(p).length : 0, later = w && waveOf(p) > w, up = beats(p), can = w ? olHand(OL.tid) && !later : !oeCan.open(OL.tid);
-  return oeRow(p, { a: `${can ? w ? 'ogoffer' : 'ofsign' : 'olcard'}|${p.id}`, note: `Age ${p.age}${n ? `, ${n} team${n > 1 ? 's' : ''} interested` : ''}`, tag: b ? 'Your offer' : later ? 'Decides later' : p.inj ? `Out ${p.inj.w}w` : up ? 'Upgrade' : '', tagc: b ? '' : later ? 'foquiet' : p.inj ? 'fored' : '', val: money(b ? b.sal : a.sal), sub: foYears(b ? b.yrs : a.yrs) });
+  return oeRow(p, { a: `${can ? w ? 'ogoffer' : 'ofsign' : 'olcard'}|${p.id}`, note: `Age ${p.age}${n ? `, ${n} team${n > 1 ? 's' : ''} interested` : ''}`, tag: b ? 'Your offer' : later ? 'Decides later' : p.inj ? outT(p) : up ? 'Upgrade' : '', tagc: b ? '' : later ? 'foquiet' : p.inj ? 'fored' : '', val: money(b ? b.sal : a.sal), sub: foYears(b ? b.yrs : a.yrs) });
 }
 { const old = ogList; ogList = function () { if (olUI().page !== 'fa') return old(); const beats = foBeats(), a = ofPool().filter(ogFits).slice(0, 90); return a.length ? foList(a.map(p => ofRow(p, beats))) : foNone('Nobody matches.'); }; }
 const ofPage = (sec, t, o) => otPage({ tab: 'fa', sec, t, ...o, sub: o.sub || (oeWave() ? `Round ${oeWave()} of 3. Players choose when the commissioner moves on` : oeCan.open(OL.tid) || 'First come, first served. Every player signs for what he asks') });

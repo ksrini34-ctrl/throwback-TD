@@ -229,7 +229,7 @@ function olHome() {
     polPanel('News', L.news.slice(0, 12).map(n => `<div class="v2newsrow"><small>${esc(n.w || '')}</small><p>${esc(n.x)}</p></div>`).join('') || '<p>No news yet.</p>') + '</div></div>';
 }
 function olRow(p, act = '') {
-  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">Out ${p.inj.w} wk</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
+  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">${outT(p)}</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
 }
 const olByPos = (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || a.res - b.res || raw(b) - raw(a), olPicks = tid => L.picks.filter(k => k.own === tid && !usedPick(k)).sort((a, b) => a.y - b.y || a.r - b.r);
 function olSelect(id, sel, skip) { // the people's teams first
@@ -270,7 +270,7 @@ function olPeople() {
     (boss ? polPanel('Invite people', `<p>They need an account, then choose Online leagues, Join with a code. They can join at any time and take over a computer team as it stands.</p>` + polRow('Invite code', `<b class="ol-code">${esc(OL.info.code)}</b>`) + `<div class="v2row">${polBtn('olcopy', 'Copy code', 'v2primary')}${polBtn('olcode', 'Get a new code')}</div>`) : '') +
     polPanel('This league', `<div class="v2row">${polBtn('olleave', 'Leave league')}${boss ? polBtn('oldelete', 'Delete league', 'pol-danger') : ''}</div>`);
 }
-function olLeague() { return polLeagueBody().replace(/data-a="(polleague|polweek|polmetric|polscore|p)\|/g, (_, k) => `data-a="ollg|${k}|`).replace(/<button[^>]*data-a="poloriginal\|[^>]*>[^<]*<\/button>/g, ''); }
+function olLeague() { return polLeagueBody().replace(/data-a="(polleague|polmetric|p)\|/g, (_, k) => `data-a="ollg|${k}|`).replace(/<button[^>]*data-a="poloriginal\|[^>]*>[^<]*<\/button>/g, ''); }
 function olPage() {
   const u = olUI(), n = olOffers().length, tabs = [OL_TABS[0], ...olMore(), ...OL_TABS.slice(1)].map(([k, t]) => [k, k === 'trades' && n ? `Trades (${n})` : t]), body = { home: olHome, team: olRoster, trades: olTrades, league: olLeague, people: olPeople, ...(olMore().length ? olBodies : {}) }[u.page] || olHome;
   return olShell(esc(OL.info.name), esc(olWhen()) + (OL.err ? ` · <span class="fd-why">${esc(OL.err)}</span>` : ''), polTabs(tabs, u.page, 'oltab') + body(), polBtn('olexit', 'All leagues'));
@@ -304,7 +304,7 @@ Object.assign(ACT, {
   async oljoin() { const u = olKeep(); if (OL.busy) return; if (!u.who?.trim()) return nope('Enter your name.'); if (u.tid < 0) return nope(u.full ? 'Every team in this league is taken.' : 'Pick a team first.'); try { const r = await OL.rpc('league_join', { p_code: u.code.trim(), p_tid: u.tid, p_who: u.who.trim() }); if (r.taken) { nope('Somebody just took that team. Pick another.'); return ACT.olfind(); } await OL.enter(r.id); } catch (e) { nope(olWhy(e)); } },
   olopen(id) { OL.enter(id); }, olexit() { if (!OL.busy) OL.close(); },
   oltab(k) { if (OL.busy || !OL.open()) return; const u = olUI(); u.page = k; if (k !== 'team') u.team = undefined; closeModal(); olDraw(1); }, olcard(id) { const p = P(+id); if (p && OL.open() && !OL.busy) olCard(p); },
-  ollg(k, ...a) { if (k === 'p') return ACT.olcard(a[0]); if (k === 'polscore') return ACT.polscore(...a); if (k === 'polleague') UI.polLeague = a[0]; if (k === 'polmetric') UI.polMetric = a[0]; if (k === 'polweek') UI.polWeek = clamp((UI.polWeek || L.week || 1) + +a[0], 1, 18); olDraw(k === 'polleague'); },
+  ollg(k, ...a) { if (k === 'p') return ACT.olcard(a[0]); if (k === 'polleague') UI.polLeague = a[0]; if (k === 'polmetric') UI.polMetric = a[0]; olDraw(k === 'polleague'); },
   olsim(k) { if (OL.busy || !OL.open()) return; if (['week', 'stage'].includes(k)) return OL.sim(k); modal(`<h2>${esc(OL_RUNS[k].n())}?</h2><p>This moves the league forward for everybody and cannot be undone.</p><div class="v2row">${polBtn('close', 'Cancel')}${polBtn('olsimgo|' + k, 'Sim', 'v2primary')}</div>`); }, olsimgo(k) { closeModal(); OL.sim(k); },
   async olcopy() { try { await navigator.clipboard.writeText(OL.info.code); toast('Invite code copied.'); } catch (e) { toast('The code is ' + OL.info.code); } },
   // building a trade

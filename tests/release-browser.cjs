@@ -13,7 +13,7 @@ const ONLY = process.env.ONLY; const START = {
 };
 const quiet = () => { UI.onClose = null; const c = typeof v2Career === 'function' && v2Career(); let k = 0; if (c) while (c.event && k++ < 5) ACT.v2answer('0'); for (const x of ['night', 'stars']) if (L[x]) L[x].done = 1; UI.onClose = null; closeModal(); };
 const week = async () => { quiet(); if (L.college) await collegeAdvance(); else if (v2Career()) ACT.v2advance(); else if (myGame()) ACT.simGame(); else ACT.bye(); quiet(); };
-const facts = () => JSON.stringify({ mode: L.mode, me: L.me, year: L.year, week: L.week, college: L.college && [L.college.week, L.college.stage], team: L.teams[L.me]?.w + '-' + L.teams[L.me]?.l, roster: roster(L.me).map(p => p.id).sort(), names: roster(L.me).map(p => p.fn + p.ln + p.name).length, live: L.live && [L.live.q, Math.round(L.live.t), L.live.sc, L.live.plays], set: L.set });
+const facts = () => JSON.stringify({ mode: L.mode, me: L.me, year: L.year, week: L.week, college: L.college && [L.college.week, L.college.stage], team: L.teams[L.me]?.w + '-' + L.teams[L.me]?.l, roster: roster(L.me).filter(p => !p.ir).map(p => p.id).sort(), names: roster(L.me).filter(p => !p.ir).map(p => p.fn + p.ln + p.name).length, live: L.live && [L.live.q, Math.round(L.live.t), L.live.sc, L.live.plays], set: L.set });
 (async () => {
   fs.mkdirSync(out, { recursive: true }); let root = OLD; const errs = [], asked = [];
   const srv = http.createServer((q, r) => { let p = path.normalize(q.url.split('?')[0]); if (p === '/') p = '/index.html'; fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[p.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }); await new Promise(k => srv.listen(0, '127.0.0.1', k));

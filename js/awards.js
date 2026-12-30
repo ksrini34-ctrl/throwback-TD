@@ -122,6 +122,13 @@ function nominee(k, x, R) {
   const f = R.F[x.id], p = f.p; return { id: p.id, n: full(p), pos: p.pos, tid: p.tid, l: seasonLine(p), st: statTiles(p), why: reasons(k, f), pts: x.pts, fv: x.fv };
 }
 
+// The first and second All-Pro teams as they stand. must: the ids voted best, they are on the first team.
+function proTeams(F, must = []) {
+  const merit = p => { const f = F[p.id]; return f ? f.d + f.win * .06 + f.led.length * .05 + f.rec.length * .05 - f.miss * .03 - (f.ok ? 0 : 9) : -99; }, rank = Object.values(F).filter(f => f.ok).map(f => f.p).sort((a, b) => (must.includes(b.id) ? 9 - must.indexOf(b.id) : 0) - (must.includes(a.id) ? 9 - must.indexOf(a.id) : 0) || merit(b) - merit(a)), teams = [{}, {}];
+  for (const pos of POS) { const slots = pos === 'DL' || pos === 'DB' ? NAT[pos].map(k => [k, 2]) : [['', LIMIT[pos]]], got = [[], []]; for (const [sp, n] of slots) { const a = rank.filter(p => p.pos === pos && (!sp || p.spot === sp)); got[0].push(...a.slice(0, n)); got[1].push(...a.slice(n, n * 2)); } teams.forEach((t, i) => t[pos] = got[i]); }
+  return { merit, teams };
+}
+
 // ---- the end of the regular season ----
 // L.aw keeps the winners for the history. x holds what is not one player's trophy: the second All-Pro team and the coach.
 function awards() {
@@ -129,8 +136,8 @@ function awards() {
   for (const { k, n } of AWARDS) { const a = out[k]; if (!a?.length) continue; if (k !== 'Coach' && k !== 'General manager') { const p = P(a[0].id); A[k] = { n: full(p), pos: p.pos, spot: p.spot, t: T(p.tid).ab, id: p.id, tid: p.tid }; } show.push({ k: n, nom: a.slice(0, 5).map(x => nominee(k, x, R)), w: 0 }); }
   const order = {}; for (const k of ['MVP', 'Offensive player', 'Defensive player', 'Offensive rookie', 'Defensive rookie', 'Comeback player', 'Blocker']) if (A[k]) order[k] = A[k]; // the biggest one leads the history
   // All-Pro: the best seasons, wins count a little. Anyone voted best on offense, best on defense, best blocker or MVP is on the first team.
-  const merit = p => { const f = F[p.id]; return f ? f.d + f.win * .06 + f.led.length * .05 + f.rec.length * .05 - f.miss * .03 - (f.ok ? 0 : 9) : -99; }, must = ['MVP', 'Offensive player', 'Defensive player', 'Blocker'].map(k => A[k]?.id), rank = Object.values(F).filter(f => f.ok).map(f => f.p).sort((a, b) => (must.includes(b.id) ? 9 - must.indexOf(b.id) : 0) - (must.includes(a.id) ? 9 - must.indexOf(a.id) : 0) || merit(b) - merit(a));
-  const teams = [{}, {}]; for (const pos of POS) { const slots = pos === 'DL' || pos === 'DB' ? NAT[pos].map(k => [k, 2]) : [['', LIMIT[pos]]], got = [[], []]; for (const [sp, n] of slots) { const a = rank.filter(p => p.pos === pos && (!sp || p.spot === sp)); got[0].push(...a.slice(0, n)); got[1].push(...a.slice(n, n * 2)); } teams.forEach((t, i) => t[pos] = got[i].map(p => { const k = i ? 'ap2' : 'ap'; p[k] = (p[k] || 0) + 1; return { n: full(p), t: T(p.tid).ab, id: p.id }; })); }
+  const { merit, teams: picks } = proTeams(F, ['MVP', 'Offensive player', 'Defensive player', 'Blocker'].map(k => A[k]?.id));
+  const teams = picks.map((t, i) => Object.fromEntries(POS.map(pos => [pos, t[pos].map(p => { const k = i ? 'ap2' : 'ap'; p[k] = (p[k] || 0) + 1; return { n: full(p), t: T(p.tid).ab, id: p.id }; })])));
   const co = out.Coach[0]; order.pro = teams[0]; order.x = { pro2: teams[1], ...(co ? { coach: { n: T(co.tid).coach.player ? "You" : `${T(co.tid).coach.fn} ${T(co.tid).coach.ln}`, t: T(co.tid).ab, tid: co.tid } } : {}) }; L.aw = order;
   const gm = out['General manager']?.[0]; if (gm) { order.x.gm = { n: gmNominee(gm).n, t: T(gm.tid).ab, tid: gm.tid }; if (gm.tid === me() && runsTeam()) L.rep = clamp(L.rep + 5, 0, 100); }
   for (const f of Object.values(F)) if (f.ok && f.d > 0) f.p.cw = Math.round(((f.p.cw || 0) + f.d) * 100) / 100; for (const f of Object.values(F)) { const a = f.p.tms || (f.p.tms = []); if (!a.includes(f.p.tid)) a.push(f.p.tid); } if (typeof rookieTeam === 'function') order.x.rk = rookieTeam(F, merit);

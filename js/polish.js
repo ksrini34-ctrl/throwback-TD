@@ -37,21 +37,20 @@ ACT.poldel=k=>{if(!SLOTS.includes(k)||!saves().some(s=>s.k===k))return;try{local
 const polLeaders=()=>slLeaders(); // drawn in leaguelook.js
 const polTabs=(items,cur,prefix)=>'<div class="pol-tabs'+(['polleague','c302collegeLeague'].includes(prefix)?' sltabs':'')+'">'+items.map(([k,n])=>polBtn(prefix+'|'+k,n,cur===k?'selected':'')).join('')+'</div>';
 const polLeagueTabs=[['scores','Scores'],['stand','Standings'],['stats','Statistics'],['ladder','MVP ladder'],['power','Power rankings'],['awards','Awards'],['news','News'],['history','History']];
-function polLeagueBody(){let tab=UI.polLeague||'stand',s='';const w=Math.max(1,Math.min(18,UI.polWeek||L.week||1));
- if(tab==='scores'){s=polPanel('Week '+w,'<div class="v2row">'+polBtn('polweek|-1','Previous')+polBtn('polweek|1','Next')+'</div>'+ (L.sched?.[w]||[]).map((g,i)=>'<button class="pol-score" data-a="polscore|'+w+'|'+i+'">'+helmet(T(g.a),30)+'<b>'+esc(T(g.a).ab)+'</b><strong>'+(g.as===undefined?'AT':g.as+' – '+g.hs)+'</strong><b>'+esc(T(g.h).ab)+'</b>'+helmet(T(g.h),30)+'</button>').join('')+'<p class="v2muted">Select a game for its available details.</p>');}
+function polLeagueBody(){let tab=UI.polLeague||'stand',s='';
+ if(tab==='scores')s=lpScores();
  if(tab==='stand')s=slStandings();
  if(tab==='stats')s=slStats();
  if(tab==='ladder')s=slLadder();
- if(tab==='power')s=slPower();
- if(tab==='awards'){let race='';if(L.phase==='reg'&&L.week>1){const {out,R}=runVotes();race=polPanel('Current award races',[...AWARDS].reverse().filter(({k})=>out[k]?.length).map(({k,n})=>'<h3>'+esc(n)+'</h3>'+out[k].slice(0,3).map(x=>{const p=nominee(k,x,R),what=x.gm?'':p.pos?', '+p.pos+' '+T(p.tid).ab+'<br><small>'+p.st.map(([v,l])=>v+' '+esc(l)).join(', ')+'</small>':', '+T(p.tid).ab;return polRow(esc(p.n)+what,p.pts+' projected points')}).join('')).join('')+polBtn('polleague|ladder','Full MVP ladder','v2primary'));}s=race+polLeaders()+polPanel('Annual awards',(L.hist||[]).slice(0,12).map(h=>'<details><summary>'+h.y+' · Champion '+esc(h.champ)+'</summary><div>'+AWARDS.map(({k,n})=>{const x=k==='Coach'?h.aw?.x?.coach:k==='General manager'?h.aw?.x?.gm:h.aw?.[k];return x?polRow(esc(n),esc(x.n||'—')):''}).join('')+LEADERS.filter(([k])=>h.ld?.[k]).map(([k,n])=>polRow(esc(n)+' leader',esc(h.ld[k][0])+' · '+v2Num(h.ld[k][2]))).join('')+'</div></details>').join('')||'<p>First season underway.</p>')+polBtn('poloriginal|History','Full awards and records');}
+ if(tab==='power')s=lpPower();
+ if(tab==='awards')s=lpAwards();
  if(tab==='news')s=polPanel('Around the league',(L.news||[]).map(n=>'<div class="v2newsrow"><small>'+esc(n.w||'')+'</small><p>'+esc(n.x)+'</p></div>').join('')||'<p>No stories yet.</p>');
  if(tab==='history')s=polPanel('Championship history',(L.hist||[]).map(h=>polRow(h.y,esc(h.champ))).join('')||'<p>No completed seasons.</p>')+polPanel('Hall of Fame',(L.hof||[]).filter(h=>h.hall).slice(0,80).map(h=>polRow(esc(h.n||h.nm||h.name||[h.fn,h.ln].filter(Boolean).join(' ')||'Hall of Famer'),h.hy||'')).join('')||'<p>Awaiting inductees.</p>')+polBtn('poloriginal|History','Full league history');
  return polTabs(polLeagueTabs,tab,'polleague')+s;
 }
 function polLeagueScreen(){return v2Shell('League','Scores, standings and league history',polLeagueBody(),polBtn('close','Back')+polBtn('poloriginal|Standings','Classic league views'))}
-ACT.polhub=()=>screen(polLeagueScreen);ACT.polleague=k=>{UI.polLeague=k;if(v2Franchise())screen(polLeagueScreen);else render()};ACT.polweek=n=>{UI.polWeek=clamp((UI.polWeek||L.week||1)+ +n,1,18);v2Franchise()?screen(polLeagueScreen):render()};ACT.polmetric=k=>{UI.polMetric=k;v2Franchise()?screen(polLeagueScreen):render()};
+ACT.polhub=()=>screen(polLeagueScreen);ACT.polleague=k=>{UI.polLeague=k;if(v2Franchise())screen(polLeagueScreen);else render()};ACT.polmetric=k=>{UI.polMetric=k;v2Franchise()?screen(polLeagueScreen):render()};
 ACT.poloriginal=k=>{if(v2Franchise()){closeModal();UI.sub.lg=k;ACT.view('league')}else screen(()=>v2Shell('League archive','Existing historical record book',LG[k](80,36,false),polBtn('close','Back')))};
-ACT.polscore=(w,i)=>{const g=L.sched?.[+w]?.[+i];if(!g)return;const d=polData().boxes?.[w+':'+i];modal('<h2>'+esc(tname(g.a))+' at '+esc(tname(g.h))+'</h2><p>'+ (g.hs===undefined?'Upcoming':g.as+' – '+g.hs)+'</p>'+ (d?'<p>Recorded box score</p>'+d.map(r=>polRow(esc(r[0]),esc(r[1]))).join(''):'<p>Detailed scores are retained for your team and four recent league weeks, starting with this update.</p>')+polBtn('close','Back'))};
 {const f=v2LeaguePage;v2LeaguePage=()=>polLeagueBody()+polBtn('poloriginal|History','Classic records');const home=V.home;V.home=()=>home().replace('data-a="view|league"','data-a="polhub"');}
 // Depth and comparison: actual same-position reserve swaps; no unauthorized career roster control.
 function polFavorites(){return polData().favorites||(polData().favorites=[])}
@@ -79,7 +78,7 @@ ACT.polcompare2=(a,b)=>{const p=P(+a)||P(a),q=P(+b)||P(b);if(!p||!q)return;const
  const b=ACT.v2profile;ACT.v2profile=id=>{b(id);const p=P(+id)||P(id);if(p)document.querySelector('#sheet .dlg')?.insertAdjacentHTML?.('beforeend','<div class="pol-actions">'+polPinButton(p)+'</div>')};
 }
 // Track actual completed games and snapshots prospectively. No synthetic history for earlier versions.
-{const b=bookResult;bookResult=function(g,G){const phase=L.phase,week=L.week,own=g.h===me()||g.a===me();if(g.h<32&&g.a<32&&phase==='reg'&&!g.star){const d=polData(), idx=L.sched?.[week]?.indexOf(g);if(idx>=0){d.boxes||={};d.boxes[week+':'+idx]=Object.entries(G.box).map(([id,x])=>[P(id)?full(P(id)):'Player',P(id)?dayLine(P(id).pos,x):'']).filter(x=>x[1]);for(const key of Object.keys(d.boxes)){const [w,j]=key.split(':').map(Number),og=L.sched?.[w]?.[j];if(w<week-3&&og&&og.h!==me()&&og.a!==me())delete d.boxes[key];}}
+{const b=bookResult;bookResult=function(g,G){const phase=L.phase,week=L.week,own=g.h===me()||g.a===me();if(g.h<32&&g.a<32&&phase==='reg'&&!g.star){const d=polData(), idx=L.sched?.[week]?.indexOf(g);if(idx>=0){d.boxes||={};d.boxes[week+':'+idx]=lpRows(G);lpKeep(d,d.boxes,week+':'+idx,G);for(const key of Object.keys(d.boxes)){const [w,j]=key.split(':').map(Number),og=L.sched?.[w]?.[j];if(w<week-3&&og&&og.h!==me()&&og.a!==me())delete d.boxes[key];}}
  if(v2Franchise()&&own){d.vs||={};let o=g.h===me()?g.a:g.h,us=G.sc[g.h===me()?0:1],them=G.sc[g.h===me()?1:0],r=d.vs[o]||={w:0,l:0,t:0};r[us>them?'w':us<them?'l':'t']++;d.streak=us>them?(d.streak||0)+1:0;d.bestStreak=Math.max(d.bestStreak||0,d.streak);}}
  return b(g,G)}}
 function polSnapshot(){const d=polData();d.ratingBase=Object.fromEntries(roster(me()).map(p=>[p.id,polOverall(p)]));d.boxes={};}

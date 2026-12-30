@@ -165,11 +165,11 @@ ACT.hsload = () => { ACT.paste(); $('#sheet .dlg [data-a="close"]')?.setAttribut
 
 // ---- the pages after a mode is picked, and settings ----
 // They keep their own content and every button. This changes the frame: the way back sits by the title, the steps are named, and a picture shows what you picked so far.
-const HS_STEPS = { franchise: ['Settings', 'Start', 'Team'], player: ['Settings', 'Draft stock', 'Quarterback', 'Team'], coach: ['Settings', 'Job', 'Team'], college: ['Settings', 'School'], collegePlayer: ['Profile', 'Skills', 'Offers'] };
+const HS_STEPS = { franchise: ['Settings', 'Start', 'Team'], player: ['Settings', 'Draft stock', 'Quarterback', 'Team'], coach: ['Settings', 'Job', 'Team'], college: ['Settings', 'School'], collegePlayer: ['Build', 'Player', 'Homecoming', 'Offers', 'Signing day'] };
 const HS_SET = { career: '', gameplay: 'nfl', presentation: 'single', accessibility: 'pad', god: 'dynasty', data: 'shelf' }; // the picture of each settings section
 const hsTeam = i => i >= 0 && TEAM_DATA[i] ? { c1: TEAM_DATA[i][3], c2: TEAM_DATA[i][4] } : null;
 const hsVs = a => { if (!a) return null; const b = HS.sides(); return [a, b.find(x => x.c1 !== a.c1) || b[1]]; };
-const hsFaceOf = x => { const a = C302_FACES[x.profile?.face || 0]; return { skin: SKIN[a[1]], hair: HAIRC[a[3]], hs: a[2], bs: a[4], nose: a[5], smile: a[6], num: 12 }; };
+const hsFaceOf = x => { const a = C302_FACES[x.profile?.face || 0]; return { skin: SKIN[a[1]], hair: HAIRC[a[3]], hs: a[2], bs: a[4], nose: a[5], smile: a[6], num: x.hs?.num ?? 12 }; };
 const hsTall = x => c302HLabel(x.ht) + ', ' + x.wt + ' lb';
 // What page is this? Undefined: leave it alone. Without a picture only the frame changes.
 function hsPage(sheet, h1) {
@@ -188,8 +188,8 @@ function hsPage(sheet, h1) {
     return {};
   }
   const x = UI.r23ex, pick = UI.c271Picker, c = UI.c260setup, mode = c?.career ? 'collegePlayer' : 'college', col = (i, o = {}) => ({ steps: HS_STEPS[mode], i, pic: HS_MODES[mode][0], t: HS_MODES[mode][1], d: HS_MODES[mode][2], ...o });
-  if (/^(New College Dynasty|High school profile|Build your quarterback)$/.test(h1) && c) return c.career ? col(+(h1[0] === 'B'), { face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' + (c.profile ? ', ' + hsTall(c.profile) : '') }) : col(0);
-  if (/^(Recruiting offers|Choose a college team)$/.test(h1) && pick?.kind !== 'ex' && c) return c.career ? col(2, { face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' }) : col(1);
+  if (/^(New College Dynasty|High school profile|Build your quarterback|Homecoming|Your offers)$/.test(h1) && c) return c.career ? col('BHHY'.indexOf(h1[0]) + (h1[1] === 'o' && h1[0] === 'H'), { sides: hsVs(hcSchool(c.hs)), face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' + (c.profile ? ', ' + hsTall(c.profile) : '') }) : col(0);
+  if (/^(Recruiting offers|Choose a college team)$/.test(h1) && pick?.kind !== 'ex' && c) return c.career ? col(3, { sides: hsVs(hcSchool(c.hs)), face: hsFaceOf(c), t: esc(c.hs.name || 'Your recruit'), d: c271Stars(c.hs.stars) + ' recruit' }) : col(1);
   const ex = o => { const ts = x && r23ExTeams(), a = ts?.find(t => t.id === x.mine), b = ts?.find(t => t.id === x.opp); return { pic: 'exhibition', ...(a && b ? { sides: [{ c1: a.c1, c2: a.c2 }, { c1: b.c1, c2: b.c2 }], t: esc(a.city), d: 'against ' + esc(b.city) } : { t: 'Exhibition', d: 'One game or a tournament' }), ...o }; };
   if (/^(Exhibition( depth chart)?|Choose a college team)$/.test(h1)) return ex();
   if (/challenges$/.test(h1)) return { pic: UI.c271League === 'college' ? 'college' : 'nfl', t: 'Challenges', d: 'Three goals in every one' };

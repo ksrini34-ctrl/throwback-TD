@@ -2,13 +2,13 @@ require('./load.cjs')(`
 Menus.fitHome=()=>{};const expectedA='BUF DEN JAX CIN KC PIT NE CLE NYJ LV HOU BAL IND LAC TEN MIA',expectedN='SF CHI NYG CAR DET MIN SEA LAR GB WAS TB NO DAL ATL ARI PHI';
 const start=(tid,today)=>{R23.seedReal=true;UI.nw={today};createLeague(tid,1,1);R23.seedReal=false};
 start(0,false);
-check(L.realCount===928&&NFL2026.bios.filter(Boolean).length===928+NFL305_BACKUPS.length&&NFL250.players.filter(Boolean).length===928+NFL305_BACKUPS.length,'928 retained players');
+check(L.realCount===928&&NFL2026.bios.filter(Boolean).length===928+NFL305_BACKUPS.length+NFL_OUT.length&&NFL250.players.filter(Boolean).length===928+NFL305_BACKUPS.length+NFL_OUT.length,'928 retained players');
 check(!L.nflDepth,'no supplemental pool');
-check(Object.values(L.pl).filter(p=>p.ttNFLContract?.cap!=null).length===925,'verified contract count');
+check(Object.values(L.pl).filter(p=>!p.ir&&p.ttNFLContract?.cap!=null).length===925,'verified contract count');
 check(Object.values(L.pl).filter(p=>p.ttNFLContract?.source==='Unverified estimate').length===3,'explicit estimates');
 for(const p of Object.values(L.pl).filter(p=>p.ttNFLContract?.cap!=null)){check(p.con.yrs===Math.max(1,p.ttNFLContract.expires-2025),'contract expiry '+full(p));check(p.con.sal<=p.ttNFLContract.cap*185/301.2/1e6+.011,'scaled cap hit '+full(p))}
 for(const t of L.teams){
- const r=roster(t.id);check(r.length===29&&r.filter(p=>p.res).length===5,'24+5 '+t.ab);
+ const r=roster(t.id).filter(p=>!p.ir);check(r.length===29&&r.filter(p=>p.res).length===5,'24+5 '+t.ab);
  check(r.every(p=>p.con&&!p.nflExtra&&Number.isInteger(p.nflRef)&&myAssets(t.id).includes(p.id)),'all players trade assets '+t.ab);
  check(new Set(r.map(p=>p.nflRef)).size===29,'unique ref '+t.ab);
  check(capUsed(t.id)<=CAP+.001,'healthy cap '+t.ab);
@@ -39,7 +39,7 @@ const verify=()=>{
 }
 verify();const initial=JSON.stringify({L,NEXT_ID}),orig=JSON.stringify(L.sched.flat().filter(g=>g.ttReal).map(g=>[g.hs,g.as]));
 for(let tid=0;tid<32;tid++){
- const base=JSON.parse(initial);L=base.L;NEXT_ID=base.NEXT_ID;L.me=tid;check(!!myGame()===['NYG','DET'].includes(T(tid).ab),'MNF access '+T(tid).ab);UI.nflTeam=T(tid).ab;UI.nflFilter='all';check(nflSnapshotScreen().includes('29 contracted players'),'roster UI '+T(tid).ab);
+ const base=JSON.parse(initial);L=base.L;NEXT_ID=base.NEXT_ID;L.me=tid;check(!!myGame()===['NYG','DET'].includes(T(tid).ab),'MNF access '+T(tid).ab);UI.nflTeam=T(tid).ab;UI.nflFilter='all';check(nflSnapshotScreen().includes(roster(tid).length+' contracted players'),'roster UI '+T(tid).ab);
 }
 console.log('PASS all 32 snapshot selections; 928 tradeable players; real injuries; 11 verified stat totals; team totals');
 for(const [hs,as] of [[27,20],[20,27],[24,24]]){

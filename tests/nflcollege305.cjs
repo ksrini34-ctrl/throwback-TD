@@ -3,7 +3,7 @@ require('./load.cjs')(`
 const find=n=>Object.values(L.pl).find(p=>full(p)===n);
 UI.nw={...(UI.nw||{}),real:true,today:true,mode:'franchise'};R23.seedReal=true;createLeague(5,1,1);
 check(L.teams.every(t=>Object.values(lineup(t.id)).flat().every(p=>!p.rand)),'no unnamed fill-in starts in Jump into today');
-check(L.teams.every(t=>roster(t.id).length===29&&roster(t.id).filter(p=>p.res).length===5&&capRoom(t.id)>-.1),'legal rosters');
+check(L.teams.every(t=>roster(t.id).filter(p=>!p.ir).length===29&&benchN(t.id)===5&&capRoom(t.id)>-.1),'legal rosters');
 for(const n of ['Riq Woolen','Josh Jobe'])check(find(n).inj,'hurt: '+n);
 for(const [a,b] of [['Derrick Henry','Hunter Luepke'],['Ashton Jeanty','Adam Prentice'],['Drake London','Xavier Smith'],['Garrett Wilson','Greg Dortch']])if(find(a)&&find(b))check(raw(find(a))>raw(find(b)),a+' rated over '+b);
 const fbs=Object.values(L.pl).filter(tt305Fullback);check(fbs.length>8&&fbs.every(p=>raw(p)<2.1),'fullbacks are not rated as lead backs');

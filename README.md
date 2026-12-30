@@ -5,8 +5,15 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 ## Version 3.5.1 — Mega deals
 
 - Trade finder, alone and online: for a package worth `MEGA` (40) or more it looks for the best player each team would send, then fills the deal up with more players and picks (`megaDeals` in `js/tradevalue.js`). These come first, marked Mega deal. Every offer still has to pass the other team's answer, both rosters and both caps.
+- Power rankings, awards and league scores are new pages, the same in every mode. Scores go by week, playoffs too, and every game opens its box score (or a comparison before it is played). The rankings weigh roster, results, schedule, the last four games and playoff wins, so one early win no longer lifts a weak team over the good ones; in college, bowl and playoff wins count at the end. Awards show every race, the All-Pro team as it stands and all past winners. `js/leaguepages.js`, `css/leaguepages.css`; the order is `powerVals()` in `js/league.js` and `collegeRank()` in `js/college260.js`.
 - The trade finder has a new screen, the same alone and online: your package on the left with what it is worth, every team's offer on the right, the biggest name first. Offers follow by themselves when the package changes, and on a phone the two sides take turns. `js/finderlook.js`, `css/finderlook.css`.
 - Packages: pieces worth 40% of the best player coming back count in full, scraps for much less, and so does every player past the third (`pkCut`, `PK_MEN`). Backups and average players are worth less on their own too. Online from the first sim on this version (`L.tv` 4, `packages()`). Test: `node tests/tradevalue.cjs`.
+
+### Ratings from the 2026 season, and the players who are out
+- Second set of real NFL overalls (`js/nfl-ovr-data.js`): how a player does in 2026 decides it, earlier seasons only fill in for games he missed. The gap between stars, average players and backups is much wider, on the field and in simmed games too. How they are made: `scripts/nfl-overalls/README.md`.
+- 91 real players who are out for the rest of 2026 are on their teams (`js/nfl-out-data.js`, `js/nflout.js`). They are on injured reserve: under contract, but not one of the 24 + 5 until free agency opens after the season (`onIR`; count reserves with `benchN`). They come back in 2027. A fantasy draft starts with everybody healthy.
+- Real leagues keep the gap over the years: weaker free agents and late picks, and once a year the league gives back what it climbed past its starting level (`L.lvl`). A quarterback's arm counts for less when he cannot aim it.
+- Saves in 2026 move by the difference and keep what players gained or lost. An online league under way moves once, at its commissioner's next sim, in any season (`nflSkillVersion` 307). Test: `node tests/nflovr.cjs`.
 
 ## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency
 

@@ -27,7 +27,7 @@ for(let season=0;season<versions;season++){
   while(L.phase==='off'&&m++<25){const old=L.stage;seen.push(old);if(old==='coach'){for(const c of ['oc','dc'])if(!T(me())[c])T(me())[c]={...L.coords[c][0],yrs:3};}L.final=[];const warn=nextStage();if(warn&&!/^fa/.test(old))throw Error(old+': '+warn);}
   check(L.phase==='pre'&&L.year===2027+season,'calendar did not finish');check(STAGES.every(s=>seen.includes(s)),'missing offseason phase '+seen);
   const players=Object.values(L.pl).filter(p=>p.tid>=0);check(players.every(p=>Number.isFinite(raw(p))&&raw(p)<=5.01&&raw(p)>=0),'bad ratings');
-  for(const t of L.teams){const r=roster(t.id),res=r.filter(p=>p.res).length,active=r.length-res;maxReserve=Math.max(maxReserve,res);maxActive=Math.max(maxActive,active);maxCap=Math.max(maxCap,capUsed(t.id));check(res<=MAX_RESERVE&&active<=ACTIVE,'illegal roster '+t.id+' '+res+'/'+active);check(capRoom(t.id)>=-.11,'cap '+t.id+' '+capRoom(t.id));}
+  for(const t of L.teams){const r=roster(t.id),res=benchN(t.id),active=r.filter(p=>!p.res).length;maxReserve=Math.max(maxReserve,res);maxActive=Math.max(maxActive,active);maxCap=Math.max(maxCap,capUsed(t.id));check(res<=MAX_RESERVE&&active<=ACTIVE,'illegal roster '+t.id+' '+res+'/'+active);check(capRoom(t.id)>=-.11,'cap '+t.id+' '+capRoom(t.id));}
   const bytes=Buffer.byteLength(JSON.stringify(L));peakBytes=Math.max(peakBytes,bytes);const a=avg(players,raw),top=players.filter(p=>raw(p)>=4.5).length;
   stats.push({year:L.year-1,avg:a,top,bytes,points:pts/games});
   console.log('YEAR',L.year-1,'avg',a.toFixed(3),'4.5+',top,'score', (pts/games).toFixed(1),'saveKB',Math.round(bytes/1024),'dyn',Object.keys(L.dyn.players).length,'draft',L.dcl?.length,'ms',Date.now()-start);

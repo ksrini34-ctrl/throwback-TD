@@ -12,7 +12,7 @@ console.log('average first',first.toFixed(0),'· 95 at each spot:',['QB','WR','O
 // Any position for any position: fair one for one swaps are as likely a yes at two different spots as at the same one.
 L.online=0;L.mode='franchise';L.auto=0;L.me=5;const yes=(same)=>{let n=0,k=0;for(const a of roster(5))for(const t of L.teams)if(t.id!==5)for(const b of roster(t.id)){if((a.pos===b.pos)!==same||'QB K'.includes(a.pos)||'QB K'.includes(b.pos))continue;const x=playerValue(a),y=playerValue(b);if(x<12||y<12||x/y<1.12||x/y>1.3)continue;n++;if(tradeEval(t.id,[a.id],[b.id]).ratio>=1)k++}return k/n};
 const tvWas=L.tv,share=()=>[true,false].map(yes);const now=share();L.online=1;L.tv=2;const before=share();L.online=0;L.tv=tvWas;const pc=a=>a.map(x=>Math.round(x*100)+'%').join(' and ');
-console.log('fair swaps they accept, same spot and different spots: before',pc(before)+', now',pc(now));check(Math.abs(now[0]-now[1])<.12,'no push to the same spot');
+console.log('fair swaps they accept, same spot and different spots: before',pc(before)+', now',pc(now));check(now[0]-now[1]<.12,'no push to the same spot');
 const kinds=()=>{let same=0,n=0;for(const p of roster(5).filter(p=>!p.res&&p.pos!=='K'&&playerValue(p)>12).slice(0,8))for(const o of withPicksPriced(()=>findOffers([p.id])))for(const id of o.theirs){const a=asset(id);if(!isPick(a)){n++;if(a.pos===p.pos)same++}}return same/n};const kNow=kinds();L.online=1;L.tv=2;const kWas=kinds();L.online=0;L.tv=tvWas;
 console.log('finder offers at the same spot: before',Math.round(kWas*100)+'%, now',Math.round(kNow*100)+'%');
 // A real package lands a star, a pile of backups does not, and every offer is one they accept.

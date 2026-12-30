@@ -63,9 +63,6 @@ LG.Records = (w, h, port) => {
 };
 LGSUB.Records = () => ({ game: 'The best day anyone ever had', car: 'The most in a career, retired players included', mine: 'The best anyone has done for you' }[UI.sub.rcd || ''] || 'Best single seasons');
 
-// How far a team moved in the power ranking since last week.
-const moved = (t, i) => { const w = L.phase === 'reg' && L.prw ? L.prw.indexOf(t.id) : -1, d = w < 0 ? 0 : w - i; return d ? `<i class="${d > 0 ? 'good' : 'badc'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''; };
-
 // ---- finished seasons ----
 function seasonsPage(w, h, port) {
   if (!L.hist.length) return '<p class="none">Finished seasons are written down here: champions, awards and leaders.</p>';

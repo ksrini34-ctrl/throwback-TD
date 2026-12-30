@@ -1,0 +1,27 @@
+// The start of College My Career in a real browser: build, player, homecoming on the field, offers, signing day and the first college page.
+// Run: NODE_PATH=<global node_modules> CHROMIUM=/usr/bin/google-chrome node tests/highschool-browser.cjs (SHOTS=<folder> keeps pictures).
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..');
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
+(async () => {
+  const srv = http.createServer((q, r) => { let p = path.normalize(q.url.split('?')[0]); if (p === '/') p = '/index.html'; fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[p.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }); await new Promise(k => srv.listen(0, '127.0.0.1', k));
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--no-sandbox'] });
+  for (const [name, width, height] of [['desktop', 1280, 800], ['phone', 390, 844]]) {
+    const page = await (await browser.newContext({ viewport: { width, height } })).newPage(), errs = []; page.setDefaultTimeout(8000); page.on('pageerror', e => errs.push(String(e))); await page.route(u => u.hostname !== 'localhost', r => r.abort()); await page.goto('http://localhost:' + srv.address().port + '/');
+    const on = a => page.locator(`#sheet:visible [data-a="${a}"]:visible, #app [data-a="${a}"]:visible`).last().click(), h1 = () => page.evaluate(() => $('#sheet h1').textContent);
+    const see = async at => { await page.waitForTimeout(250); const bad = await page.evaluate(() => { const R = $('#modal').hidden ? $('#app') : $('#sheet'), bad = []; for (const e of R.querySelectorAll('*')) { if (e.closest('svg,.bs-beams,.bs-conf') || e.tagName === 'CANVAS') continue; const b = e.getBoundingClientRect(); if (b.width > 1 && b.right > innerWidth + 1) bad.push('off the side: ' + e.className + ' ' + e.textContent.slice(0, 30)); if (e.dataset?.a && !ACT[e.dataset.a.split('|')[0]]) bad.push('dead button: ' + e.dataset.a); } if (/undefined|NaN|\[object/.test(R.innerText)) bad.push('broken text'); return [...new Set(bad)]; }); assert.deepEqual(bad, [], name + ' ' + at); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${at}.png` }); };
+    await page.evaluate(() => { ACT.c271league('college'); ACT.v2mode('collegePlayer'); }); if (await page.evaluate(() => $('#modal').hidden)) await on('c270career');
+    await on('c272preset|dual'); await see('1-build'); await on('hcskills'); await see('1b-skills'); await on('hcprofile'); await page.fill('#c271name', 'Casey Rivers'); await page.fill('#c271school', 'West High'); await page.selectOption('#hcnum', '7'); await on('c302face|college|3'); await on('hccolor|1'); await see('2-player');
+    assert.equal(await page.inputValue('#c271school'), 'West High'); await on('hcgame'); await see('3-homecoming'); await page.keyboard.press('Escape'); assert.equal(await h1(), 'High school profile'); await on('hcgame');
+    if (name === 'desktop') { // on the field, left once, then played to the end by the engine
+      await on('hcplay'); await page.waitForTimeout(2500); assert(await page.evaluate(() => !$('#game').hidden && Game.G.bs.big === 'HOMECOMING' && T(0).city === 'West High' && lineup(0).QB[0].num === 7)); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-3b-game.png` });
+      await page.evaluate(() => Game.act.quitgame()); assert.equal(await h1(), 'Homecoming'); assert(await page.evaluate(() => !L && !R23.ex)); await on('hcplay'); await page.waitForTimeout(600); await page.evaluate(() => { simOut(Game.G); Game.end(); });
+    } else await on('hcsim');
+    await see('4-offers'); assert.equal(await h1(), 'Your offers'); await page.reload(); await page.evaluate(() => { ACT.c271league('college'); ACT.c270career(); }); assert.equal(await h1(), 'Your offers'); // the offers survive a closed tab
+    const ids = await page.evaluate(() => [...document.querySelectorAll('.c271-school')].slice(0, 3).map(b => b.dataset.a.split('|')[1])); for (const i of ids) await page.locator(`#sheet .c271-schools [data-a="c271school|${i}"]`).click(); await see('4b-picked');
+    if (await page.locator('[data-a="hcall"]').count()) { await on('hcall'); await see('4c-all'); await page.keyboard.press('Escape'); assert.equal(await h1(), 'Your offers'); }
+    await on('hcsign'); await see('5-table'); await on('hcpick|' + ids[0]); await see('6-signed'); await on('hcstart'); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => { const p = P(L.collegeCareer.pid); return { n: full(p), num: p.num, me: me(), g: !!L.collegeCareer.highSchool.game, over: L.collegeCareer.highSchool.over.length, hist: c270CareerHistory().includes('Homecoming'), news: L.news.some(n => n.x.includes('signs with')), left: localStorage.getItem('td36-recruit') }; });
+    assert.deepEqual(r, { n: 'Casey Rivers', num: 7, me: +ids[0], g: true, over: ids.length - 1, hist: true, news: true, left: null }); await see('7-college'); assert.deepEqual(errs, []);
+  }
+  await browser.close(); srv.close(); console.log('PASS high school start, desktop and phone');
+})().catch(e => { console.error(e); process.exit(1); });

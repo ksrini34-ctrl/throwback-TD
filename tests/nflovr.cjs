@@ -1,12 +1,26 @@
-// Real NFL overalls: every player gets the number in NFL_OVR, and careers from before it move by the difference. Run: node tests/nflovr.cjs
+// Real NFL overalls: every player gets the number in NFL_OVR, careers with an older set move by the difference, and the players who are out for
+// the year are on injured reserve. Run: node tests/nflovr.cjs
 require('./load.cjs')(`
-const find = n => NFL2026.bios.find(b => b && nfl250Name(b) === n), ovr = n => ovrOf(nfl250Grade(find(n)), false);
+const find = n => NFL2026.bios.find(b => b && nfl250Name(b) === n), ovr = n => ovrOf(nfl250Grade(find(n)), false), here = () => Object.values(L.pl).filter(p => nflBioFor(p) && p.tid >= 0);
 check(ovr('Jaxon Smith-Njigba') === 99 && ovr('Pat Surtain II') === 96, 'the two KS named');
-for (const b of NFL2026.bios) if (b) check(NFL_OVR[b.i] && Math.abs(ovrOf(nfl250Grade(b), false) - NFL_OVR[b.i]) <= 1, 'overall of ' + b.name);
-olMake(true); const real = Object.values(L.pl).filter(p => nflBioFor(p) && p.tid >= 0), old = () => { for (const p of real) { p.att = nfl252Attributes(nflBioFor(p), p.pos, p.spot, true); p.nflSkillVersion = 305; p.pot = raw(p); } };
-const jsn = real.find(p => p.ln === 'Smith-Njigba'), other = real.find(p => p.ln === 'Garrett'); L.phase = 'reg'; L.week = 6;
-old(); jsn.att.rte -= 1; const before = raw(jsn); updateLeague(); check(raw(jsn) === before && jsn.nflSkillVersion === 305, 'an online league waits for its commissioner');
-delete L.online; updateLeague(); const now = polOverall(jsn); check(polOverall(other) === 99, 'a career under way gets the new overall'); check(now < 99 && now > ovrOf(before), 'and what changed since stays: ' + now); updateLeague(); check(polOverall(jsn) === now, 'only once');
-old(); L.year = 2027; const at = raw(jsn); updateLeague(); check(raw(jsn) === at, 'later seasons are left alone');
-console.log('PASS real overalls');
+for (const b of NFL2026.bios) if (b) check(NFL_OVR[b.i] && Math.abs(ovrOf(nfl250Grade(b), false) - NFL_OVR[b.i]) <= 1, 'overall of ' + b.name + ' ' + nfl250Grade(b) + ' ' + NFL_OVR[b.i]);
+const qb = NFL2026.bios.filter(b => b && nfl250Role(b)[0] === 'QB').map(b => NFL_OVR[b.i]).sort((a, b) => b - a); check(qb[0] >= 97 && qb[44] <= 68, 'backup quarterbacks are far behind: ' + qb[44]);
+// Out for the year: on his real team, not one of the 29, back next season.
+olMake(true); const out = here().filter(p => p.ir); check(out.length === NFL_OUT.length, 'everybody is there'); const sew = out.find(p => p.ln === 'Sewell'); check(T(sew.tid).ab === 'DET' && polOverall(sew) === 99 && onIR(sew) && !Object.values(lineup(sew.tid)).flat().includes(sew), 'Sewell is a Lion on injured reserve');
+for (const t of L.teams) check(benchN(t.id) <= MAX_RESERVE && !overBy(t.id) && capUsed(t.id) <= CAP + .01, 'limits ' + t.ab + ' ' + capUsed(t.id)); check(L.teams.reduce((a, t) => { tidyTeam(t.id); return a + irN(t.id); }, 0) === out.length, 'nobody is cut for them');
+// Saves with an older set: 306 is the first one, 305 what came before.
+const real = here().filter(p => !p.ir), old = v => { for (const p of real) { p.att = nfl252Attributes(nflBioFor(p), p.pos, p.spot, v === 306 ? 306 : true); p.nflSkillVersion = v; p.pot = raw(p); } };
+const by = n => real.find(p => p.ln === n), jsn = by('Smith-Njigba'), other = by('Garrett'), mid = by('Meyers'); L.phase = 'reg'; L.week = 6;
+for (const v of [305, 306]) {
+  old(v); L.online = 1; jsn.att.rte -= 1; const before = raw(jsn), had = polOverall(mid); updateLeague(); check(raw(jsn) === before && jsn.nflSkillVersion === v, 'an online league waits for its commissioner');
+  delete L.online; updateLeague(); const now = polOverall(jsn); check(Math.abs(polOverall(other) - 99) < 2 && polOverall(mid) < had && Math.abs(polOverall(mid) - NFL_OVR[mid.nflRef]) < 3, v + ': a career under way gets the new overall ' + polOverall(other) + ' ' + polOverall(mid)); check(now < 99 && now >= ovrOf(before), 'and what changed since stays: ' + now); updateLeague(); check(polOverall(jsn) === now, 'only once');
+}
+// A save from before gets the players who are out, and no team goes over the cap.
+for (const p of out) delete L.pl[p.id]; delete L.nflOut; old(306); updateLeague(); check(here().filter(p => p.ir).length === out.length && L.teams.every(t => capUsed(t.id) <= CAP + .01 && !overBy(t.id)), 'added to a career under way');
+old(306); L.year = 2027; const at = raw(jsn); updateLeague(); check(raw(jsn) === at, 'later seasons are left alone');
+// A whole season goes by: they miss it, then come back.
+olMake(true); delete L.online; L.mode = 'franchise'; L.me = 5; L.auto = 1; kickoffSeason(); const s2 = Object.values(L.pl).find(p => p.ln === 'Sewell' && p.ir); let n = 0; while (L.phase !== 'off' && n++ < 30) { const g = myGame(); if (g) bookResult(g, simOut(newGame(g.h, g.a, { po: L.phase === 'post' }))); finishWeek(); }
+check(s2.inj && !s2.st?.gp, 'out all year'); n = 0; while (L.phase === 'off' && n++ < 25) { if (L.stage === 'coach') for (const c of ['oc', 'dc']) if (!T(me())[c]) T(me())[c] = { ...L.coords[c][0], yrs: 3 }; L.final = []; nextStage(); }
+check(L.year === 2027 && !s2.inj && !onIR(s2) && L.teams.every(t => benchN(t.id) <= MAX_RESERVE), 'back next season');
+console.log('PASS real overalls, ' + out.length + ' players out for the year');
 `);
