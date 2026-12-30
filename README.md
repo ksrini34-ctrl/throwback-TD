@@ -14,6 +14,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - 91 real players who are out for the rest of 2026 are on their teams (`js/nfl-out-data.js`, `js/nflout.js`). They are on injured reserve: under contract, but not one of the 24 + 5 until free agency opens after the season (`onIR`; count reserves with `benchN`). They come back in 2027. A fantasy draft starts with everybody healthy.
 - Real leagues keep the gap over the years: weaker free agents and late picks, and once a year the league gives back what it climbed past its starting level (`L.lvl`). A quarterback's arm counts for less when he cannot aim it.
 - Saves in 2026 move by the difference and keep what players gained or lost. An online league under way moves once, at its commissioner's next sim, in any season (`nflSkillVersion` 307). Test: `node tests/nflovr.cjs`.
+- Draft pick prices go by how good a team is next to the rest of its league, so a first-round pick costs the same whatever the overall level of the ratings.
 
 ## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency
 
@@ -370,3 +371,10 @@ Run node tests/release23.cjs, node tests/polish.cjs, and node tests/engine-smoke
 
 ## Previous releases
 See docs/HISTORY.md for the original historical release notes, with duplicated legacy labels identified rather than reused.
+
+## News page
+`js/newsroom.js` turns what the save holds (results, box scores, streaks, news lines, trades, injuries, the award race) into stories. `js/newspage.js` and `css/newsroom.css` draw them: a front page for each week, sections, one team's news, and a page for each story with a picture drawn from the game's own sprites. It works in every mode with a league, online included.
+- Nothing is saved. Stories are worked out again from the save each time, so they cannot disagree with it and old saves have them too.
+- Words are picked by a hash, never by dice, and online nothing depends on whose team is looking, so every device reads the same news. Online has no coach or talk stories.
+- A new kind of `news()` line shows with its own words. To give it a better headline, add a case to `nwWire`.
+- Test: `node tests/newsroom-browser.cjs`.

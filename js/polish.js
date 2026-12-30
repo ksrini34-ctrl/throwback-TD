@@ -44,7 +44,7 @@ function polLeagueBody(){let tab=UI.polLeague||'stand',s='';
  if(tab==='ladder')s=slLadder();
  if(tab==='power')s=lpPower();
  if(tab==='awards')s=lpAwards();
- if(tab==='news')s=polPanel('Around the league',(L.news||[]).map(n=>'<div class="v2newsrow"><small>'+esc(n.w||'')+'</small><p>'+esc(n.x)+'</p></div>').join('')||'<p>No stories yet.</p>');
+ if(tab==='news')s=nwPage(); // newspage.js
  if(tab==='history')s=polPanel('Championship history',(L.hist||[]).map(h=>polRow(h.y,esc(h.champ))).join('')||'<p>No completed seasons.</p>')+polPanel('Hall of Fame',(L.hof||[]).filter(h=>h.hall).slice(0,80).map(h=>polRow(esc(h.n||h.nm||h.name||[h.fn,h.ln].filter(Boolean).join(' ')||'Hall of Famer'),h.hy||'')).join('')||'<p>Awaiting inductees.</p>')+polBtn('poloriginal|History','Full league history');
  return polTabs(polLeagueTabs,tab,'polleague')+s;
 }
