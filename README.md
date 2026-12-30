@@ -2,13 +2,14 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Version 3.7.0 — Commissioner tools
+## Version 3.7.0 — Commissioner tools, no waiting for the next sim
 
 - Online leagues, Commissioner (`js/olboss.js`, `css/olboss.css`): the commissioner can force a trade between any two teams, move, sign or release any player, change ratings (by overall or by ability), contracts and injuries, give or take cap room for a season, set this week's scores or correct a result of this regular season, and change a team's name and colors. There is a warning before every change, made by trying it on a copy of the league (`cmTry`), so it says exactly what will happen.
 - Everybody in the league reads the log (`L.clog`, the last 500 changes): what, who, when. A manager who has the league open gets a note.
 - Only the commissioner can send these moves: the service function `league_commish` checks it and stamps the name and the time. Add a tool by adding it to `CM.no` and `CM.do`; the function does not have to change.
 - A commissioner's move never makes a team lose players. If it takes a team over the cap, the team gets the room for that season (`L.olcap`).
-- `L.cm` says a league knows these moves: a new league, or one simmed on this version. Test: `tests/olboss-browser.cjs`, run like `tests/online-browser.cjs`.
+- No more waiting for the next sim: the first person who opens an older league in this version puts one "up" move in it (`league_up`, `olOld` in `js/olboss.js`), and from there signing, cutting, managing, the newer trade rules, the 2026 ratings and the commissioner tools work for everybody. Older versions are told to reload. Test: `tests/olup-browser.cjs`.
+- `L.cm` says a league knows these moves. Test: `tests/olboss-browser.cjs`, run like `tests/online-browser.cjs`.
 
 ## Version 3.6.0 — Run your team online
 

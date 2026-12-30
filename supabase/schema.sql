@@ -437,6 +437,17 @@ begin
   insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', jsonb_build_object('t', 'boss', 'by', m.name, 'at', floor(extract(epoch from now()) * 1000)::bigint, 'do', p_do)) returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
 end $$;
+-- A league from an older version of the game gets the newest rules. Whoever opens it first in the new version calls this, once per league; the version it asks for is fixed here.
+create or replace function public.league_up(p_id uuid, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_id); l record; n bigint; v constant text := '3.7.0';
+begin
+  select rev, meta ->> 'build' as b into l from public.leagues where id = p_id;
+  if l.b ~ '^[0-9]{1,4}(\.[0-9]{1,4}){2}$' and string_to_array(l.b, '.')::int[] >= string_to_array(v, '.')::int[] then return jsonb_build_object('ok', false); end if;
+  if public.lg_last(p_id) is distinct from p_move or l.rev is distinct from p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  update public.leagues set meta = meta || jsonb_build_object('build', v) where id = p_id;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', '{"t": "up"}') returning id into n;
+  return jsonb_build_object('ok', true, 'move', n);
+end $$;
 -- An offer to a free agent. Without a salary it is taken back.
 create or replace function public.league_bid(p_id uuid, p_player integer, p_sal numeric, p_yrs integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.league_members := public.lg_me(p_id); l record;

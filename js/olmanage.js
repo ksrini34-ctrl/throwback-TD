@@ -128,7 +128,7 @@ function omMove(m) {
 { const old = olData; olData = (m, i) => { const x = m?.mv?.[i]; const d = old(m, i); return x ? { city: omText(x[0], 26), name: omText(x[1], 26), ab: omText(x[2], 4), c1: omCol(x[3]) || d.c1, c2: omCol(x[4]) || d.c2 } : d; }; }
 
 // ==== doing something: check, send, and say what came of it ====
-const omReady = () => L.olmg ? '' : 'You can change this after the commissioner’s next sim.';
+const omReady = () => L.olmg ? '' : 'The league is being brought up to date. Try again in a moment.';
 async function omDo(say, x, done) {
   if (!OL.open() || OL.busy) return false; const no = () => omReady() || OM.no[x.t](OL.tid, x, P(x.p)), first = no(); if (first) { nope(first); return false; } OM.said = ''; OM.ok = true;
   const r = await OL.act(say, () => { const t = no(); if (t) { nope(t); return false; } return OL.rpc('league_manage', { p_id: OL.id, p_do: x, p_rev: OL.info.rev, p_move: OL.last }); }); if (!r) return false;

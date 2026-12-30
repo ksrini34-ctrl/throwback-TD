@@ -5,7 +5,7 @@
 //  - Every device checks it again (CM.no) and then does it (CM.do), with the same dice, and writes the line in the log (L.clog).
 //  - Before anything is sent, the change is made on a copy of the league (cmTry), so the warning says exactly what is going to happen.
 //  - Nobody is released because of a commissioner's move. A team it takes over the cap gets the room for this season (L.olcap).
-//  - L.cm says that every device in the league knows these moves: a league made or simmed by version 3.7.0 or later.
+//  - L.cm says that every device in the league knows these moves: a league made in 3.7.0 or later, or brought up to date by it (olOld below).
 const CM = { LOG: 500, ROOM: 80, PAY: 60, YRS: 10, last: null };
 const cmTeam = t => Number.isInteger(t) && t >= 0 && t < 32, cmNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, cmMan = id => { const p = Number.isInteger(id) && L.pl[id]; return p && p.tid >= -1 && !p.nflExtra && !p.nflPractice ? p : null; };
 const cmWho = p => `${full(p)} (${spotOf(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
@@ -87,6 +87,16 @@ function cmMove(m) {
 }
 { const old = olGm; olGm = m => m.get?.t === 'boss' ? cmMove(m) : old(m); }
 { const old = olMake; olMake = function (...a) { const r = old(...a); L.cm = 1; return r; }; }
+// ---- a league from an older version ----
+// Nobody waits for a sim: whoever opens the league first in this version puts one "up" move in it (league_up). Every device replays it at the same place
+// among the other moves, so what was done before it still counts by the old rules, and older versions are told to reload.
+const olOld = () => !(L.over && L.tv >= 4 && L.olmg && L.cm);
+{ const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); if (!olOld()) return false; L.over = 1; L.tv = 4; nfl306Rerate(); L.olmg = 1; L.cm = 1; NEED.key = ''; olTidy(); return true; }; }
+{ const old = OL.pull; OL.pull = async function (...a) {
+  const out = await old.apply(this, a), id = this.id; if (!this.open() || !olOld() || this.upAt?.id === id && Date.now() - this.upAt.at < 60000) return out; this.upAt = { id, at: Date.now() };
+  try { for (let n = 0; n < 4 && this.open() && this.id === id && olOld(); n++) { await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }); const d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; } }
+  catch (e) { console.warn('League update', e.message); } return out;
+}; }
 { const old = olSim; olSim = async function (...a) { L.cm = 1; return old(...a); }; }
 // A renamed team has its new name in the lists of leagues as well.
 { const old = olMeta; olMeta = () => { const m = old(), mv = { ...m.mv }; for (const t of L.teams) if (t.cmn) mv[t.id] = [t.city, t.name, t.ab, t.c1, t.c2]; return Object.keys(mv).length ? { ...m, mv } : m; }; }
@@ -104,8 +114,8 @@ function cmTry(d) {
 // ==== the pages ====
 OT_TABS.boss = { n: 'Commissioner', go: 'cmgo', get home() { return OL.info?.boss ? 'home' : 'log'; }, get nav() { return OL.info?.boss ? [['', [['home', 'Overview']]], ['Tools', [['trade', 'Force a trade'], ['men', 'Players'], ['games', 'Scores'], ['teams', 'Teams']]], ['What was done', [['log', 'Log']]]] : [['', [['log', 'Log']]]]; } };
 OL_TABS.push(['boss', 'Commissioner']); OH_ORDER.splice(OH_ORDER.indexOf('set'), 0, 'boss'); OH_MORE.push('boss'); OC_ICON.boss = 'crown';
-const cmUI = () => olUI().cm ||= { a: OL.tid, b: (OL.tid + 1) % 32, give: [], get: [], side: 'give', pos: 'All', q: '', team: 'all', mpos: 'All', mq: '' }, cmReady = () => L.cm ? '' : 'The commissioner tools open after your next sim.', cmName = tid => `${esc(tname(tid))}${OL.who(tid) ? ` <i class="ol-who">${ohName(tid)}</i>` : ''}`;
-const cmPage = (sec, t, o) => otPage({ tab: 'boss', sec, t, ...o, body: (OL.info.boss && !L.cm ? `<p class="oewarn">${cmReady()} You can look around until then.</p>` : '') + o.body });
+const cmUI = () => olUI().cm ||= { a: OL.tid, b: (OL.tid + 1) % 32, give: [], get: [], side: 'give', pos: 'All', q: '', team: 'all', mpos: 'All', mq: '' }, cmReady = () => L.cm ? '' : 'The league is being brought up to date. Try again in a moment.', cmName = tid => `${esc(tname(tid))}${OL.who(tid) ? ` <i class="ol-who">${ohName(tid)}</i>` : ''}`;
+const cmPage = (sec, t, o) => otPage({ tab: 'boss', sec, t, ...o, body: o.body });
 const cmOpts = (sel, more = []) => { const p = OL.people(), o = (v, n) => `<option value="${v}" ${String(v) === String(sel) ? 'selected' : ''}>${n}</option>`, g = (l, a) => a.length ? `<optgroup label="${l}">${a.map(i => o(i, esc(tname(i)) + (OL.who(i) ? ', ' + ohName(i) : ''))).join('')}</optgroup>` : '', ids = L.teams.map(t => t.id); return more.map(([v, n]) => o(v, n)).join('') + g('People', ids.filter(i => p.has(i))) + g('Computer teams', ids.filter(i => !p.has(i))); };
 const CM_KIND = { trade: 'Trade', move: 'Roster', rate: 'Ratings', deal: 'Contract', heal: 'Injury', cap: 'Cap room', score: 'Score', team: 'Team' };
 const cmLogRow = e => `<div class="cmlog"><u class="fotag">${CM_KIND[e.k] || ''}</u><div><p>${esc(e.x)}</p><small>${esc(e.by)}, ${e.y} ${esc(e.w.toLowerCase())}${e.at ? `, ${esc(new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}` : ''}</small></div></div>`;

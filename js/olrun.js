@@ -3,7 +3,7 @@
 OT_TABS.run = { n: 'My team', go: 'omgo', home: 'depth', nav: [['On the field', [['depth', 'Depth chart'], ['carries', 'Carries']]], ['During the week', [['health', 'Practice and health'], ['growth', 'Mentors and growth']]], ['The staff', [['coach', 'Schemes and coaches'], ['scout', 'Scouting']]], ['The club', [['club', 'Stadium and city']]]] };
 OL_TABS.splice(OL_TABS.findIndex(x => x[0] === 'team'), 0, ['run', 'My team']);
 
-const omPage = (sec, t, o) => otPage({ tab: 'run', sec, t, ...o, body: (L.olmg ? '' : `<p class="oewarn">Running your team opens after the commissioner’s next sim. You can look around until then.</p>`) + o.body });
+const omPage = (sec, t, o) => otPage({ tab: 'run', sec, t, ...o, body: o.body });
 const omEnergy = p => `<span class="omen" title="Energy ${Math.round(p.cond)}%">${foMeter(p.cond, 100, p.cond < 60 ? 'badc' : p.cond < 80 ? 'flag' : 'good')}<small>${Math.round(p.cond)}%</small></span>`;
 const omSuit = (p, pos, i) => olAs(OL.tid, () => schemeFit(p, schemeOf(coach(), pos)) + seatSay(p, i)), omFitTag = (p, pos, i) => { if (pos === 'K' || p.rand) return ''; const [w, c] = fitW(omSuit(p, pos, i)); return `<u class="fotag ${c === 'badc' ? 'fored' : c ? '' : 'foquiet'}">${w} fit</u>`; };
 const omBox = (t, txt, ...b) => foBox(t, `<p class="oesay">${txt}</p>${b.length ? `<div class="ombtns">${foBar(b).join('')}</div>` : ''}`), omFav = { key: () => 'td-ol-stars-' + OL.id, get() { try { return JSON.parse(localStorage.getItem(this.key())) || []; } catch (e) { return []; } }, flip(id) { const a = this.get(), b = a.includes(id) ? a.filter(x => x !== id) : [...a, id].slice(-60); try { localStorage.setItem(this.key(), JSON.stringify(b)); } catch (e) { } } };

@@ -13,9 +13,9 @@ OL_TABS.splice(OL_TABS.findIndex(x => x[0] === 'trades') + 1, 0, ['fa', 'Free ag
 const oeAt = () => L.phase === 'off' ? STAGES.indexOf(L.stage) : 99, oeWave = () => L.phase === 'off' && /^fa/.test(L.stage) ? +L.stage[2] : 0;
 // L.over: every device in the league has a version that knows these moves (3.5.0 or later).
 const oeCan = { // why something is not possible, or nothing
-  open: tid => !L.over ? 'Signing opens after the commissioner’s next sim.' : oeWave() ? 'Send him an offer. He decides when this round ends.' : oeAt() < STAGES.indexOf('draft') ? 'Free agency opens after the teams have re-signed their players.' : L.phase === 'off' && L.stage === 'draft' && !olHand(tid) ? 'The computer runs your offseason. Take over to sign players yourself.' : '',
+  open: tid => !L.over ? 'The league is being brought up to date. Try again in a moment.' : oeWave() ? 'Send him an offer. He decides when this round ends.' : oeAt() < STAGES.indexOf('draft') ? 'Free agency opens after the teams have re-signed their players.' : L.phase === 'off' && L.stage === 'draft' && !olHand(tid) ? 'The computer runs your offseason. Take over to sign players yourself.' : '',
   sign: (p, tid, y) => p?.tid !== -1 ? 'He is gone already.' : oeCan.open(tid) || (p.olcut === tid && p.olcu > clockNow() ? 'You released him. He is not coming back this year.' : ![1, 2, 3, 4, 5].includes(y) ? 'Pick one to five years.' : !olAs(tid, () => roomFor(p)) ? 'No spot for him on your roster. Release somebody first.' : olPrice(p, tid, y) > olRoomFor(p, tid) + .01 ? `That does not fit. You have ${money(Math.max(0, olRoomFor(p, tid)))} for him.` : ''),
-  drop: (p, tid) => !p || p.tid !== tid ? 'He is not on your team any more.' : olOffOn() ? olHand(tid) ? olCan.cut(p, tid) : 'The computer runs your offseason. Take over to release players yourself.' : L.over ? '' : 'You can release players after the commissioner’s next sim.',
+  drop: (p, tid) => !p || p.tid !== tid ? 'He is not on your team any more.' : olOffOn() ? olHand(tid) ? olCan.cut(p, tid) : 'The computer runs your offseason. Take over to release players yourself.' : L.over ? '' : 'The league is being brought up to date. Try again in a moment.',
 };
 function oeMove(m) {
   const { a, get: g } = m, p = P(g.p); if (!T(a)) return false;
