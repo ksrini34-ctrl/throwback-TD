@@ -415,3 +415,10 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - Words are picked by a hash, never by dice, and online nothing depends on whose team is looking, so every device reads the same news. Online has no coach or talk stories.
 - A new kind of `news()` line shows with its own words. To give it a better headline, add a case to `nwWire`.
 - Test: `node tests/newsroom-browser.cjs`.
+
+## Weekly challenge
+`js/weekly.js` and `css/weekly.css`: one situation a week, the same teams, rosters, weather and difficulty for everybody, played as an exhibition. It changes on Mondays at midnight US Central standard time, NFL and college in turn. Everything follows from the week's number, so nothing has to be published.
+- Three tries, used at kickoff, and the best one counts; after that it can be played for fun. Kept in localStorage `td-weekly`, per account. No account is needed to play.
+- Friends' scores: `supabase/weekly.sql` (after `schema.sql` and `friends.sql`). Without it the game says scores are not switched on yet and sends them later.
+- New situations go at the end of their list in `WK_CH`, otherwise a running week changes.
+- Test: `node tests/weekly-browser.cjs`.

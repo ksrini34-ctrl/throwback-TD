@@ -1,0 +1,12 @@
+/* The weekly challenge (js/weekly.js): the band that leads to it, the points and the list of friends. */
+.wk-band{--tm:color-mix(in srgb,var(--tc) 32%,var(--deep));display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 16px;width:100%;padding:9px 18px;text-align:left;font:500 18px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--ink);background:var(--tm);border:0;border-left:10px solid var(--tc);border-radius:0;box-shadow:inset 4px 0 var(--tc2);cursor:pointer;flex:none}
+#hs .wk-band{font-size:18px;text-align:left}.wk-band:hover{background:color-mix(in srgb,var(--tc) 32%,var(--deep) 60%);filter:none}
+.wk-band .hm{width:52px;height:auto;image-rendering:pixelated}.wk-band span{display:grid;gap:2px;min-width:0}
+.wk-band small{font:500 17px/1.1 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)!important}.wk-band b{font:400 28px/1 var(--head);letter-spacing:0;text-transform:none;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.wk-band em{font-style:normal;text-align:right;color:var(--ink)}.wk-band .mcicon{width:22px;height:22px}
+.wk-board{list-style:none;margin:0;padding:0;display:grid}.wk-board li{display:grid;grid-template-columns:30px minmax(0,1fr) auto minmax(64px,auto);align-items:center;gap:4px 12px;padding:9px 8px;border-bottom:1px solid var(--line)}
+.wk-board li>i{font:400 26px/1 var(--head);font-style:normal;text-align:center;color:var(--dim)}.wk-board span:not(.bs-stars){display:grid;gap:2px;min-width:0}.wk-board b{font-size:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis}.wk-board small{font-size:16px;color:var(--dim)}
+.wk-board strong{font:400 28px/1 var(--head);text-align:right;color:var(--title)}.wk-board .me{background:color-mix(in srgb,var(--flag) 16%,transparent)}.wk-board .none b{color:var(--dim)}
+.wk-best{display:flex;align-items:center;gap:18px}.wk-best>b{font:400 54px/1 var(--head);color:var(--title)}.wk-best>span{display:grid;gap:3px}.wk-best small{font-size:17px;color:var(--dim)}
+.wk-goals small,.wk-sum small{font-size:20px!important;opacity:1!important}.wk-sum i{width:22px;text-align:center}
+@media(max-width:560px){.wk-band{grid-template-columns:auto minmax(0,1fr) auto;padding:8px 12px;gap:2px 12px}.wk-band .mcicon{display:none}.wk-band .hm{width:40px}.wk-band b{font-size:23px}.wk-band em{font-size:16px}.wk-board li{grid-template-columns:24px minmax(0,1fr) auto}.wk-board .bs-stars{grid-column:2}.wk-board strong{grid-area:1/3/span 2}}
