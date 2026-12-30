@@ -20,7 +20,7 @@ const NFL305_DOB={'00-0040677':'2003-10-03','00-0039070':'2000-10-05'};
 for(const b of NFL2026.bios){if(!b)continue;const m=nfl250Meta(b);if(NFL305_DOB[m.id])m.dob=NFL305_DOB[m.id];const d=m.dob;if(d&&nfl250Age(d)!==null){b.dob=d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);b.age=nfl250Age(d)}}
 function nfl250Name(b){return nfl250Meta(b).name||nflStatsFor(b)?.name||nflName(b.name)}
 function nfl250Chart(b){return nflChartFor(b).filter(r=>r.status==='active').sort((x,y)=>x.rank-y.rank)[0]||null}
-const NFL_SPOT={1217:'S'}; // KS: Derwin James is a safety, his team lists him as a nickel corner
+const NFL_SPOT={1217:'S',1528:'S'},NFL_SPOT_V={1528:311}; // safeties their teams list as nickel corners: Derwin James (KS), Nick Cross (every defensive snap at safety in 2025 and 2026). V: the set that moved him, 308 if not said
 function nfl250Role(b){const chart=nfl250Chart(b),role=nflPos(chart?.pos||b.pos);if(role[0]==='DL'&&['LDE','RDE','DE'].includes(chart?.pos)&&NFL2026.rows.some(r=>nflTeam(r.team)===nflTeam(b.team)&&r.status==='active'&&['LOLB','ROLB','RUSH'].includes(r.pos)))role[1]='IDL';if(NFL_SPOT[b.i])role[1]=NFL_SPOT[b.i];return role}
 function nfl250Stat(row,k){return row?.[NFL250.keys.indexOf(k)+2]||0}
 function nfl250Season(b){return nfl250Meta(b).seasons?.find(r=>r[0]===2026)}
@@ -46,8 +46,8 @@ function nfl252Attributes(b,pos,spot,old){
    const ev=evidence[k];if(ev){const w=ev[1]*(scout[k]!==undefined?.45:1);q=q*(1-w)+(1+9*ev[0]/100)*w;}
    p.att[k]=Math.round(clamp(q,1,10)*10)/10;
  }
- const att=nfl305Anchor(b,p,r,scout);if(old===true)return att;if(!old)Object.assign(p.att,NFL_BEST[b.i]);
- return nfl306Solve(p,old===306?NFL_OVR1[b.i]:old===307?NFL_OVR2[b.i]:(old===308?NFL_OVR3[b.i]:old===309?NFL_OVR4[b.i]:0)||NFL_OVR[b.i],old===306);
+ const att=nfl305Anchor(b,p,r,scout);if(old===true)return att;if(!old||old>=310)Object.assign(p.att,NFL_BEST[b.i]);
+ return nfl306Solve(p,old===306?NFL_OVR1[b.i]:old===307?NFL_OVR2[b.i]:NFL_WAS[old]?.[b.i]||NFL_OVR[b.i],old===306);
 }
 // The skills above give a player his shape. NFL_OVR says how good he is, so everything moves up or down together until his overall is that number.
 // His arm stays as measured, and his body moves a little at first and further only when his skills alone cannot get there.
@@ -78,7 +78,7 @@ function nfl305Anchor(b,p,r,scout){
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=310;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=311;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -107,15 +107,15 @@ function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
  // Online KS decides for each set whether leagues under way get it, and L.rt says which one a league has: 307 until it is brought up to date
  // (js/olboss.js) or simmed, 308 from 3.8.0, 309 in leagues made in 3.8.1 (four players KS set by hand), 310 since 3.9.0 (Derrick Brown). KS had 310
- // go to all of them. Until its "up" move a league goes by the set its moves were made with.
- const set=!L.online||L.rt>=310?310:L.rt>=308?L.rt:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
+ // go to all of them. 311 only makes Nick Cross a safety at the 84 KS set: new leagues, and the others with their next sim. Until its "up" move a league goes by the set its moves were made with.
+ const set=!L.online||L.rt>=311?311:L.rt>=308?L.rt:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
   const b=nflBioFor(p);if(!b||p.nflSkillVersion>=set||p.career||p.id===L.career?.pid)continue;
   // from 3.8.0 on only the players KS set by hand differ, and whoever the commissioner has changed himself stays as he is
-  if(p.nflSkillVersion>=308&&((p.nflSkillVersion===308?NFL_OVR3:NFL_OVR4)[b.i]===undefined||L.clog?.some(c=>c.k==='rate'&&c.x.includes(' '+full(p)+' (')))){p.nflSkillVersion=set;continue}
-  const at=p.spot;if(set>=308&&!(p.nflSkillVersion>=308)&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
-  const now=nfl252Attributes(b,p.pos,p.spot,set===310?undefined:set);
+  if(p.nflSkillVersion>=308&&(NFL_WAS[p.nflSkillVersion]?.[b.i]===undefined||L.clog?.some(c=>c.k==='rate'&&c.x.includes(' '+full(p)+' (')))){p.nflSkillVersion=set;continue}
+  const at=p.spot;const sv=NFL_SPOT_V[b.i]||308;if(set>=sv&&!(p.nflSkillVersion>=sv)&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
+  const now=nfl252Attributes(b,p.pos,p.spot,set===311?undefined:set);
   if(fresh&&!p.st?.gp&&!p.car?.length&&!(L.online&&p.nflSkillVersion>305)){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
   else{const was=nfl252Attributes(b,p.pos,at,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
   p.nflSkillVersion=set;setAthleticCeilings(p);

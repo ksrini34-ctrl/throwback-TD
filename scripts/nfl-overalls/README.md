@@ -25,3 +25,5 @@ under way stay on 308. A later set needs `NFL_OVR3` to hold every player it chan
 
 3.9.0 (version 310): KS set Derrick Brown 90, run stopping first (`NFL_BEST`). `NFL_OVR4` has his 3.8.1 number. Online leagues under way got 310 on KS's word
 (the "up" move with v 309, `L.rt` 310).
+
+3.9.1 (version 311): Nick Cross moved to safety at the same 84. `NFL_WAS` says for every set since 308 who differs from a later one; add 311 there for the next change.

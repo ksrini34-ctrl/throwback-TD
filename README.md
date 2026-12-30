@@ -2,13 +2,17 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next version — Trade deadline day
+## Version 3.9.1 — Nick Cross at safety
+
+- Nick Cross is a safety (`NFL_SPOT`), where he plays every snap, at the 84 KS set (`nflSkillVersion` 311). New leagues have it, single-player saves in 2026 get it when opened, online leagues with their next sim (`L.rt` 311). No database step.
+
+## Version 3.9.0 — Trade deadline day
 
 - Week 12 (`js/deadline.js`, `css/deadline.css`): Trades, Deadline day. In a franchise the day runs from noon to 4 PM on a clock you can pause; other teams' deals leak as rumors before they happen, so you can still take the player, offers to you run out, and in the last hour the trade block is cheaper (`ddCut`). When the clock is done, trades are closed (`ddShut` in `tradeClosed`). Skip it and week 12 goes as before. State: `L.ddl`.
 - Online: the commissioner starts a real countdown (a `ddl` commissioner's move, no database change). Every device enforces the end when a trade is sent or accepted, never when moves are replayed, so all of them keep the same league. Offers of computer teams are made on your own device and are ordinary trades.
 - `sellerTrade` and `needTrade` are now two steps each, `sellerDeal`/`needDeal` find a deal and `sellerMove`/`aiMove` make it. Test: `node tests/deadline-browser.cjs`, and with `online` for two people in a league.
 
-## Next version — Friends and invites
+## Version 3.9.0 — Friends and invites
 
 - Friends (`js/friends.js`, `css/friends.css`, `supabase/friends.sql`): add somebody by username, accept or decline, and invite friends to an online league you run or to an online exhibition. Invites show on the home screen and carry the code, so nobody has to pass one on. An email account gets a username made from its name; email addresses are never shown and cannot be looked up.
 - Run `supabase/friends.sql` once, after `schema.sql`. It only adds, so the live version keeps working. Without it the page says that friends are not switched on yet and everything else works as before.
