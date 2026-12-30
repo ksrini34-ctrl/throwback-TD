@@ -2,6 +2,13 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next version — Rename teams, leagues and saves
+
+- Online, every manager can rename their own team ("Rename team" on the league's home page, or My team, Stadium and city). The commissioner can rename any team, now with its scoreboard letters, and the league ("Rename league" on the home page). Franchise: Stadium & city, or Settings, "Rename teams". Saves: "Rename" next to each save, or Settings.
+- How: `js/rename.js`. The team move is `{ t: 'name', k: 'team', c, m, b }` through `league_manage`, so there is no database step and leagues under way have it at once. Versions without it skip the move. No two teams can share a name or letters. Old news and results keep the old name.
+- `realAb(t)` is the team's original letters: use it to look up real players, cold cities or the 2026 season, never `t.ab`.
+- Test: `tests/rename-browser.cjs` (25 seconds, needs a local Postgres).
+
 ## Version 3.9.4 — Free agency like Retro Bowl
 
 `js/agents.js` (loaded last) and `css/agents.css`. Every place where you sign a player is now one screen of player cards (face, position, overall, price) with one bar under it: back, cap room, roster, More. Click a card for one page about that player with the sign or offer button. Only the layout idea comes from Retro Bowl, no art or name.

@@ -137,7 +137,7 @@ function tt304Standings(conf){
 {const old=standings;standings=function(c){return L?.realRoster&&!L.college?tt304Standings(c):old(c)}}
 const TT304_CLINCHED={BUF:'Division clinched',JAX:'Division clinched',CAR:'Division clinched',SF:'Division clinched',DEN:'Playoff berth',CHI:'Playoff berth',DET:'Playoff berth'};
 const TT304_OUT=new Set(['NYJ','LV','HOU','BAL','IND','LAC','TEN','MIA','DAL','PHI','ATL','NO','ARI','TB']);
-function tt304PlayoffLabel(t){if(L.ttToday?.version!==304||L.year!==2026)return '';return TT304_CLINCHED[t.ab]||(TT304_OUT.has(t.ab)?'Eliminated':L.week===16&&L.sched[16].some(g=>g.hs===undefined)?'In contention':'')}
+function tt304PlayoffLabel(t){if(L.ttToday?.version!==304||L.year!==2026)return '';return TT304_CLINCHED[realAb(t)]||(TT304_OUT.has(realAb(t))?'Eliminated':L.week===16&&L.sched[16].some(g=>g.hs===undefined)?'In contention':'')}
 {const old=polLeagueBody;polLeagueBody=function(){
  if(!L?.ttToday)return old();
  const tab=UI.polLeague||'stand';
@@ -146,9 +146,9 @@ function tt304PlayoffLabel(t){if(L.ttToday?.version!==304||L.year!==2026)return 
 }}
 // Show evolving tradeable rosters, not the old historical supplemental directory.
 function tt304RosterDirectory(){
- const team=L.teams.find(t=>t.ab===nfl252TeamCode())||T(me()),tid=team.id,ps=roster(tid),filter=UI.nflFilter==='ir'?'ir':'all',show=ps.filter(p=>filter==='all'||!healthy(p));
+ const team=L.teams.find(t=>realAb(t)===nfl252TeamCode())||T(me()),tid=team.id,ps=roster(tid),filter=UI.nflFilter==='ir'?'ir':'all',show=ps.filter(p=>filter==='all'||!healthy(p));
  const row=p=>'<div class="nfl250-player"><button class="v2playerrow" data-a="p|'+p.id+'">'+face(p)+'<span>'+esc(full(p))+'<small>'+esc('#'+p.num+' · '+p.pos+' · '+(p.res?'Reserve':'Active'))+'</small></span><strong>'+polOverall(p)+(p.inj?'<small>'+esc(p.inj.n)+'</small>':'')+'</strong></button>'+nfl250Actions(p)+'</div>';
- return v2Shell('NFL roster & depth chart',esc(tname(team))+' · '+ps.length+' contracted players','<div class="v2row"><select id="nfl240Team" aria-label="NFL team">'+L.teams.map(t=>'<option value="'+t.ab+'" '+(t.id===tid?'selected':'')+'>'+esc(tname(t))+'</option>').join('')+'</select>'+polTabs([['all','Roster'],['ir','Unavailable']],filter,'nflfilter')+'</div>'+polPanel('Game-day lineup',nfl250Slots(tid)+(tid===me()&&nfl250DepthOn()?polBtn('g250reset','Reset lineup'):''))+polPanel(filter==='ir'?'Unavailable players':'Tradeable roster',show.sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||Number(a.res)-Number(b.res)||raw(b)-raw(a)).map(row).join('')||'<p>None.</p>'),polBtn('close','Back'))
+ return v2Shell('NFL roster & depth chart',esc(tname(team))+' · '+ps.length+' contracted players','<div class="v2row"><select id="nfl240Team" aria-label="NFL team">'+L.teams.map(t=>'<option value="'+realAb(t)+'" '+(t.id===tid?'selected':'')+'>'+esc(tname(t))+'</option>').join('')+'</select>'+polTabs([['all','Roster'],['ir','Unavailable']],filter,'nflfilter')+'</div>'+polPanel('Game-day lineup',nfl250Slots(tid)+(tid===me()&&nfl250DepthOn()?polBtn('g250reset','Reset lineup'):''))+polPanel(filter==='ir'?'Unavailable players':'Tradeable roster',show.sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||Number(a.res)-Number(b.res)||raw(b)-raw(a)).map(row).join('')||'<p>None.</p>'),polBtn('close','Back'))
 }
 {const old=nflSnapshotScreen;nflSnapshotScreen=function(){return L?.realRoster&&!L.college?tt304RosterDirectory():old()}}
 nfl252Shortcut=function(){return '<div class="v2row nfl252-shortcut">'+polBtn('nflsnapshot|own','NFL depth chart','v2primary')+polBtn('nflsnapshot|ir','Unavailable players ('+roster(me()).filter(p=>!healthy(p)).length+')')+'</div>'}

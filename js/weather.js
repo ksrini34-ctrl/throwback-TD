@@ -9,7 +9,7 @@ const WX = {
   snow: { n: 'Snow', slip: .11, hands: .034, hawk: .5, fum: 1.65, throw: 1.1, bite: .08, late: 1.2, pc: .02, simFum: 1.4, kick: .035 },
 };
 const WX_CALM = 8; // below this many miles an hour nobody notices the wind
-const wxCold = (t, wk) => (t.cold ?? ((L.college ? BS_COLD : COLD).includes(t.ab) ? 1 : 0)) && (L.phase === 'post' || wk > (L.college ? 9 : 12));
+const wxCold = (t, wk) => (t.cold ?? ((L.college ? BS_COLD : COLD).includes(realAb(t)) ? 1 : 0)) && (L.phase === 'post' || wk > (L.college ? 9 : 12));
 // The same draw every time it is asked about the same game. r gives numbers from 0 to 1.
 function wxRoll(r, cold) {
   const s = r(), k = cold && s < .42 ? 'snow' : (cold ? s > .94 : s < .15) ? 'rain' : 'clear', gust = r(), a = r(), side = r() < .5 ? -1 : 1;

@@ -57,7 +57,7 @@ async function tpScout(u) {
   try {
     const d = await OL.rpc('league_scout', { p_code: u.code.trim() }); if (!d) throw Error('bad_code'); const x = JSON.parse(await Cloud.unpack(d.data)); if (UI.ol !== u || L) return; const o = { L: x.L, id: x.NEXT_ID }, was = NEXT_ID;
     L = o.L; NEXT_ID = o.id; try { if (L.build !== R23.version) olDice(d.rev, () => olAs(L.nobody, updateLeague)); for (const m of d.moves) olApply(m); o.L = L; o.id = NEXT_ID; } finally { L = null; NEXT_ID = was; }
-    u.look = o;
+    u.look = o; if (u.peek) u.peek.meta = rnMeta(u.peek.meta, o.L);
   } catch (e) { console.warn('Team preview', e); if (UI.ol === u) u.look = null; }
   if (UI.ol !== u || L || u.page !== 'pick') return; if (!$('#modal').hidden && $('.tpdlg')) tpOnline(TP.tid); olKeep(); titleScreen();
 }
