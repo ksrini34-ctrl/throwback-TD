@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.9.8 — Friend requests in online leagues
+
+- Another manager's team page and the managers page have a button that sends that manager a friend request. It says so when you are friends already, when your request is on its way, and when they asked you (`FL` in `js/friends.js`). Nothing on computer teams or your own.
+- A league does not tell the device which account a manager is, so the service finds it: run `supabase/friends-league.sql` once, after `friends.sql`. It only adds two functions; until then the button does not show.
+
 ## Version 3.9.7 — First-round picks worth way more
 
 - A first is worth about 2.5 times as much as before (`PICKV7` in `js/value.js`): about 66 late, 90 in the middle, 150 at the very top. A mid first is about a 90 overall receiver of 25. Seconds and thirds go up by about half to keep the order sensible.
