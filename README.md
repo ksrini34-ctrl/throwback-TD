@@ -14,6 +14,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - 91 real players who are out for the rest of 2026 are on their teams (`js/nfl-out-data.js`, `js/nflout.js`). They are on injured reserve: under contract, but not one of the 24 + 5 until free agency opens after the season (`onIR`; count reserves with `benchN`). They come back in 2027. A fantasy draft starts with everybody healthy.
 - Real leagues keep the gap over the years: weaker free agents and late picks, and once a year the league gives back what it climbed past its starting level (`L.lvl`). A quarterback's arm counts for less when he cannot aim it.
 - Saves in 2026 move by the difference and keep what players gained or lost. An online league under way moves once, at its commissioner's next sim, in any season (`nflSkillVersion` 307). Test: `node tests/nflovr.cjs`.
+- Draft pick prices go by how good a team is next to the rest of its league, so a first-round pick costs the same whatever the overall level of the ratings.
 
 ## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency
 

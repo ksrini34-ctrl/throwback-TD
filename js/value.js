@@ -32,9 +32,14 @@ const withPicksPriced = f => { if (slotMemo) return f(); slotMemo = new Map(); t
 function pickSlot(k) { // 1 is the first pick of a round, 0 the last
   if (!slotMemo) return judgeSlot(k); const id = k.y * 1000 + k.o; let v = slotMemo.get(id); if (v === undefined) slotMemo.set(id, v = judgeSlot(k)); return v;
 }
+// How good a team looks next to the rest of its league, .5 is average, so pick prices hold when the ratings of the whole league move.
+function lookOf(tid) {
+  let m = slotMemo?.get('league'); if (!m) { const r = L.teams.map(t => teamRate(t.id)), a = avg(r, x => x); m = { r, a, sd: Math.sqrt(avg(r, x => (x - a) ** 2)) || 1 }; slotMemo?.set('league', m); }
+  return clamp(.5 + (m.r[tid] - m.a) / m.sd * .2, .1, .9);
+}
 function judgeSlot(k) {
   const now = k.y === L.year + 1, i = now && L.phase === 'off' && L.draftOrder ? L.draftOrder.indexOf(k.o) : -1; if (i >= 0) return 1 - i / 31;
-  const t = T(k.o), g = t.w + t.l + (t.t || 0), look = clamp((teamRate(k.o) - 2.4) / 1.3, .1, .9), good = (look * 6 + winPct(t) * g) / (6 + g), far = clamp(k.y - L.year - 1, 0, 3);
+  const t = T(k.o), g = t.w + t.l + (t.t || 0), look = packages() ? lookOf(k.o) : clamp((teamRate(k.o) - 2.4) / 1.3, .1, .9), good = (look * 6 + winPct(t) * g) / (6 + g), far = clamp(k.y - L.year - 1, 0, 3);
   return clamp(.5 + (.5 - good) * (far ? .5 / far : 1.15), 0, 1);
 }
 const pickValue = k => PICKV[k.r](pickSlot(k)) * Math.pow(.88, clamp(k.y - L.year - 1, 0, 3));
