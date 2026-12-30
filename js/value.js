@@ -27,7 +27,9 @@ function playerValue(p) {
 // looks. Nobody knows a team two years out, so later picks sit nearer the middle and cost a little less.
 const PICKV = [0, s => 20 + 14 * s + 22 * s ** 5, s => 10 + 6 * s, s => 4.5 + 3 * s];
 // Worth more since 3.9.0 (youngPay in tradevalue.js): a first is about 27 late, 36 in the middle and 75 at the very top.
-const PICKV5 = [0, s => 27 + 16 * s + 32 * s ** 5, s => 14 + 9 * s, s => 6.5 + 4 * s], pickAt = r => (youngPay() ? PICKV5 : PICKV)[r];
+const PICKV5 = [0, s => 27 + 16 * s + 32 * s ** 5, s => 14 + 9 * s, s => 6.5 + 4 * s];
+// And way more since 3.9.7 (firstPay): a first is about 66 late, 90 in the middle and 150 at the very top. Seconds and thirds only follow a little.
+const PICKV7 = [0, s => 66 + 46 * s + 40 * s ** 5, s => 20 + 16 * s, s => 9 + 6 * s], pickAt = r => (firstPay() ? PICKV7 : youngPay() ? PICKV5 : PICKV)[r];
 // While one search looks at hundreds of packages nothing about the teams changes, so each pick is only judged once.
 let slotMemo = null;
 const withPicksPriced = f => { if (slotMemo) return f(); slotMemo = new Map(); try { return f(); } finally { slotMemo = null; } };

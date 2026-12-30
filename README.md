@@ -2,6 +2,12 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.9.7 — First-round picks worth way more
+
+- A first is worth about 2.5 times as much as before (`PICKV7` in `js/value.js`): about 66 late, 90 in the middle, 150 at the very top. A mid first is about a 90 overall receiver of 25. Seconds and thirds go up by about half to keep the order sensible.
+- The very best players are less far apart (`tvBase` and the end of `youngWorth` in `js/tradevalue.js`), so a star and a first get a better star. KS's example: Justin Jefferson and a first for Jaxon Smith-Njigba.
+- Online: `L.tv` 7. Older leagues get it when the first person opens them (`league_up`, the "up" move now has `v: 312`); trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live.
+
 ## Version 3.9.6 — Fantasy drafts in online leagues
 
 - Asked by KS (2026-12-30). Create a league, turn Fantasy draft on, share the code. Friends join and pick a team, the commissioner shuffles the order or sets it by hand, then starts. 27 to 29 rounds in snake order.
