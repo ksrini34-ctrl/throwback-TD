@@ -12,6 +12,7 @@ Released 2026-12-29. The sections up to 3.2.0 below are all part of it.
 - The home screen says what waits for you in your online leagues: a game to play, a trade offer, the draft, free agency, new messages.
 - The pages of an online league have the same menu beside them as a franchise.
 - Code: `js/olchat.js`, `css/olchat.css` and the chat part of `supabase/schema.sql` (it only adds, the version before keeps working with it). Test: `tests/olchat-browser.cjs`, run like `tests/online-browser.cjs`.
+- Online trades look like the Trades tab of a franchise you play alone: overview, trade table, offers, team needs, find a player, every team, past trades. `js/oltrade.js` and `css/oltrade.css` only draw it, with the parts from `js/officelook.js`; the rules stay in `js/online.js`. It has to load before `js/olchat.js`.
 
 ## Move a franchise
 Franchises are saved in the browser, separately for each address and device. In the old copy: Settings, Backup, then copy it or save it as a file. In the new one: Manage saves on the title screen, then Load backup.

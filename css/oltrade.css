@@ -1,0 +1,11 @@
+/* Online leagues: what the Trades pages need on top of css/officelook.css (js/oltrade.js) */
+.fostage.otman{background:var(--flag);color:var(--bg)}.otpage .ol-who{font-size:var(--f1);font-weight:500}
+:is(.fo,#_) input#olq{flex:0 1 260px;min-height:42px;margin-left:auto;padding:5px 12px;font:500 var(--f2)/1.1 var(--body);color:var(--ink);background:var(--deeper);border:1px solid var(--line);border-radius:4px}
+.otoffer{display:grid;gap:14px}.otoffer>.fowith{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 18px}.otoffer>.fowith b{display:block;margin:2px 0;font:400 28px/1 var(--head);overflow:hidden;text-overflow:ellipsis}.otoffer .hm{width:64px;height:auto}
+.otoffer .fosay{grid-column:1/-1;grid-row:2;padding:10px 0 0;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.otacts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.otoffer+.otoffer{padding-top:26px;border-top:2px solid var(--line)}
+.otdone{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 62%,transparent)}
+.otdeal .fosay{padding:16px 20px;border:0;background:var(--deep)}
+.otpast{grid-template-columns:minmax(200px,1fr) repeat(2,minmax(0,1.2fr))}.otpast .fon :is(b,small){white-space:normal}
+@media(max-width:1180px){.otpast{grid-template-columns:repeat(2,minmax(0,1fr))}.otpast .fopw{grid-column:1/-1}}
+@media(max-width:700px){:is(.fo,#_) input#olq{flex:1 1 100%;margin:0}.otoffer>.fowith{grid-template-columns:auto minmax(0,1fr);padding:10px}.otacts{grid-column:1/-1}.otacts .fob{flex:1 1 auto}.otpast{grid-template-columns:minmax(0,1fr)}}
