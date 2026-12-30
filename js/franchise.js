@@ -85,7 +85,7 @@ const clockNow = () => L.phase === 'off' || L.phase === 'pre' ? (L.year + (L.pha
 const holdUntil = () => { const n = clockNow(), w = n % 20; return w + 8 > 18 ? n - w + 20 : n + 8; };
 const justSigned = p => (p.nt || 0) > clockNow();
 const usedPick = k => !!L.draft && k.y === L.year + 1 && L.phase === 'off' && (['udfa','camp','roster'].includes(L.stage) || (L.draft.list.indexOf(k.id) >= 0 && L.draft.list.indexOf(k.id) < L.draft.i));
-const tradeClosed = () => (L.phase === 'reg' && L.week > 12) || L.phase === 'post';
+const tradeClosed = () => (L.phase === 'reg' && L.week > 12 && L.olset?.dead !== 0) || L.phase === 'post'; // olset: what the commissioner of an online league switched off
 const short = a => { const b = [...a].sort((x, y) => (isPick(y) ? pickValue(y) : playerValue(y)) - (isPick(x) ? pickValue(x) : playerValue(x)))[0]; return (isPick(b) ? `a round ${b.r} pick` : nm(b)) + (a.length > 1 ? ` +${a.length - 1}` : ''); };
 function doTrade(tid, mine, theirs) {
   const A = mine.map(asset), B = theirs.map(asset), ev = tradeEval(tid, mine, theirs), nameOf = a => isPick(a) ? pickName(a) : `${full(a)} (${spotOf(a)})`, txt = `Trade: ${tname(me())} ${does(me(), 'send')} ${A.map(nameOf).join(', ') || 'nothing'} to ${tname(tid)} for ${B.map(nameOf).join(', ') || 'nothing'}.`;

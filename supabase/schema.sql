@@ -402,6 +402,26 @@ begin
   insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', d) returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
 end $$;
+-- Running your own team: lineup, carries, rest, training, contracts, schemes, coordinators, scouting visits, the stadium (js/olmanage.js has the
+-- list). {t: 'set'} is a rule of the league and only for the commissioner. What it says is looked at on every device, so here it only has to be
+-- short and plain. Sixty changes a team between two sims, and room is kept for trades.
+create or replace function public.league_manage(p_id uuid, p_do jsonb, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members := public.lg_me(p_id); t text := p_do ->> 't'; r integer; n bigint; mine integer; total integer;
+  kinds constant text[] := array['seat','best','spot','rb','foc','rest','ment','rehab','hurt','talk','deal','tag','blk','prac','sch','hire','ext','visit','tix','name','fix','build','move','pay','set'];
+begin
+  if jsonb_typeof(p_do) is distinct from 'object' or t is null or not t = any (kinds) or length(p_do::text) > 400 or p_do::text ~ '[<>]' or exists (select 1 from jsonb_each(p_do) x where jsonb_typeof(x.value) in ('object', 'array')) then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  if t = 'set' then perform public.lg_boss(p_id); end if;
+  select rev into r from public.leagues where id = p_id;
+  if public.lg_last(p_id) <> p_move or r <> p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  select count(*) filter (where a = m.tid), count(*) into mine, total from public.league_moves where league_id = p_id and kind = 'gm' and get ->> 't' = any (kinds);
+  if mine >= 60 or total >= 300 then raise exception 'manage_limit' using errcode = 'P0001'; end if;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', p_do) returning id into n;
+  return jsonb_build_object('ok', true, 'move', n);
+end $$;
+-- Another name for the league.
+create or replace function public.league_rename(p_id uuid, p_name text) returns void language plpgsql security definer set search_path = '' as $$
+declare x text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>]', '', 'g')), 40);
+begin perform public.lg_boss(p_id); if x = '' then raise exception 'bad_name' using errcode = 'P0001'; end if; update public.leagues set name = x where id = p_id; end $$;
 -- An offer to a free agent. Without a salary it is taken back.
 create or replace function public.league_bid(p_id uuid, p_player integer, p_sal numeric, p_yrs integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.league_members := public.lg_me(p_id); l record;

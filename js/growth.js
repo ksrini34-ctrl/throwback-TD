@@ -4,7 +4,7 @@ const markStart = () => { for (const p of Object.values(L.pl)) if (p.tid >= -1) 
 const canGrow = p => p.age <= growAge(p) && raw(p) < p.pot - .03, gainOf = p => p.r0 === undefined ? null : raw(p) - p.r0;
 // Work on one rating: a bit over a third of what he would gain goes there, and everything else grows more slowly. Speed and agility are hard to teach.
 function devGrow(p, amt) {
-  const k = inMe(p) && p.foc, w = k && WEIGHT[p.pos][k]; if (!w || p.att[k] >= 9.9) return grow(p, amt); grow(p, amt * .62);
+  const k = (inMe(p) || L.online) && p.foc, w = k && WEIGHT[p.pos][k]; if (!w || p.att[k] >= 9.9) return grow(p, amt); grow(p, amt * .62);
   trainRating(p,k,amt*1.3*.42*Math.min(6,1/w)*(ABS_ATTR[k]?.25:1/.73));
 }
 // ---- the ceiling: a year of playing, good coaching or trouble moves what he can become ----

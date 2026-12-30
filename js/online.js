@@ -37,7 +37,7 @@ function olTidy() {
   for (const p of Object.values(L.pl)) if (p.nt || p.sg) p.nt = p.sg = 0;
 }
 const olPack = () => { const was = L.me; L.me = L.nobody; try { return JSON.stringify({ L, NEXT_ID }, trim); } finally { L.me = was; } };
-const olMeta = () => ({ at: Date.now(), build: R23.version, names: L.names || TEAM_SET, real: L.realRoster ? 1 : 0, year: L.year, ph: L.phase, wk: L.week, round: L.round || 0, stage: L.stage || '', rec: L.teams.map(recStr), champ: L.phase === 'off' ? L.champ : -1, vs: olVs(), hand: L.phase === 'off' ? Object.keys(L.olhand || {}).filter(t => L.olhand[t] === L.year).map(Number) : [] });
+let olMeta = () => ({ at: Date.now(), build: R23.version, names: L.names || TEAM_SET, real: L.realRoster ? 1 : 0, year: L.year, ph: L.phase, wk: L.week, round: L.round || 0, stage: L.stage || '', rec: L.teams.map(recStr), champ: L.phase === 'off' ? L.champ : -1, vs: olVs(), hand: L.phase === 'off' ? Object.keys(L.olhand || {}).filter(t => L.olhand[t] === L.year).map(Number) : [] });
 // Who plays whom next, by team, for the note on the home screen. -1: no game.
 function olVs() { const a = Array(32).fill(-1), w = L.phase === 'pre' ? L.sched?.[1] : L.phase === 'reg' ? L.sched?.[L.week] : L.phase === 'post' ? L.bracket : null; for (const g of w || []) if (g.hs === undefined && g.h !== g.a) { a[g.h] = g.a; a[g.a] = g.h; } return a; }
 
@@ -57,7 +57,7 @@ function olProblem(a, b, give, get) {
   }
   return '';
 }
-const olAsk = (a, b, give, get) => olAs(a, () => withPicksPriced(() => tradeProblem(b, give, get) || (tradeEval(b, give, get).ratio >= .97 ? '' : 'They would not agree to that.')));
+let olAsk = (a, b, give, get) => olAs(a, () => withPicksPriced(() => tradeProblem(b, give, get) || (tradeEval(b, give, get).ratio >= .97 ? '' : 'They would not agree to that.')));
 // ---- over the roster limit ----
 // A trade may take a person's team over the limit (L.over: leagues simmed by version 3.5.0 or later, so that every device knows the rule).
 // They choose who goes, on their roster page. Whoever is still over when their next game is simmed gets cut down by the
@@ -190,7 +190,7 @@ Object.assign(OL, {
 // ==== pages before a league is open ====
 const olUI = () => UI.ol ||= { page: 'list' }, olBusy = () => OL.busy ? `<div class="ol-wait" role="status"><b id="ol-busy">${esc(OL.busy)}</b></div>` : '';
 const olShell = (t, sub, body, foot) => v2Shell(t, sub, body, foot, 'ONLINE LEAGUES') + olBusy();
-const olData = (m, i) => { const d = (TEAM_SETS[m.names] || TEAM_DATA)[i]; return { city: d[0], name: d[1], ab: d[2], c1: d[3], c2: d[4] }; };
+let olData = (m, i) => { const d = (TEAM_SETS[m.names] || TEAM_DATA)[i]; return { city: d[0], name: d[1], ab: d[2], c1: d[3], c2: d[4] }; };
 const olField = (id, label, v, o = '') => `<label class="ol-field">${label}<input id="${id}" type="text" value="${esc(v || '')}" autocomplete="off" ${o}></label>`;
 function olGrid(meta, sel, people = []) { // all 32 teams, the ones already taken with their owner's name
   const by = new Map(people.map(p => [p.tid, p.name]));

@@ -97,7 +97,8 @@ function bestLineup(only) { // the strongest healthy eleven on both sides, every
 }
 // ---- the week: how hard you practice, and who rests ----
 const PRAC = [['Light', 'Players get more energy back and grow a quarter slower.'], ['Normal', 'The usual week.'], ['Hard', 'Players grow a quarter faster. They get tired, and tired players get hurt.']];
-const drillLoad = p => inMe(p) && !L.auto && (L.phase === 'reg' || L.phase === 'post') ? [3, 0, -3][L.prac ?? 1] : 0, drillGrow = p => inMe(p) && !L.auto && !p.res ? [.75, 1, 1.25][L.prac ?? 1] : 1;
+// In an online league every manager sets it for their own team.
+const pracOf = p => L.online ? T(p.tid)?.prac ?? 1 : inMe(p) && !L.auto ? L.prac ?? 1 : 1, drillLoad = p => L.phase === 'reg' || L.phase === 'post' ? [3, 0, -3][pracOf(p)] : 0, drillGrow = p => p.res ? 1 : [.75, 1, 1.25][pracOf(p)];
 const canRest = p => inMe(p) && !p.res && !p.inj && !p.susp && ['reg', 'post'].includes(L.phase);
 // ---- coaches over the years ----
 const CO_KEYS = { off: 'offense', def: 'defense', dev: 'development', mot: 'motivation' };

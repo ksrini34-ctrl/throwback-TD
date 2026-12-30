@@ -7,7 +7,7 @@ const injOf = p => p.inj && INJ.find(x => x[0] === p.inj.n);
 // Some bodies hold up better than others. It never changes, but every injury in the last seasons adds a little risk.
 const durab = p => .7 + compHash('body' + p.id) * .65 + Math.min(3, (p.hi || []).length) * .1;
 const durW = p => { const d = durab(p); return d < .85 ? 'Iron man' : d < 1.1 ? 'Sturdy' : d < 1.35 ? 'Average' : 'Fragile'; };
-const injRisk = p => (p.pos === 'K' ? .15 : 1) * durab(p) * (p.sore ? 1.6 : 1) * (p.inj?.play ? 2.5 : 1) * (1 + (100 - p.cond) * .02); // 1 is an average, rested player
+const injRisk = p => (L?.olset?.inj === 0 ? 0 : 1) * (p.pos === 'K' ? .15 : 1) * durab(p) * (p.sore ? 1.6 : 1) * (p.inj?.play ? 2.5 : 1) * (1 + (100 - p.cond) * .02); // 1 is an average, rested player
 const riskW = p => { const r = injRisk(p); return r < .95 ? 'Low' : r < 1.6 ? 'Medium' : r < 2.4 ? 'High' : 'Very high'; };
 // What an injury takes off his ratings: while he plays with one, and for a while after a long one.
 function hurtCost(p, a) { let v = 0; if (p.inj?.play) v += .4 + .7 * Math.min(1, p.inj.w / Math.max(1, p.inj.t || p.inj.w)); if (p.lag > 0 && PHYS[a]) v += .55; return v; }
@@ -60,7 +60,7 @@ function mentorWeek(p) { // he also picks up what the older player does best
   if (p.ment > 1 && (!mentorOf(p) || !canLearn(p))) { const m = P(p.ment); p.ment = 0; if (inMe(p)) news(`${full(p)} no longer has a mentor${m && m.tid !== p.tid ? ` now that ${full(m)} is gone` : ''}.`, { p: p.id }); return; }
   const m = mentorOf(p); if (!m) return; const k = topSkill(m); if (p.att[k] !== undefined && p.att[k] < m.att[k]) p.att[k] = Math.min(10, p.att[k] + .018 * (m.pos === p.pos ? 1 : .5));
 }
-function mentorYear(p) { const m = mentorOf(p); if (m && inMe(p) && p.pot < 5 && chance(m.pos === p.pos ? .35 : .15)) { p.pot = Math.min(5, p.pot + rnd(.1, .35)); news(`A year with ${full(m)} paid off. Coaches now think more of ${full(p)} than before.`, { p: p.id }); } }
+function mentorYear(p) { const m = mentorOf(p); if (m && (inMe(p) || L.online) && p.pot < 5 && chance(m.pos === p.pos ? .35 : .15)) { p.pot = Math.min(5, p.pot + rnd(.1, .35)); news(`A year with ${full(m)} paid off. Coaches now think more of ${full(p)} than before.`, { p: p.id }); } }
 // ---- scouts ----
 const SCOUT_SP = { 'Skill players': ['QB', 'RB', 'WR', 'TE', 'K'], 'Linemen': ['OT', 'IOL', 'DL'], 'Defenders': ['DL', 'LB', 'DB'] }, VISITS = 8;
 const makeScout = sk => ({ fn: pick(FN), ln: pick(LN), sk: sk ?? clamp(Math.round(gauss(5.5, 1.8)), 2, 10), sp: pick(Object.keys(SCOUT_SP)), at: 'Best' });

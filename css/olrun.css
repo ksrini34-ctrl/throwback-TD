@@ -1,0 +1,17 @@
+/* Online leagues: the pages where you run your team (js/olrun.js), on top of css/officelook.css, css/oltrade.css and css/olteam.css */
+.ombtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.forow.omseat>em{width:74px;text-align:left;font-size:var(--f1);color:var(--ink)}.forow:disabled{opacity:.5}
+.omen{flex:none;display:grid;justify-items:center;gap:4px;width:58px}.omen .fometer{width:58px}
+.forow>.fob{flex:none;min-width:84px}.forow>.fob.omstar{min-width:42px;padding-inline:0}.fob.omoff{opacity:.5}
+.omjob{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:11px 0;border-bottom:1px solid var(--hair)}.omjob .fon{flex:1 1 150px}
+.omcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:9px;padding-top:12px}
+:is(.fo,#_) .omcards>button{display:block;min-height:74px;padding:11px 13px;text-align:left;border:0;border-left:5px solid transparent;border-radius:4px;background:var(--soft)}:is(.fo,#_) .omcards>button:hover{background:color-mix(in srgb,var(--flag) 18%,var(--bg))}:is(.fo,#_) .omcards>button.foon{color:var(--ink);background:color-mix(in srgb,var(--flag) 18%,var(--bg));border-left-color:var(--flag)}
+.omcards b{display:block;margin-bottom:4px;font:400 22px/1 var(--head)}
+.omgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px 34px}.omhurt{padding-bottom:12px;border-bottom:1px solid var(--hair)}.omhurt .forow{border:0}.omhurt .omjob{padding:8px 0;border:0}
+.omco{display:flex;align-items:center;gap:13px;padding:10px 0}.omco .fc{width:74px;display:block}.omco .fon{flex:1}.omco .fon b{font:400 25px/1 var(--head)}.omco strong{text-align:right;font:400 34px/1 var(--head)}.omco strong small{display:block}
+.omface .fc{display:block;width:42px}
+.omwho,:is(.fo,#_) .omwho{display:flex;flex:1;align-items:center;gap:11px;min-width:0;padding:0;border:0;background:none;text-align:left}.omwho .fc{width:46px;align-self:flex-end}.omwho .fon{flex:1;min-width:0}
+.omreach{flex:none;width:96px;text-align:center}.omreach b{display:block;font:400 23px/1 var(--head)}.omreach small{white-space:nowrap}
+.omoffer{display:grid;grid-template-columns:repeat(2,58px) minmax(0,1fr) repeat(2,58px);align-items:center;gap:7px;margin-top:10px}.omoffer .fob{min-width:0;padding-inline:0}.omoffer b{text-align:center;font:400 38px/1 var(--head)}
+.omcl{padding-bottom:4px}
+@media(max-width:700px){.forow.omseat>em{width:52px;font-size:15px}.omseat .fc,.omwho .fc{display:none}.omseat>.fotag{display:none}.omen,.omen .fometer{width:44px}.omreach{width:70px}.omreach b{font-size:19px}.omreach small{font-size:13px;white-space:normal}.forow>.fob{min-width:62px;padding-inline:6px}.forow>.fob.omstar{min-width:34px}.omoffer{grid-template-columns:repeat(2,46px) minmax(0,1fr) repeat(2,46px)}}
