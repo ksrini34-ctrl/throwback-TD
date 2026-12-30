@@ -422,6 +422,21 @@ end $$;
 create or replace function public.league_rename(p_id uuid, p_name text) returns void language plpgsql security definer set search_path = '' as $$
 declare x text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>]', '', 'g')), 40);
 begin perform public.lg_boss(p_id); if x = '' then raise exception 'bad_name' using errcode = 'P0001'; end if; update public.leagues set name = x where id = p_id; end $$;
+-- What only the commissioner may do: force a trade, move players, change ratings, contracts, cap room, scores and teams. p_do says what,
+-- {k: 'trade', a, b, give, get} for example; every device checks it again and does it (js/olboss.js). The name and the time come from here.
+-- 't' is always 'boss', which none of the other functions let through, so nobody else can send such a move.
+create or replace function public.league_commish(p_id uuid, p_do jsonb, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare m public.league_members; r integer; n bigint;
+begin
+  perform public.lg_boss(p_id);
+  if jsonb_typeof(p_do) is distinct from 'object' or coalesce(p_do ->> 'k', '') !~ '^[a-z]{2,10}$' or length(p_do::text) > 1500 or p_do::text ~ '[<>]' then raise exception 'bad_gm' using errcode = 'P0001'; end if;
+  select rev into r from public.leagues where id = p_id;
+  if public.lg_last(p_id) is distinct from p_move or r is distinct from p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
+  if (select count(*) from public.league_moves where league_id = p_id and kind = 'gm' and get ->> 't' = 'boss') >= 200 then raise exception 'commish_limit' using errcode = 'P0001'; end if;
+  select * into m from public.league_members where league_id = p_id and user_id = auth.uid();
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', jsonb_build_object('t', 'boss', 'by', m.name, 'at', floor(extract(epoch from now()) * 1000)::bigint, 'do', p_do)) returning id into n;
+  return jsonb_build_object('ok', true, 'move', n);
+end $$;
 -- An offer to a free agent. Without a salary it is taken back.
 create or replace function public.league_bid(p_id uuid, p_player integer, p_sal numeric, p_yrs integer, p_rev integer) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.league_members := public.lg_me(p_id); l record;

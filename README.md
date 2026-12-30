@@ -2,6 +2,14 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.7.0 — Commissioner tools
+
+- Online leagues, Commissioner (`js/olboss.js`, `css/olboss.css`): the commissioner can force a trade between any two teams, move, sign or release any player, change ratings (by overall or by ability), contracts and injuries, give or take cap room for a season, set this week's scores or correct a result of this regular season, and change a team's name and colors. There is a warning before every change, made by trying it on a copy of the league (`cmTry`), so it says exactly what will happen.
+- Everybody in the league reads the log (`L.clog`, the last 500 changes): what, who, when. A manager who has the league open gets a note.
+- Only the commissioner can send these moves: the service function `league_commish` checks it and stamps the name and the time. Add a tool by adding it to `CM.no` and `CM.do`; the function does not have to change.
+- A commissioner's move never makes a team lose players. If it takes a team over the cap, the team gets the room for that season (`L.olcap`).
+- `L.cm` says a league knows these moves: a new league, or one simmed on this version. Test: `tests/olboss-browser.cjs`, run like `tests/online-browser.cjs`.
+
 ## Version 3.6.0 — Run your team online
 
 - Online leagues, My team (`js/olmanage.js` rules and moves, `js/olrun.js` pages, `css/olrun.css`): depth chart, carries, practice, rest, rehab, mentors, training focus, new contracts during the season, the franchise tag, schemes, coordinators, private visits, stadium, tickets and moving. Every one is a small move through `league_manage` in `supabase/schema.sql`; each device checks it again (`OM.no`) and does it with the same dice (`OM.do`). Add an action by adding it to both, and its kind to the list in `league_manage`.
