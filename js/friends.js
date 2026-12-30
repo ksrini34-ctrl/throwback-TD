@@ -71,6 +71,27 @@ const frPick = (to, skip = () => false) => {
 if (OL.on()) { HS_TOOLS.friends = 'people'; const old = v2ModePage; v2ModePage = function () { return old().replace('<footer class="hsfoot">', m => `${m}<button data-a="friends">${hsIcon('people')}<span>${frLabel()}</span></button>`); }; }
 { const old = OC.note; OC.note = function () { old.call(this); FR.note(); }; }
 
+// ==== the managers of your league: a friend request from their team page and from the managers page (supabase/friends-league.sql) ====
+const FL = {
+  id: '', at: 0, tried: 0, by: {}, off: 0,
+  async load() {
+    const id = OL.id; if (this.busy || !OL.open() || !Cloud.signedIn()) return; if (this.id !== id) Object.assign(this, { id, at: 0, by: {} }); this.busy = 1; this.tried = Date.now(); const was = JSON.stringify([this.at > 0, this.by]);
+    try { const a = await OL.rpc('fr_league', { p_id: id }); if (OL.id !== id) return; this.by = Object.fromEntries(a.map(x => [x.tid, x.s])); this.at = Date.now(); this.off = 0; } catch (e) { if (/does not exist|schema cache|Could not find/i.test(e.message)) this.off = 1; } finally { this.busy = 0; }
+    if (JSON.stringify([this.at > 0, this.by]) !== was && OL.open() && !OL.busy && ['team', 'people'].includes(olUI().page) && $('#modal').hidden && $('#game').hidden) olDraw();
+  },
+  // The button for one team, or nothing: your own team, a computer team, or before the service has answered.
+  btn(tid, cl = '') {
+    const w = OL.who(tid); if (!w || w.you || !FR.on()) return ''; if (Date.now() - this.tried > (this.off ? 3e5 : 15000) || this.id !== OL.id && !this.busy) setTimeout(() => this.load(), 0); if (this.off || this.id !== OL.id || !this.at) return '';
+    const s = this.by[tid]; return s === 'yes' || s === 'sent' ? `<button class="${cl} frstate" disabled>${s === 'yes' ? 'Friends' : 'Request sent'}</button>` : s ? `<button class="${cl}" data-a="frmate|${tid}">${s === 'asked' ? 'Accept friend request' : 'Send friend request'}</button>` : '';
+  },
+};
+ACT.frmate = async t => {
+  const tid = +t, w = OL.open() && OL.who(tid); if (!w || w.you || FL.asking) return; FL.asking = 1;
+  try { const r = await OL.rpc('fr_league_ask', { p_id: OL.id, p_tid: tid }); toast(r.now === 'yes' ? `You and ${w.name} are friends.` : `Friend request sent to ${w.name}.`); FL.by[tid] = r.now === 'yes' ? 'yes' : 'sent'; if (OL.open()) olDraw(); FR.load(); } catch (e) { nope(olWhy(e)); } finally { FL.asking = 0; }
+};
+{ const old = OE.page; OE.page = function (...a) { const h = old.apply(this, a), tid = olUI().team ?? OL.tid, b = FL.btn(tid); return b ? h.replace(new RegExp(`<button[^>]*data-a="olwith\\|${tid}"[^>]*>Trade with them`), m => b + m) : h; }; }
+{ const old = olPeople; olPeople = function () { return old().replace(/<button[^>]*data-a="olwith\|(\d+)"[^>]*>/g, (m, t) => FL.btn(+t, 'v2btn') + m); }; }
+
 Object.assign(ACT, {
   friends() { if (L || LV.id || !OL.on()) return; UI.modePick = null; UI.step = 'online'; UI.ol = { page: 'fr' }; closeModal(); FR.drawn = ''; titleScreen(); window.scrollTo?.(0, 0); FR.load(); },
   async fradd() {
