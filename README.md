@@ -2,6 +2,15 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Free agency like Retro Bowl
+
+`js/agents.js` (loaded last) and `css/agents.css`. Every place where you sign a player is now one screen of player cards (face, position, overall, price) with one bar under it: back, cap room, roster, More. Click a card for one page about that player with the sign or offer button. Only the layout idea comes from Retro Bowl, no art or name.
+- Same screen everywhere: Franchise in season (`faList`), the three offseason waves and the final offer (`waveCard`), online leagues in season and in the offseason with secret offers (`OF`, `ogOffer`), My Career's own free agency (`faClubs`, `faTalks`; there the cards are teams). No rules or prices changed, no database change.
+- Behind More: search by name, best at each position, latest signings, real NFL players, auto settings (online: let the computer do it).
+- Extensions of your own players keep the old contract card.
+- `faFrame` draws the page, `faGrid` the cards, `faShow` one player.
+- Test: `node tests/agents-browser.cjs [folder for pictures]`, about 30 s. Online: `tests/olteam-browser.cjs`.
+
 ## Next — Backward passes become scrambles
 
 - A pass you aim 2 or more yards behind the QB (`BACKWARD` in js/field.js) becomes a scramble when you let go, with a finger, the mouse or the keys, in every mode. "RUN" over the QB replaces the aiming line while the aim is back there. Closer than that stays a pass, and so does a throw within 5 yards of the man a screen or trick play is for. The computer's throws are untouched.
