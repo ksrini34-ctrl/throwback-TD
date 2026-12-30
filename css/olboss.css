@@ -14,3 +14,4 @@
 .cmname{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.cmname label{display:grid;gap:5px;min-width:0;font:500 var(--f1)/1.2 var(--body)}:is(.fo,#_) .cmname input{width:100%;min-height:46px;margin:0;padding:6px 12px;font:500 var(--f2)/1.1 var(--body);color:var(--ink);background:var(--deeper);border:1px solid var(--line);border-radius:4px}:is(.fo,#_) .cmname input[type=color]{padding:4px}
 .cmend{display:flex;justify-content:flex-end;margin-top:12px}
 @media(max-width:700px){.cmlog{grid-template-columns:minmax(0,1fr);gap:7px}:is(.fo,#_) input.cmin{flex:1 1 100%;margin:0}.cmteams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cmcap{display:flex;align-items:center;gap:16px;padding:12px 14px;margin-bottom:16px;background:var(--deep);border-left:6px solid var(--gold,#e6bd6f)}.cmcap span{flex:1;min-width:0}.cmcap span b,.cmcap span small{display:block}.cmcap strong{font-size:1.5em}

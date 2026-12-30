@@ -14,6 +14,12 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Run `supabase/friends.sql` once, after `schema.sql`. It only adds, so the live version keeps working. Without it the page says that friends are not switched on yet and everything else works as before.
 - For other files: `FR.friends`, `FR.load()`, and `are_friends`, `my_friend`, `fr_me` in SQL. Test: `tests/friends-browser.cjs`, run like `tests/online-browser.cjs`.
 
+## Version 3.9.0 — Salary cap of 200M in online leagues
+
+- Online leagues play with a cap of 200M (it was 185M) and the commissioner can set it from 150M to 400M (`js/olcap.js`, Commissioner, Teams, and League settings). It is a commissioner's move (`scap`) with the usual warning and line in the log. It stays the same from season to season. Under a lower cap nobody is released: a team that spends more gets the room for that season (`L.olcap`).
+- `CAP` in `js/data.js` is no longer a fixed number: 185 in single-player, `L.scap` in an online league. Read it inside functions, never copy it at load time.
+- Older leagues get it with the "up" move of v 309, so nothing new is needed besides the `league_up` step of 3.9.0. Tests: `tests/olboss-browser.cjs`, `tests/olup-browser.cjs`.
+
 ## Version 3.9.0 — Young players, picks and contracts in trades
 
 - Young players are worth much more in trades: every year under 27 adds to the price (`tvYoung` in `js/tradevalue.js`), and teams pay for what a young passer may become.
