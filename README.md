@@ -2,6 +2,14 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Watching live games
+
+- The side without the ball: play is drawn about half a second behind (more on an uneven connection) along curves, so nobody jumps or turns in corners. Names on the field (receivers before the snap, who has the ball, who covers or chases him, who made the tackle), one line under the score with the last play and the drive, a slow replay of big plays while the next one is being picked, and Watch again for any play. A replay ends by itself at the snap. Stops and takeaways show as good news.
+- Anybody in an online league can watch a game that is being played: a Live line on the league home page and a button under This week. Also games against the computer, whose device only sends pictures while somebody watches. The players see how many are watching.
+- Somebody who watches only reads: `live_watch` never locks the game, the channel lets them listen and not send. Order: run `supabase/watch.sql` once, after `schema.sql`. It only adds. Without it the game says that watching is not switched on yet.
+- Cost on the free Supabase plan (100 channel messages a second in all): a live game is about 8 a second while a play runs, each person watching about 4 more. Pictures go out every 240 ms now instead of 180.
+- Code: `js/watch.js`, `css/watch.css`, `LV.fan` in `js/live.js`. Test: `tests/watch-browser.cjs`, run like `tests/live-browser.cjs`, each half under a minute.
+
 ## Next — Online leagues that move on by themselves
 
 - League settings, Automatic progress: the commissioner picks every so many hours or days (1 hour to 30 days) and when the first step is. Then a week, a playoff round or one step of the offseason is simmed each time, with every page closed. Everybody sees the countdown on the league's home page.

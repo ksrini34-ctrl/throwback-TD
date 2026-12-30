@@ -6,35 +6,42 @@
 //    only that device may store the next one. A reload, or a lost connection, picks the game up from there.
 //  - While a play runs, that device also sends small pictures of the field over a realtime channel. They are only for show: without them
 //    the other side still gets the result of every play.
+//  - Somebody else in the league can watch too (LV.fan, supabase/watch.sql). They only read the game and listen to the channel. A game against the
+//    computer sends its pictures only while somebody watches. What a watching screen shows besides the field is in js/watch.js.
 //  - A game runs in a league of its own (L), made from both rosters at the kickoff. Trades during the game change nothing in it, and it is
 //    treated like an exhibition (R23.ex), so nothing touches a career. The result goes to the shared league as one more move.
 const LV = {
-  HERE: 'td-live-game', PREFS: 'td-live-set', LATE: .3, CLOCK: 40, GONE: 60,
-  id: '', on: false, live: false, watching: false, seat: 0, seq: 0, info: null, off: null, q: [], out: [], err: '',
+  HERE: 'td-live-game', PREFS: 'td-live-set', LATE: .45, CLOCK: 40, GONE: 60,
+  id: '', on: false, live: false, watching: false, fan: false, crowd: [], seat: 0, seq: 0, info: null, off: null, q: [], out: [], err: '',
   now: () => performance.now() / 1000, rest: ms => new Promise(r => setTimeout(r, ms)),
-  other() { return this.info?.names[1 - this.seat] || 'Your friend'; }, away() { return this.info ? this.info.away == null ? 999 : this.info.away + (this.now() - this.infoAt) : 0; },
+  my(turn) { return !this.fan && turn === this.seat; }, // is it this device's turn
+  holder() { const m = this.info?.men; return !m || m[0] && m[1] ? this.turn ?? 0 : m[0] ? 0 : 1; }, // who runs the game somebody watches
+  other() { return this.info?.names[this.fan ? this.holder() : 1 - this.seat] || (this.fan ? 'Somebody' : 'Your friend'); }, away() { if (this.fan) return this.info ? (this.info.gaps[this.holder()] ?? 999) + (this.now() - this.infoAt) : 0; return this.info ? this.info.away == null ? 999 : this.info.away + (this.now() - this.infoAt) : 0; },
   // The other side is here when the service or the channel heard from them a moment ago.
-  here() { return !!this.info?.other && (this.away() < 20 || this.now() - (this.heardAt ?? -99) < 12); },
+  here() { return !!(this.fan ? this.info : this.info?.other) && (this.away() < 20 || this.now() - (this.heardAt ?? -99) < 12); },
+
+  // Its pictures go out when somebody is there to see them.
+  airs() { return this.on && !this.watching && !this.over && (this.live || this.crowd.length > 0); },
 
   // ==== getting in ====
-  async open(id) {
-    if (this.id) return; Object.assign(this, { id, on: false, live: false, watching: false, seq: 0, info: null, setup: null, inbox: null, next: null, pumping: false, making: false, over: false, me: Math.random().toString(36).slice(2, 10), q: [], out: [], off: null, peer: '', cur: null, fe: null, heardAt: undefined, wantTO: false, err: '', idle: null, fails: [] });
-    try { sessionStorage.setItem(this.HERE, id); } catch (e) { } lvPaint(1); await this.get();
+  async open(id, fan = false) {
+    if (this.id) return; Object.assign(this, { id, fan, crowd: [], LATE: .45, want: .45, jit: .1, crowdAt: undefined, turn: undefined, on: false, live: false, watching: false, seq: 0, info: null, setup: null, inbox: null, next: null, pumping: false, making: false, over: false, me: Math.random().toString(36).slice(2, 10), q: [], out: [], off: null, peer: '', cur: null, fe: null, heardAt: undefined, wantTO: false, err: '', idle: null, fails: [] });
+    try { sessionStorage.setItem(this.HERE, (fan ? 'fan:' : '') + id); } catch (e) { } lvPaint(1); await this.get();
   },
   // Ask how the game stands. It also tells the other side that this one is here.
   async get() {
     if (!this.id || this.getting) return; const id = this.id, seq = this.seq; this.getting = true; this.askedAt = this.now();
     try {
-      const d = await OL.rpc('live_get', { p_id: id, p_seq: this.setup ? seq : null }); if (this.id !== id) return; if (!d || d.gone) return this.gone(); this.err = '';
-      const { setup, state, ...info } = d; this.info = info; this.infoAt = this.now(); this.seat = info.seat; if (!this.on) this.live = info.live; if (info.live && !this.ws) this.connect();
+      const d = await OL.rpc(this.fan ? 'live_watch' : 'live_get', { p_id: id, p_seq: this.setup ? seq : null }); if (this.id !== id) return; if (!d || d.gone) return this.gone(); if (d.mine) { this.exit(); return this.open(id); } this.err = ''; if (this.fan) Object.assign(d, { solo: !d.live, live: true, seat: 0, maker: -1 });
+      const { setup, state, ...info } = d; this.info = info; this.infoAt = this.now(); this.seat = info.seat; if (!this.on) this.live = info.live; if ((info.live || this.crowd.length) && !this.ws) this.connect(); if (!this.fan && info.league) this.look();
       if (setup && !this.setup) { const x = JSON.parse(await Cloud.unpack(setup)); if (this.id !== id) return; if (Cloud.tooNew({ meta: { build: x.build } })) { this.exit(); return nope('This game was started on a newer version. Reload the page.'); } this.setup = x; }
       if (state && this.setup && info.seq > this.seq && (this.watching || !this.on || !this.pumping && !this.next && this.seq === seq)) { const raw = await Cloud.unpack(state); if (this.id === id && info.seq > this.seq) this.inbox = { seq: info.seq, turn: info.turn, done: info.status === 'done', raw, at: this.now() }; }
-    } catch (e) { if (this.id !== id) return; if (e.message === 'game_gone') return this.gone(); if (!e.offline && !/No connection/.test(e.message)) console.warn('Live game', e); this.err = olWhy(e); this.cut = !!e.offline; } finally { this.getting = false; }
+    } catch (e) { if (this.id !== id) return; if (e.message === 'game_gone') return this.gone(); if (this.fan && lvNoFans(e)) { this.exit(); return nope('Watching is not switched on yet.'); } if (!e.offline && !/No connection/.test(e.message)) console.warn('Live game', e); this.err = olWhy(e); this.cut = !!e.offline; } finally { this.getting = false; }
     this.move();
   },
   move() { // whatever can happen now, happens
     if (!this.id) return; if (this.on) return this.apply(); if (this.inbox) return this.begin(); const i = this.info;
-    if (i && !i.seq && i.seat === i.maker && !this.making && (!i.live || i.other && this.away() < 15)) return this.create(); lvPaint();
+    if (i && !this.fan && !i.seq && i.seat === i.maker && !this.making && (!i.live || i.other && this.away() < 15)) return this.create(); lvPaint();
   },
   // The first one in (or the one who made the game) sets it up: both rosters, the coin toss, the weather.
   async create() {
@@ -46,7 +53,7 @@ const LV = {
   },
   async begin() { // somebody already started it, or this page was reloaded
     const b = this.inbox, id = this.id; if (this.making) return; this.making = true; if (!R23.ex) await OL.turn(() => { }); if (this.id !== id) return; this.inbox = null; this.enter(); this.seq = b.seq; this.raw = b.raw; const G = lvLoad(b.raw); this.start(G); this.turn = b.turn;
-    if (b.done || G.over) return this.final(); if (b.seq > 1) toast('Right where you were.'); if (b.turn === this.seat) this.drive(1); else this.watch();
+    if (b.done || G.over) return this.final(); if (b.seq > 1 && !this.fan) toast('Right where you were.'); if (this.my(b.turn)) this.drive(1); else this.watch();
   },
   enter() { // swap in the game's own league
     this.prior = { L, id: NEXT_ID, slot }; R23.ex = { ...this.prior, live: true }; if (typeof BS !== 'undefined') BS.cx = null; const x = this.setup; L = structuredClone(x.L); NEXT_ID = x.next; slot = ''; L.me = this.seat ? x.a : x.h; let p = {}; try { p = JSON.parse(localStorage.getItem(this.PREFS)) || {}; } catch (e) { }
@@ -75,43 +82,48 @@ const LV = {
       }
     } catch (e) { console.warn('Live game', e); this.exit(); nope('This game could not be saved, so it was closed. ' + olWhy(e)); } finally { if (this.id === id) this.pumping = false; }
   },
+  // Who in the league is watching. A game against the computer only sends pictures while there is somebody.
+  async look() {
+    if (this.noFans || this.crowdAt > this.now() - 10) return; const id = this.id; this.crowdAt = this.now(); let a; try { a = await OL.rpc('live_crowd', { p_id: id }); } catch (e) { if (lvNoFans(e)) this.noFans = 1; return; } if (this.id !== id || !Array.isArray(a)) return;
+    const n = this.crowd.length, grew = a.length > n; this.crowd = a.map(x => String(x).slice(0, 40)); if (grew && this.on && !n) toast(`${this.crowd[0]}${a.length > 1 ? ` and ${a.length - 1} more` : ''} ${a.length > 1 ? 'are' : 'is'} watching your game.`); if (a.length && !this.ws) this.connect(); if (!a.length && n && !this.live) this.hang(); if (grew) this.fe = null; if (a.length !== n && this.on) Game.hud();
+  },
   async lost() { // the stored game is ahead of this one
     if (!this.on) return; this.watching = true; this.seq = -1; this.q = []; await this.get();
   },
   // ==== taking the next state ====
   apply(late) {
-    const b = this.inbox; if (!b || !this.on || this.over) return; if (!this.watching && b.turn === this.seat && b.seq <= this.seq) { this.inbox = null; return; }
+    const b = this.inbox; if (!b || !this.on || this.over) return; if (!this.watching && this.my(b.turn) && b.seq <= this.seq) { this.inbox = null; return; }
     if (!late && this.q.some(m => m.k === 'st' && m.n >= b.seq) && this.now() - b.at < 4) return; // let the play on screen finish first
     this.inbox = null; this.seq = b.seq; this.raw = b.raw; this.turn = b.turn; const q = Game.G.q, was = Game.G.log.at(-1)?.x, G = lvLoad(b.raw), l = G.log.at(-1)?.x, saw = this.saw; this.saw = false; this.put(G); if (this.watching && !saw && l && l !== was && !G.over) toast(l); if (G.q !== q && !G.over) toast(G.q > 4 ? 'Overtime' : 'Quarter ' + G.q); if (!G.ht) this.halfOn = 0;
-    if (b.done || G.over) return this.final(); if (b.turn === this.seat) { this.q = []; return this.drive(1); } if (F.st === 'dead') F.st = 'idle'; Game.hud(); Game.panel(''); this.half(); this.tips();
+    if (b.done || G.over) return this.final(); if (this.my(b.turn)) { this.q = []; return this.drive(1); } if (F.st === 'dead') F.st = 'idle'; Game.hud(); Game.panel(''); this.half(); this.tips();
   },
   put(G) { G.my = this.seat; Game.G = F.G = G; Game.mine = F.mine = this.seat; F.O = G.tm[G.poss]; F.Dn = G.tm[1 - G.poss]; },
   // ==== the end ====
   finish() { if (this.over) return; this.over = true; clearTimeout(Game.tm); this.watching = false; Game.panel(''); F.st = 'idle'; F.ents = []; this.tips('Final. Saving the result…'); this.keep(lvResult(Game.G)); },
   final() {
-    if (this.ended) return; this.ended = this.over = true; this.watching = false; clearTimeout(Game.tm); F.stop(); $('#game').hidden = true; document.body.style.overflow = ''; const G = Game.G, m = this.seat, d = G.sc[m] - G.sc[1 - m]; SND.play(d > 0 ? 'win' : d < 0 ? 'lose' : 'quarter');
+    if (this.ended) return; this.ended = this.over = true; this.watching = false; clearTimeout(Game.tm); F.stop(); $('#game').hidden = true; document.body.style.overflow = ''; const G = Game.G, m = this.seat, d = G.sc[m] - G.sc[1 - m]; SND.play(this.fan ? 'quarter' : d > 0 ? 'win' : d < 0 ? 'lose' : 'quarter');
     this.flush(); const names = this.live || this.info.names[1 - m] ? ` · ${this.info.names[1]} at ${this.info.names[0]}`.replace(/ at $| · (?= at )/, '') : ''; boxCard({ h: G.h, a: G.a, sc: G.sc, line: G.line, x: 'Final' + names, exhibition: true, online: true, ...boxLines(G, lvSide(G)) }, 2);
     if (this.info.league) $('#sheet .dlg')?.insertAdjacentHTML?.('beforeend', '<p class="lv-note">The result is in the league. The standings change when the commissioner sims the week.</p>'); UI.onClose = () => this.exit();
   },
   gone() {
-    const i = this.info, on = this.on; if (this.ended) return; this.exit(); const t = !i ? 'That game is not open any more.' : i.league ? on ? 'This game is closed. The week was simmed, or the other side went on without you.' : 'That game is closed. The week was simmed.' : on ? `${i.names[1 - i.seat] || 'The other side'} went on without you, or closed the game.` : 'The host closed that game.'; nope(t);
+    const i = this.info, on = this.on, fan = this.fan; if (this.ended) return; this.exit(); const t = !i ? 'That game is not open any more.' : fan ? 'That game is closed. The week was simmed, or you are not in that league any more.' : i.league ? on ? 'This game is closed. The week was simmed, or the other side went on without you.' : 'That game is closed. The week was simmed.' : on ? `${i.names[1 - i.seat] || 'The other side'} went on without you, or closed the game.` : 'The host closed that game.'; nope(t);
   },
   exit() { // back to where the player came from
     if (!this.id) return; const p = this.prior, i = this.info; if (this.on) { try { localStorage.setItem(this.PREFS, JSON.stringify(Object.fromEntries(['sound', 'crowd', 'assist', 'kr', 'pu'].map(k => [k, L.set[k] ? 1 : 0])))); } catch (e) { } clearTimeout(Game.tm); F.stop(); F.always = false; F.ents = []; $('#game').hidden = true; document.body.style.overflow = ''; }
-    this.hang(); try { sessionStorage.removeItem(this.HERE); } catch (e) { } if (this.flash) { document.title = this.flash; this.flash = ''; } this.id = ''; this.on = this.watching = this.live = this.ended = this.over = false; this.halfOn = 0; this.inbox = this.next = this.info = this.setup = this.prior = null; this.q = []; this.out = []; if (p) { L = p.L; NEXT_ID = p.id; slot = p.slot; R23.ex = null; } UI.onClose = null; closeModal();
+    this.hang(); try { sessionStorage.removeItem(this.HERE); } catch (e) { } if (this.flash) { document.title = this.flash; this.flash = ''; } this.id = ''; this.fan = false; this.crowd = []; this.on = this.watching = this.live = this.ended = this.over = false; this.halfOn = 0; this.inbox = this.next = this.info = this.setup = this.prior = null; this.q = []; this.out = []; if (p) { L = p.L; NEXT_ID = p.id; slot = p.slot; R23.ex = null; } UI.onClose = null; closeModal();
     if (OL.open()) { olDraw(1); OL.check(); } else if (!L) { UI.step = 'online'; UI.ol = { page: 'ex' }; titleScreen(); lvMine(); } else render();
   },
   // Something broke in the middle of a play: start it again from the last stored state.
   recover(e) {
     const now = Date.now(); Safe.note(e); console.warn('Recovered from', e); this.fails = this.fails.filter(x => now - x < 20000); this.fails.push(now); UI.onClose = null; closeModal();
     if (this.fails.length > 3 || !this.raw) { this.exit(); return nope('This game hit a problem. Open it again to go on from the last play.'); }
-    clearTimeout(Game.tm); F.st = 'idle'; F.rp = null; F.ret = 0; F.ents = []; F.carrier = F.ball = F.aim = F.msg = null; this.cur = null; this.halfOn = 0; this.put(lvLoad(this.raw)); if (!F.on) F.start(Game.G, $('#cv'), Game); if (this.turn === this.seat) this.drive(1); else this.watch();
+    clearTimeout(Game.tm); F.st = 'idle'; F.rp = null; F.ret = 0; F.ents = []; F.carrier = F.ball = F.aim = F.msg = null; this.cur = null; this.halfOn = 0; this.put(lvLoad(this.raw)); if (!F.on) F.start(Game.G, $('#cv'), Game); if (this.my(this.turn)) this.drive(1); else this.watch();
   },
   // ==== the clock behind it all ====
   tick() {
     if (!this.id) return; const t = this.now(), hid = document.hidden; this.hid = hid ? this.hid ?? t : null; if (hid && t - this.hid > 45) return; const wait = t - (this.askedAt ?? -99);
     if (!this.on) { if (wait > 2.4) this.get(); return; } if (this.over) return; const quiet = t - (this.heardAt ?? -99) > 4;
-    if (this.watching ? wait > (quiet ? 2.5 : 7) : wait > 12) this.get(); if (this.inbox) this.apply(hid); if (!this.live) return; if (!(this.beat > t - 5)) { this.beat = t; this.emit({ k: 'hi' }); } if (!this.watching) { this.stopClock(); this.hurry(t); } this.tips();
+    if (this.watching ? wait > (this.fan ? quiet ? 4 : 9 : quiet ? 2.5 : 7) : wait > 12) this.get(); if (this.inbox) this.apply(hid); if (!this.live) return; if (!(this.beat > t - 5)) { this.beat = t; this.emit({ k: 'hi' }); } if (!this.watching) { this.stopClock(); this.hurry(t); } this.tips();
   },
   // Nobody waits forever: with 40 seconds gone and nothing chosen, the play starts by itself.
   hurry(t) {
@@ -120,12 +132,13 @@ const LV = {
   },
   tips(x) {
     if (!this.on || this.ended) return; const el = $('#tip'), n = this.other(), G = Game.G; let t = x || ''; const gone = this.live && !this.over && !this.here();
-    if (!t && this.err) t = this.cut ? 'No connection. Trying again…' : this.err; else if (!t && this.watching) t = gone ? `${n} is away. Waiting…` : F.st === 'idle' ? G.ht ? `${n} starts the second half` : this.turn === this.seat ? 'One moment…' : G.on ? `${n} is choosing the kickoff` : G.phase === 'pat' ? `${n} is choosing after the touchdown` : G.dn === 4 ? `${n} is choosing on fourth down` : `${n} has the ball` : F.st === 'pre' && !F.ret ? `${n} is at the line` : '';
+    if (!t && this.err) t = this.cut ? 'No connection. Trying again…' : this.err; else if (!t && this.watching) t = gone ? this.fan ? `${n} has left for now. The game goes on when they are back.` : `${n} is away. Waiting…` : F.st === 'idle' ? G.ht ? `${n} starts the second half` : this.my(this.turn) ? 'One moment…' : this.fan && this.info.solo && G.poss !== this.holder() ? '' : G.on ? `${n} is choosing the kickoff` : G.phase === 'pat' ? `${n} is choosing after the touchdown` : G.dn === 4 ? `${n} is choosing on fourth down` : `${n} has the ball` : F.st === 'pre' && !F.ret ? `${n} is at the line` : '';
     else if (!t && this.live && this.left > 0 && this.left <= 10) t = `${this.left} seconds to choose`; else if (!t && !this.watching && !this.said) return; this.said = !!t; if (el.textContent !== t) el.textContent = t;
-    const ask = this.watching && gone && this.away() > this.GONE && !this.halfOn, b = $('#panel .lv-alone'); if (ask && !b) Game.panel(`<div class="lv-alone"><p>${esc(n)} has been away for a minute.</p><button class="call" data-a="lvalone"><h3>Go on against the computer</h3><small>${esc(n)} cannot come back into this game</small></button></div>`); else if (!ask && b) Game.panel('');
+    const ask = this.watching && !this.fan && gone && this.away() > this.GONE && !this.halfOn, b = $('#panel .lv-alone'); if (ask && !b) Game.panel(`<div class="lv-alone"><p>${esc(n)} has been away for a minute.</p><button class="call" data-a="lvalone"><h3>Go on against the computer</h3><small>${esc(n)} cannot come back into this game</small></button></div>`); else if (!ask && b) Game.panel('');
   },
 };
 
+const lvNoFans = e => /does not exist|schema cache|Could not find/i.test(e.message || '');
 // ==== the game's own league ====
 // Only what a game needs: the 32 teams, and the players of the two that play.
 function lvLeague(h, a, set, diff) {
@@ -159,7 +172,7 @@ function lvResult(G) { // what the shared league keeps
 // Sounds of the play itself. Steps and pads make themselves while drawing.
 const LV_SND = new Set('snap handoff catch juke hesi hit sack int fumble recover first td two whistle kick good miss doink drop bat bounce power dive land throw bullet safety shed broke stiff truck steal timeout'.split(' ')), lvN = (v, k = 100) => Math.round((v || 0) * k) / k;
 Object.assign(LV, {
-  emit(m) { if (!this.live || !this.joined) return; m.c = lvN(m.c ?? this.now(), 1000); this.out.push(m); },
+  emit(m) { if (this.fan || !this.joined || !this.live && !this.crowd.length) return; m.c = lvN(m.c ?? this.now(), 1000); this.out.push(m); },
   flush() { if (!this.out.length || !this.joined) return; const m = this.out; this.out = []; this.say({ u: this.me, m }); },
   // ---- the side that plays ----
   film(dt) {
@@ -177,43 +190,52 @@ Object.assign(LV, {
   },
   // ---- the side that watches ----
   heard(d) { // what came in over the channel
-    if (!d || d.u === this.me || !Array.isArray(d.m) || !this.on) return; const t = this.now(); this.heardAt = t; if (d.u !== this.peer) { this.peer = d.u; this.off = null; this.q = []; }
+    if (!d || d.u === this.me || !Array.isArray(d.m) || !this.on) return; const t = this.now(); if (this.fan && !d.m.some(m => m && ['set', 'f', 's', 'st', 'say'].includes(m.k))) return; // only the side that plays matters to a fan
+    this.heardAt = t; if (d.u !== this.peer) { // somebody else has the ball now, on a clock of their own: what still waits to be shown keeps its time
+      const was = this.off, c = d.m.filter(m => typeof m?.c === 'number').map(m => t - m.c); this.peer = d.u; this.off = c.length ? Math.min(...c) : null; if (!this.fan || was == null || this.off == null) this.q = []; else for (const m of new Set([...this.q, this.cur, this.before])) if (m) m.c += was - this.off;
+    }
+    const last = d.m.at(-1); if (typeof last?.c === 'number' && this.off !== null) { const j = clamp(t - last.c - this.off, 0, 1); this.jit = j > this.jit ? j : this.jit + (j - this.jit) * .04; this.want = clamp(.34 + this.jit, .45, 1.1); } // an uneven connection gets a longer head start
     for (const m of d.m) {
       if (!m || typeof m.c !== 'number') continue; const lag = t - m.c; if (this.off === null || lag < this.off) this.off = lag; else if (m.k === 'hi') this.off += Math.min(.02, (lag - this.off) * .1); // their clock against ours, from the quickest message so far
-      if (m.k === 'hi') continue; if (m.k === 'to') { if (!this.watching) { this.wantTO = true; this.stopClock(); } else if (typeof m.n === 'number') { Game.G.to[this.seat] = clamp(m.n, 0, 3); Game.pre(); Game.hud(); } continue; } if (m.k === 'need') { this.fe = null; continue; } if (m.k === 'st') this.get(); if (this.watching || m.k === 'st' || m.k === 'say') this.q.push(m);
+      if (m.k === 'hi') continue; if (m.k === 'to') { if (this.fan) { if (typeof m.n === 'number') Game.G.to[1 - Game.G.poss] = clamp(m.n, 0, 3); Game.hud(); } else if (!this.watching) { this.wantTO = true; this.stopClock(); } else if (typeof m.n === 'number') { Game.G.to[this.seat] = clamp(m.n, 0, 3); Game.pre(); Game.hud(); } continue; } if (m.k === 'need') { this.fe = null; continue; } if (m.k === 'st') this.get(); if (this.watching || m.k === 'st' || m.k === 'say') this.q.push(m);
     }
     if (this.q.length > 900) this.q = this.q.filter(m => m.k !== 'f' && m.k !== 's');
   },
-  play(dt) { // draws the other side's play a third of a second behind them, which hides an uneven connection
+  play(dt) { // draws the other side's play about half a second behind them, which hides an uneven connection
+    this.LATE += clamp(this.want - this.LATE, -.04 * dt, .3 * dt);
     F.t += dt; F.pt = (F.pt || 0) + dt; F.shake = F.shake > .3 ? F.shake * Math.pow(.002, dt) : 0; F.parts = F.parts.filter(p => (p.l -= dt) > 0); for (const p of F.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; } if (F.st === 'pre') F.lineT += dt; if (F.st === 'dead') F.deadT -= dt;
     const at = this.now() - (this.off ?? 0) - this.LATE, q = this.q; while (q.length && q[0].c <= at) { this.show(q.shift()); if (!this.watching) return; }
-    const a = this.cur, n = q.findIndex(m => m.k === 'f' || m.k === 'set'), b = n >= 0 && q[n].k === 'f' && a && q[n].c - a.c < .4 ? q[n] : null; if (a && F.ents.length) this.pose(a, b, b ? clamp((at - a.c) / (b.c - a.c || 1), 0, 1) : 0, dt); F.pan(dt);
+    const a = this.cur, n = q.findIndex(m => m.k === 'f' || m.k === 'set'), b = n >= 0 && q[n].k === 'f' && a && q[n].c - a.c < .4 ? q[n] : null; if (a && F.ents.length) this.pose(a, b, b ? clamp((at - a.c) / (b.c - a.c || 1), 0, 1) : 0, dt, this.before, b && q[n + 1]?.k === 'f' ? q[n + 1] : null, at - a.c); F.pan(dt);
   },
   show(m) {
-    if (m.k === 'f') { if (!F.ents.length || m.p?.length !== F.ents.length * 2) { this.cur = null; if (!(this.needAt > this.now() - 2)) { this.needAt = this.now(); this.emit({ k: 'need' }); this.flush(); } return; } const was = F.st; this.cur = m; this.frameNow(m, was); return; }
+    if (m.k === 'f') { if (!F.ents.length || m.p?.length !== F.ents.length * 2) { this.cur = null; if (!(this.needAt > this.now() - 2)) { this.needAt = this.now(); this.emit({ k: 'need' }); this.flush(); } return; } const was = F.st; this.before = this.cur; this.cur = m; this.frameNow(m, was); return; }
     if (m.k === 'set') return this.lineUp(m); if (m.k === 's') { if (LV_SND.has(m.n)) SND.play(m.n, typeof m.x === 'number' ? m.x : undefined); return; } if (m.k === 'say') return toast(String(m.x).slice(0, 160)); if (m.k === 'st') this.apply(this.inbox?.seq >= m.n);
   },
   lineUp(m) {
-    const G = Game.G; if (Array.isArray(m.d) && m.d.every(Number.isFinite)) [G.yl, G.dn, G.tg] = m.d; if (m.l && m.l !== G.log.at(-1)?.x) G.log.push({ ...G.log.at(-1), x: String(m.l).slice(0, 200) }); F.reset0(); this.cur = null; Object.assign(F, { los: +m.los || 0, togo: +m.togo || 0, two: !!m.two, ret: m.ret ? 1 : 0, res: {}, msg: null, how: undefined, ball: null, aim: null, play: null, lineT: 0, deadT: 0, giveAt: 0, st: 'idle', passing: true, layAt: null, K: null, O: G.tm[G.poss], Dn: G.tm[1 - G.poss], carrier: null }); const kit = [F.kit[G.poss], F.kit[1 - G.poss]], look = id => { const r = /^r([A-Z]+)(\d+)$/.exec(id); return r ? POS.includes(r[1]) ? randomGuy(r[1], +r[2]) : null : P(id); };
+    const key = JSON.stringify([m.los, m.ps, m.l, (m.e || []).map(e => [e[0], e[2], e[5], e[6]])]); if (key === this.lined && F.ents.length && F.ents === this.men) return; this.lined = key; // sent again for somebody who came in late
+    this.before = null; const G = Game.G; if (Array.isArray(m.d) && m.d.every(Number.isFinite)) [G.yl, G.dn, G.tg] = m.d; if (m.l && m.l !== G.log.at(-1)?.x) G.log.push({ ...G.log.at(-1), x: String(m.l).slice(0, 200) }); F.reset0(); this.cur = null; Object.assign(F, { los: +m.los || 0, togo: +m.togo || 0, two: !!m.two, ret: m.ret ? 1 : 0, res: {}, msg: null, how: undefined, ball: null, aim: null, play: null, lineT: 0, deadT: 0, giveAt: 0, st: 'idle', passing: true, layAt: null, K: null, O: G.tm[G.poss], Dn: G.tm[1 - G.poss], carrier: null }); const kit = [F.kit[G.poss], F.kit[1 - G.poss]], look = id => { const r = /^r([A-Z]+)(\d+)$/.exec(id); return r ? POS.includes(r[1]) ? randomGuy(r[1], +r[2]) : null : P(id); };
     F.ents = (m.e || []).slice(0, 40).map(([id, sd, r, x, y, hx, hy]) => { const p = look(id) || randomGuy('LB', 0), s = sd ? 1 : 0; return { p, sd: s, r, x, y, hx, hy, vx: 0, vy: 0, fx: rnd(0, 8), stun: 0, face: s ? -1 : 1, spd: 7, ag: 5, spr: manSprites(kit[s], p.sk || 0, ['OT', 'IOL', 'DL'].includes(p.pos) || r === 'OL' || r === 'DL', p.v3Look) }; });
-    const by = r => F.ents.find(e => e.r === r), none = { p: randomGuy('QB', 0), x: -20, y: MID, vx: 0, vy: 0 }; F.qb = by('QB') || none; F.rb = by('R') || none; F.te = by('E'); F.wa = by('A'); F.wb = by('B'); F.ws = by('S'); F.kicker = by('K'); F.def = F.ents.filter(e => e.sd); F.ol = F.ents.filter(e => e.r === 'OL'); F.elig = m.ret || m.kick ? [] : [F.wa, F.te, F.wb, F.rb, F.ws].filter(Boolean); if (m.ret) F.passing = false;
+    this.men = F.ents; const by = r => F.ents.find(e => e.r === r), none = { p: randomGuy('QB', 0), x: -20, y: MID, vx: 0, vy: 0 }; F.qb = by('QB') || none; F.rb = by('R') || none; F.te = by('E'); F.wa = by('A'); F.wb = by('B'); F.ws = by('S'); F.kicker = by('K'); F.def = F.ents.filter(e => e.sd); F.ol = F.ents.filter(e => e.r === 'OL'); F.elig = m.ret || m.kick ? [] : [F.wa, F.te, F.wb, F.rb, F.ws].filter(Boolean); for (const e of F.ents) e.route = e.run = []; if (m.ret) F.passing = false;
     const c = F.camGoal(F.los - 1); if (!m.kick && Math.abs(c - F.cam) > 45) { F.cam = c; F.camV = 0; } this.halfOn = 0; if (Game.shown) Game.panel(''); Game.hud();
   },
   frameNow(m, was) { // everything that does not slide from one picture to the next
     const G = Game.G, sec = Math.ceil(G.t); if (typeof m.t === 'number') { const t = G.t; G.t = m.t; if (m.s === 'pre' && t - m.t >= 1) Game.roll(t); } F.st = m.s; F.carrier = F.ents[m.ca] || null; F.how = m.how; F.handed = m.fl & 1; F.passing = !!(m.fl & 2); F.scram = m.fl & 4 ? 1 : 0; F.path = m.fl & 8 ? 1 : 0; F.cutT = m.cu || 0; F.cutDir = m.cd || 0; F.hes = m.hes || null; F.t0 = m.t0 || 0; F.giveAt = m.ga || 0; F.gotAt = m.got || 0; F.wonAt = m.won == null ? null : F.pt - m.won; F.brokeAt = m.bro == null ? null : F.pt - m.bro; F.layAt = m.lay ? F.pt : null; F.ball = m.b ? { ...m.b, tgt: F.ents[m.b.tg] } : null;
-    const who = id => id === undefined ? undefined : F.ents.find(e => e.p.id === id)?.p || P(id); if (m.r) F.res = { ...m.r, tgt: who(m.r.tgt), car: who(m.r.car), tack: who(m.r.tack), by: who(m.r.by) }; const t = m.msg && String(m.msg[0]).slice(0, 60); F.msg = t ? { t: t === 'Fumble! You got it back' ? 'Fumble! They got it back' : t, big: +m.msg[1] || 0 } : null;
+    const who = id => id === undefined ? undefined : F.ents.find(e => e.p.id === id)?.p || P(id); if (m.r) F.res = { ...m.r, tgt: who(m.r.tgt), car: who(m.r.car), tack: who(m.r.tack), by: who(m.r.by) }; const t = m.msg && String(m.msg[0]).slice(0, 60); F.msg = t ? { t: t === 'Fumble! You got it back' ? this.fan ? 'Fumble! The offense got it back' : 'Fumble! They got it back' : t, big: +m.msg[1] || 0 } : null;
     if (m.dt) F.deadT = m.dt; if (m.s === 'kick' && m.K) { const v = F.wide(); F.K = { ...m.K, k: F.kicker?.p }; F.K.cam = clamp(m.K.ph === 1 && m.K.kind !== 'punt' ? 125 - v : m.K.cam, -5, 125 - v); } if (m.s === 'kick') this.saw = true; if (was !== 'dead' && m.s === 'dead') { this.saw = true; F.deadAt = F.t; if (m.how === 'td' && POL.prefs.motion) F.confetti(); else if (['tackle', 'sack'].includes(m.how) && F.carrier && POL.prefs.motion) { F.shake = 2; F.dust(F.carrier, 10); } }
     if (was !== m.s || sec !== Math.ceil(G.t)) Game.hud();
   },
-  pose(a, b, k, dt) {
-    const mix = (x, y) => x + (y - x) * k; F.ents.forEach((e, i) => {
-      const x0 = a.p[i * 2] / 50, y0 = a.p[i * 2 + 1] / 50, x1 = b ? b.p[i * 2] / 50 : x0, y1 = b ? b.p[i * 2 + 1] / 50 : y0, s = b ? b.c - a.c || .05 : 1, A = a.x?.[i] || {}, B = b?.x?.[i], jump = Math.hypot(x1 - x0, y1 - y0) > 3; e.x = jump ? x0 : mix(x0, x1); e.y = jump ? y0 : mix(y0, y1); if (b && !jump) { e.vx = (x1 - x0) / s; e.vy = (y1 - y0) / s; } else { e.vx *= .8; e.vy *= .8; }
-      e.stun = A.s || 0; e.bite = A.b || 0; e.eng = A.e ? e : null; if (A.h) e.thr = A.h; const w = A.a, z = B?.a; e.an = w && MOVES[w.n] || w?.n === 'tuck' ? { ...w, t: z && z.n === w.n && z.t >= w.t ? mix(w.t, z.t) : w.t } : null;
+  // A curve through four pictures (a and b, the one before and the one after), so nobody turns in corners. With nothing new yet, everybody keeps running for a moment.
+  pose(a, b, k, dt, o, z, past = 0) {
+    const mix = (x, y) => x + (y - x) * k, ok = (p, q, i) => p && q && p.p.length === q.p.length && q.c - p.c < .3 && Math.hypot(p.p[i * 2] - q.p[i * 2], p.p[i * 2 + 1] - q.p[i * 2 + 1]) < 150, k2 = k * k, k3 = k2 * k, coast = b || !['live', 'air'].includes(F.st) ? 0 : Math.min(past, .15);
+    const curve = (i, j, x0, x1, s) => { const n = i * 2 + j, m0 = ok(o, a, i) ? (b.p[n] - o.p[n]) / 50 / (b.c - o.c) * s : x1 - x0, m1 = ok(b, z, i) ? (z.p[n] - a.p[n]) / 50 / (z.c - a.c) * s : x1 - x0; return (2 * k3 - 3 * k2 + 1) * x0 + (k3 - 2 * k2 + k) * m0 + (3 * k2 - 2 * k3) * x1 + (k3 - k2) * m1; };
+    F.ents.forEach((e, i) => {
+      const x0 = a.p[i * 2] / 50, y0 = a.p[i * 2 + 1] / 50, x1 = b ? b.p[i * 2] / 50 : x0, y1 = b ? b.p[i * 2 + 1] / 50 : y0, s = b ? b.c - a.c || .05 : 1, A = a.x?.[i] || {}, B = b?.x?.[i], jump = Math.hypot(x1 - x0, y1 - y0) > 3; if (b && !jump) { e.x = curve(i, 0, x0, x1, s); e.y = curve(i, 1, y0, y1, s); e.vx = (x1 - x0) / s; e.vy = (y1 - y0) / s; } else if (coast && !jump) { e.x = x0 + e.vx * coast; e.y = y0 + e.vy * coast; } else { e.x = x0; e.y = y0; e.vx *= .8; e.vy *= .8; }
+      e.stun = A.s || 0; e.bite = A.b || 0; e.eng = A.e ? e : null; if (A.h) e.thr = A.h; const w = A.a, y = B?.a; e.an = w && MOVES[w.n] || w?.n === 'tuck' ? { ...w, t: y && y.n === w.n && y.t >= w.t ? mix(w.t, y.t) : w.t } : null;
     });
     if (F.ball && a.b && b?.b) for (const q of ['x', 'y', 'h', 't']) if (typeof a.b[q] === 'number' && typeof b.b[q] === 'number') F.ball[q] = mix(a.b[q], b.b[q]); if (F.st === 'kick' && F.K && b?.K && b.K.ph === a.K?.ph) for (const q of ['t', 'a', 'p']) F.K[q] = mix(a.K[q] || 0, b.K[q] || 0);
   },
   // ---- timeouts from the side without the ball ----
-  askTO() { const G = Game.G; if (!(G.to[this.seat] > 0)) return nope('No timeouts left.'); if (!this.joined) return nope('No live connection right now.'); this.emit({ k: 'to' }); this.flush(); this.askedTO = this.now(); Game.pre(); },
+  askTO() { if (this.fan) return; const G = Game.G; if (!(G.to[this.seat] > 0)) return nope('No timeouts left.'); if (!this.joined) return nope('No live connection right now.'); this.emit({ k: 'to' }); this.flush(); this.askedTO = this.now(); Game.pre(); },
   stopClock() { // on the device with the ball: their timeout, if the clock is running
     const G = Game.G, o = 1 - this.seat; if (!this.wantTO || this.watching || this.over) return; if (!(G.to[o] > 0)) { this.wantTO = false; return; } const back = (F.st === 'pre' || Game.paid) && G.ro > 0; if (F.st === 'dead' || F.st === 'live' || F.st === 'air') return; this.wantTO = false; if (!back) { this.emit({ k: 'say', x: 'The clock is already stopped.' }); return; }
     G.to[o]--; tick(G, -G.ro); G.ro = 0; this.called(); if (Game.paid) Game.fourthCalls();
@@ -227,7 +249,7 @@ Object.assign(LV, {
     if (this.ws || typeof WebSocket !== 'function' || !this.id) return; const id = this.id; this.ws = 1; let tok; try { tok = await Cloud.token(); } catch (e) { this.ws = null; return; } if (this.id !== id) { return; }
     const topic = 'realtime:live:' + id, ws = this.ws = new WebSocket(CLOUD_CONFIG.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CLOUD_CONFIG.key) + '&vsn=1.0.0'); let ref = 1, seen = this.now(); const send = (event, payload, to = topic, join) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: to, event, payload, ref: String(++ref), join_ref: join || '1' })); };
     this.say = p => send('broadcast', { type: 'broadcast', event: 'g', payload: p }); ws.onopen = () => { ws.send(JSON.stringify({ topic, event: 'phx_join', ref: '1', join_ref: '1', payload: { config: { private: true, broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [] }, access_token: tok } })); };
-    const down = () => { clearInterval(beat); if (this.ws !== ws) return; this.ws = null; this.joined = false; this.tries = (this.tries || 0) + 1; setTimeout(() => { if (this.id === id && this.info?.live) this.connect(); }, Math.min(20000, 1000 * 2 ** this.tries)); };
+    const down = () => { clearInterval(beat); if (this.ws !== ws) return; this.ws = null; this.joined = false; this.tries = (this.tries || 0) + 1; setTimeout(() => { if (this.id === id && (this.info?.live || this.crowd.length)) this.connect(); }, Math.min(20000, 1000 * 2 ** this.tries)); };
     const beat = setInterval(async () => { if (this.ws !== ws || this.now() - seen > 60) { try { ws.close(); } catch (e) { } return down(); } send('heartbeat', {}, 'phoenix'); try { const t = await Cloud.token(); if (t !== tok) { tok = t; send('access_token', { access_token: t }); } } catch (e) { } }, 20000);
     ws.onmessage = e => {
       seen = this.now(); let d; try { d = JSON.parse(e.data); } catch (z) { return; } if (this.ws !== ws) return; if (d.event === 'phx_reply' && d.ref === '1') { if (d.payload?.status === 'ok') { this.joined = true; this.tries = 0; this.fe = null; this.beat = 0; } else { console.warn('Live channel', d.payload?.response); try { ws.close(); } catch (z) { } } return; }
@@ -240,10 +262,10 @@ Object.assign(LV, {
 
 // ==== the game itself, when it is played online ====
 const lvOldHalf = Game.halftime;
-{ const old = F.update; F.update = function (dt) { if (LV.watching) return LV.play(dt); old.call(this, dt); if (LV.on && LV.live && !LV.watching && !LV.over) LV.film(dt); }; }
-{ const old = SND.play; SND.play = function (k, x) { if (LV.on && LV.live && !LV.watching && !LV.over && LV_SND.has(k)) LV.emit({ k: 's', n: k, x: typeof x === 'number' ? x : undefined }); return old.call(this, k, x); }; }
+{ const old = F.update; F.update = function (dt) { if (LV.watching) return LV.play(dt); old.call(this, dt); if (LV.airs()) LV.film(dt); }; }
+{ const old = SND.play; SND.play = function (k, x) { if (LV.airs() && LV_SND.has(k)) LV.emit({ k: 's', n: k, x: typeof x === 'number' ? x : undefined }); return old.call(this, k, x); }; }
 for (const k of ['canMove', 'canGive', 'ready']) { const old = F[k]; F[k] = function () { return LV.watching ? false : old.call(this); }; }
-for (const k of ['drawRoutes', 'tags']) { const old = F[k]; F[k] = function (...a) { if (!LV.watching) return old.apply(this, a); }; }
+for (const k of ['drawRoutes']) { const old = F[k]; F[k] = function (...a) { if (!LV.watching) return old.apply(this, a); }; }
 { const old = F.text; F.text = function (s, ...a) { if (LV.watching && /^TAP /.test(s)) return; return old.call(this, s, ...a); }; }
 { const old = F.confetti; F.confetti = function () { if (!LV.on) return old.call(this); const was = L.me; L.me = Game.G.poss ? Game.G.a : Game.G.h; try { old.call(this); } finally { L.me = was; } }; }
 { const old = F.replayCut; F.replayCut = function () { return LV.live ? null : old.call(this); }; }
@@ -251,6 +273,7 @@ for (const k of ['drawRoutes', 'tags']) { const old = F[k]; F[k] = function (...
 { const old = Game.leaving; Game.leaving = function (x) { if (!LV.on) return old.call(this, x); }; }
 { const old = Game.end; Game.end = function () { return LV.on ? LV.finish() : old.call(this); }; }
 { const old = Game.opp; Game.opp = function () { return LV.on && LV.live ? LV.watch() : old.call(this); }; }
+{ const old = Game.oppStep; Game.oppStep = function () { const raw = LV.raw, n = this.G?.log.length; old.call(this); if (LV.on && !LV.live && LV.airs() && LV.raw === raw && this.G.log.length > n && !this.G.over) LV.keep(); }; } // the computer's plays reach a fan one by one
 { const old = Game.halftime; Game.halftime = function () { return LV.on && LV.live && this.G.poss !== this.mine ? LV.watch() : old.call(this); }; }
 { const old = Game.next; Game.next = function (...a) {
   const G = this.G; if (!LV.on || Tut.on) return old.apply(this, a); if (LV.watching || LV.over) return;
@@ -258,20 +281,20 @@ for (const k of ['drawRoutes', 'tags']) { const old = F[k]; F[k] = function (...
 }; }
 { const old = Game.clock; Game.clock = function (two) { const G = this.G; if (LV.live && LV.wantTO) { LV.wantTO = false; if (G.running && !two && !this.paid && G.to[1 - LV.seat] > 0) { G.to[1 - LV.seat]--; G.running = false; LV.called(); } } return old.call(this, two); }; }
 { const old = Game.theirTo; Game.theirTo = function () { return LV.live ? false : old.call(this); }; }
-{ const old = Game.pre; Game.pre = function () { if (!LV.watching) return old.call(this); const G = this.G, ok = ['pre', 'dead', 'live', 'air'].includes(F.st) && !F.two && !F.ret && G.phase !== 'pat'; $('#pre').innerHTML = ok ? this.toBtn(LV.now() - (LV.askedTO ?? -99) > 4) : ''; }; }
-{ const old = Game.hud; Game.hud = function () { old.call(this); if (!LV.on || Tut.on || !this.G) return; const el = $('#sb'); el?.querySelectorAll?.('.lv-badge').forEach(x => x.remove()); const n = LV.live ? LV.watching ? `${LV.other()} has the ball` : `Live against ${LV.other()}` : ''; if (n) el?.insertAdjacentHTML?.('beforeend', `<div class="lv-badge ${LV.watching ? 'theirs' : ''}"><i></i>${esc(n)}</div>`); }; }
+{ const old = Game.pre; Game.pre = function () { if (!LV.watching) return old.call(this); const G = this.G, ok = ['pre', 'dead', 'live', 'air'].includes(F.st) && !F.two && !F.ret && G.phase !== 'pat'; $('#pre').innerHTML = ok && !LV.fan ? this.toBtn(LV.now() - (LV.askedTO ?? -99) > 4) : ''; }; }
+{ const old = Game.hud; Game.hud = function () { old.call(this); if (!LV.on || Tut.on || !this.G) return; const el = $('#sb'); el?.querySelectorAll?.('.lv-badge').forEach(x => x.remove()); const eyes = LV.crowd.length ? `${LV.crowd.length} watching` : '', n = [LV.fan ? LV.info.solo ? `Live: ${LV.other()} against the computer` : `Live: ${LV.other()} has the ball` : LV.live ? LV.watching ? `${LV.other()} has the ball` : `Live against ${LV.other()}` : '', eyes].filter(Boolean).join(' · '); if (n) el?.insertAdjacentHTML?.('beforeend', `<div class="lv-badge ${LV.watching ? 'theirs' : ''}"><i></i>${esc(n)}</div>`); }; }
 { const old = Game.tip; Game.tip = function (t) { if (LV.watching) return; LV.said = false; return old.call(this, t); }; }
 { const old = Game.act.timeout; Game.act.timeout = function () { if (LV.watching) return LV.askTO(); const n = Game.G.to[Game.mine]; old.call(this); if (LV.on && Game.G.to[Game.mine] < n) LV.stored(); }; }
-{ const old = Game.act.quitgame; Game.act.quitgame = function () { if (!LV.on) return old.call(this); modal(`<h2>Leave this game?</h2><p>${LV.live ? `It is kept after every play, so you can come back to it. If you are gone for a minute, ${esc(LV.other())} can go on against the computer.` : 'It is kept after every play. Open it again any time before the week is simmed.'}</p><div class="v2row">${polBtn('close', 'Keep playing', 'v2primary')}${polBtn('lvleave', 'Leave')}</div>`); }; }
+{ const old = Game.act.quitgame; Game.act.quitgame = function () { if (!LV.on) return old.call(this); if (LV.fan) return LV.exit(); modal(`<h2>Leave this game?</h2><p>${LV.live ? `It is kept after every play, so you can come back to it. If you are gone for a minute, ${esc(LV.other())} can go on against the computer.` : 'It is kept after every play. Open it again any time before the week is simmed.'}</p><div class="v2row">${polBtn('close', 'Keep playing', 'v2primary')}${polBtn('lvleave', 'Leave')}</div>`); }; }
 { const old = Game.act.simrest; Game.act.simrest = function () { if (!LV.live) return old.call(this); }; }
-{ const old = Game.act.menu; Game.act.menu = function (...a) { old.apply(this, a); if (!LV.on) return; const d = $('#sheet .dlg'); for (const e of d?.querySelectorAll?.(LV.live ? '[data-a=simrest],[data-a^=pollivesim],h3,[data-a=r23exexit],[data-a=saveNow]' : '[data-a=r23exexit],[data-a=saveNow]') || []) e.remove(); const q = d?.querySelector?.('[data-a=quitgame]'); if (q) q.textContent = 'Leave this game'; }; }
+{ const old = Game.act.menu; Game.act.menu = function (...a) { old.apply(this, a); if (!LV.on) return; const d = $('#sheet .dlg'); if (LV.fan) d?.querySelector?.('[data-a=backs]')?.remove(); for (const e of d?.querySelectorAll?.(LV.live ? '[data-a=simrest],[data-a^=pollivesim],h3,[data-a=r23exexit],[data-a=saveNow]' : '[data-a=r23exexit],[data-a=saveNow]') || []) e.remove(); const q = d?.querySelector?.('[data-a=quitgame]'); if (q) q.textContent = LV.fan ? 'Stop watching' : 'Leave this game'; }; }
 { const old = ACT.r23exexit; ACT.r23exexit = () => LV.on ? Game.act.quitgame() : old(); const x = r23ExExit; r23ExExit = function () { return LV.on ? LV.exit() : x(); }; }
 { const old = ACT.pollivesim; ACT.pollivesim = k => { if (!LV.live) return old(k); }; }
 if (typeof Safe !== 'undefined') { const old = Safe.watch; Safe.watch = function () { if (LV.on && (LV.watching || LV.over)) { this.quiet = 0; return; } return old.call(this); }; const f = Safe.fail; Safe.fail = function (e) { return LV.on ? LV.ended ? this.note(e) : LV.recover(e) : f.call(this, e); }; const r = Safe.repaint; Safe.repaint = function () { return LV.on ? LV.recover(new Error('The picture was lost')) : r.call(this); }; const m = Safe.mark; Safe.mark = function (g) { if (!LV.on) return m.call(this, g); }; }
 // While watching, taps and keys on the field do nothing except calling a timeout.
 addEventListener('pointerdown', e => { if (LV.watching && $('#modal').hidden && e.target.closest?.('#game') && !e.target.closest('button')) { e.stopPropagation(); SND.init(); } }, true);
 addEventListener('keydown', e => { if (!LV.watching || !$('#modal').hidden || e.key === 'Escape' || e.key === 'Tab' || e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if (r23Key(e.key) === 't' && !e.repeat) LV.askTO(); e.stopPropagation(); if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); }, true);
-setInterval(() => { try { LV.tick(); } catch (e) { LV.on ? Safe.fail(e) : Safe.note(e); } }, 500); setInterval(() => LV.flush(), 180);
+setInterval(() => { try { LV.tick(); } catch (e) { LV.on ? Safe.fail(e) : Safe.note(e); } }, 500); setInterval(() => LV.flush(), 240);
 document.addEventListener('visibilitychange', () => { if (document.hidden || !LV.id) return; if (LV.flash) { document.title = LV.flash; LV.flash = ''; } LV.hid = null; LV.get(); });
 
 // ==== league games ====
@@ -358,4 +381,4 @@ Object.assign(ACT, {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !L && !LV.id && UI.step === 'online' && ['ol-code', 'ol-who'].includes(e.target.id)) { const f = { excode: 'lvfind', exnew: 'lvhost', expick: 'lvjoin' }[olUI().page]; if (f) { e.preventDefault(); ACT[f](); } } });
 { const old = olWhy; olWhy = e => ({ game_gone: 'That game is not open any more.', game_full: 'Somebody else already joined that game.', game_limit: 'You have five open games. Finish or remove one first.', seat_taken: 'The other side went on without you.', bad_game: 'That game cannot be played.', bad_rules: 'Those rules are not possible.' })[e.message] || (e.message === 'bad_code' && /^ex/.test(UI.ol?.page || '') ? 'No open game has that code.' : old(e)); }
 // A reload comes back to the game that was open, through its league when it has one.
-if (OL.on()) { let was = ''; try { was = sessionStorage.getItem(LV.HERE); } catch (e) { } const lg = OL.busy; if (was && Cloud.signedIn()) { if (lg) { const wait = setInterval(() => { if (OL.busy) return; clearInterval(wait); if (OL.open()) LV.open(was); }, 60); } else if (!L) { UI.step = 'online'; UI.ol = { page: 'ex' }; LV.open(was); } } }
+if (OL.on()) { let was = ''; try { was = sessionStorage.getItem(LV.HERE); } catch (e) { } const lg = OL.busy; if (was && Cloud.signedIn()) { if (lg) { const wait = setInterval(() => { if (OL.busy) return; clearInterval(wait); if (OL.open()) LV.open(was.replace('fan:', ''), /^fan:/.test(was)); }, 60); } else if (!L && !/^fan:/.test(was)) { UI.step = 'online'; UI.ol = { page: 'ex' }; LV.open(was); } } }
