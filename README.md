@@ -10,7 +10,28 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Cost on the free Supabase plan (100 channel messages a second in all): a live game is about 8 a second while a play runs, each person watching about 4 more. Pictures go out every 240 ms now instead of 180.
 - Code: `js/watch.js`, `css/watch.css`, `LV.fan` in `js/live.js`. Test: `tests/watch-browser.cjs`, run like `tests/live-browser.cjs`, each half under a minute.
 
-## Next — Online leagues that move on by themselves
+## Version 3.9.5 — Rename teams, leagues and saves
+
+- Online, every manager can rename their own team ("Rename team" on the league's home page, or My team, Stadium and city). The commissioner can rename any team, now with its scoreboard letters, and the league ("Rename league" on the home page). Franchise: Stadium & city, or Settings, "Rename teams". Saves: "Rename" next to each save, or Settings.
+- How: `js/rename.js`. The team move is `{ t: 'name', k: 'team', c, m, b }` through `league_manage`, so there is no database step and leagues under way have it at once. Versions without it skip the move. No two teams can share a name or letters. Old news and results keep the old name.
+- `realAb(t)` is the team's original letters: use it to look up real players, cold cities or the 2026 season, never `t.ab`.
+- Test: `tests/rename-browser.cjs` (25 seconds, needs a local Postgres).
+
+## Version 3.9.4 — Free agency like Retro Bowl
+
+`js/agents.js` (loaded last) and `css/agents.css`. Every place where you sign a player is now one screen of player cards (face, position, overall, price) with one bar under it: back, cap room, roster, More. Click a card for one page about that player with the sign or offer button. Only the layout idea comes from Retro Bowl, no art or name.
+- Same screen everywhere: Franchise in season (`faList`), the three offseason waves and the final offer (`waveCard`), online leagues in season and in the offseason with secret offers (`OF`, `ogOffer`), My Career's own free agency (`faClubs`, `faTalks`; there the cards are teams). No rules or prices changed, no database change.
+- Behind More: search by name, best at each position, latest signings, real NFL players, auto settings (online: let the computer do it).
+- Extensions of your own players keep the old contract card.
+- `faFrame` draws the page, `faGrid` the cards, `faShow` one player.
+- Test: `node tests/agents-browser.cjs [folder for pictures]`, about 30 s. Online: `tests/olteam-browser.cjs`.
+
+## Version 3.9.4 — Backward passes become scrambles
+
+- A pass you aim 2 or more yards behind the QB (`BACKWARD` in js/field.js) becomes a scramble when you let go, with a finger, the mouse or the keys, in every mode. "RUN" over the QB replaces the aiming line while the aim is back there. Closer than that stays a pass, and so does a throw within 5 yards of the man a screen or trick play is for. The computer's throws are untouched.
+- Test: `tests/backward-browser.cjs`, about 10 s.
+
+## Version 3.9.3 — Online leagues that move on by themselves
 
 - League settings, Automatic progress: the commissioner picks every so many hours or days (1 hour to 30 days) and when the first step is. Then a week, a playoff round or one step of the offseason is simmed each time, with every page closed. Everybody sees the countdown on the league's home page.
 - How: the schedule is in `league_auto` (`supabase/auto.sql`), not in the league save, so no device replays anything and leagues under way have it at once. `robot_tick` runs every minute (`supabase/auto-clock.sql`), makes a one-time key for a league that is due and posts it to `api/league.js` on the site. That loads this same game without a page (`api/_game.js`) and runs `oaRobot` (`js/olauto.js`): get, sim one step, save through `league_save`. No secret is kept on the site.
@@ -20,7 +41,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Order: run `auto.sql` once (it only adds). Run `auto-clock.sql` only when `api/league.js` is on the live site. Without them the panel says it is not switched on yet.
 - Test: `tests/olauto-browser.cjs`, run like `tests/online-browser.cjs`, about 25 s.
 
-## Next — Phones play sideways
+## Version 3.9.3 — Phones play sideways
 
 `js/sideways.js` (in the head, before anything is drawn) and `css/sideways.css` (loaded last). `PH.on` is true on phones only: the main pointer is a finger and the short side of the screen is under 600. Computers and tablets keep their pages.
 - Held upright, `#turn` covers the game and asks to turn the phone; the ball and the other team's drive wait (`PH.up`), a live online game goes on. Android gets a button that goes full screen and locks the screen sideways. iPhones have neither for web pages, so there it explains the rotation lock. "Play upright" lasts until the page is loaded again.

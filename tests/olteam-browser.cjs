@@ -4,14 +4,14 @@ const assert=require('assert'),ok=n=>console.log('ok  '+n);let bye=async()=>{};
 (async()=>{
 const {call,refused,shot,person,errs,uid,bye:end}=await require('./online-service.cjs')('olteam');bye=end;
 const idle=p=>p.waitForFunction(()=>OL.open()&&!OL.busy,null,{timeout:120000}),ev=(p,f,x)=>p.evaluate(f,x),check=async p=>{await ev(p,()=>OL.check());await idle(p)};
-const same=async()=>{const [a,b]=[await ev(A,()=>olPack()),await ev(B,()=>olPack())];assert.ok(a===b,'devices see different leagues')},fits=async(p,n)=>assert.deepEqual(await ev(p,()=>[document.documentElement.scrollWidth<=innerWidth,$('.fomain').scrollWidth<=$('.fomain').clientWidth]),[true,true],n+' too wide');
+const same=async()=>{const [a,b]=[await ev(A,()=>olPack()),await ev(B,()=>olPack())];assert.ok(a===b,'devices see different leagues')},fits=async(p,n)=>assert.deepEqual(await ev(p,()=>[document.documentElement.scrollWidth<=innerWidth,$('.fomain,.rbmain').scrollWidth<=$('.fomain,.rbmain').clientWidth]),[true,true],n+' too wide');
 const A=await person('Ann',{width:1440,height:860}),B=await person('Bo',{width:390,height:844}),ub=uid('Bo');
 await A.click('[data-a="olgo|new"]');await A.fill('#ol-name','Sunday League');await A.click('[data-a="olpick|5"]');await A.waitForSelector('.tplist');await shot(A,'pick-new');await A.click('[data-a=tpok]');await A.click('[data-a=olmake]');await idle(A);const code=(await A.textContent('.ol-code')).trim(),id=await ev(A,()=>OL.id);
 await call(ub,'league_join',{p_code:code,p_tid:9,p_who:'Bo'});await ev(B,id=>OL.enter(id),id);await idle(B);await ev(A,async()=>{await OL.sim('week')});await idle(A);await check(B);
 // the same player for both: the first one gets him
 const p1=await ev(A,()=>faPool().find(p=>healthy(p)&&!oeCan.sign(p,5,1)&&!oeCan.sign(p,9,1)).id);
-await ev(A,()=>ACT.oltab('fa'));await shot(A,'team-fa');await A.click('[data-a="ofgo|agents"]');await shot(A,'team-agents');await ev(B,()=>ACT.oltab('fa'));await shot(B,'team-p-fa');await fits(B,'fa');await ev(B,()=>ACT.ofgo('agents'));await shot(B,'team-p-agents');await fits(B,'agents');
-await ev(A,id=>ACT.ofsign(id),p1);await A.click('[data-a="ofyrs|1"]');await shot(A,'team-sign');await ev(B,id=>{ACT.ofsign(id);ACT.ofyrs(1)},p1);await shot(B,'team-p-sign');
+await ev(A,()=>ACT.oltab('fa'));await shot(A,'team-fa');await A.click('[data-a=famore]');await shot(A,'team-agents');await A.click('#sheet [data-a=close]');await ev(B,()=>ACT.oltab('fa'));await shot(B,'team-p-fa');await fits(B,'fa');await ev(B,()=>ACT.ofgo('agents'));await shot(B,'team-p-agents');await fits(B,'agents');
+await ev(A,id=>ACT.ofsign(id),p1);await ev(A,()=>ACT.ofyrs(1));await shot(A,'team-sign');await ev(B,id=>{ACT.ofsign(id);ACT.ofyrs(1)},p1);await shot(B,'team-p-sign');
 await A.click('[data-a=ofsigngo]');await A.waitForFunction(()=>/signs with you/.test($('#toast').textContent));await idle(A);await B.click('[data-a=ofsigngo]');await B.waitForFunction(()=>/gone already/.test($('#toast').textContent));await idle(B);
 assert.deepEqual(await ev(B,id=>[P(id).tid,P(id).con.yrs,L.olsig.length],p1),[5,1,1]);await same();assert.match(await ev(A,id=>olAs(5,()=>tradeProblem(12,[id],[])),p1),/just signed/);ok('a free agent signs with whoever is first, and cannot be traded to the computer right away');
 // release: a real button, dead money, he does not come back

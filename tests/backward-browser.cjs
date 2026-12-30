@@ -1,0 +1,20 @@
+// A pass aimed 2 or more yards behind the QB becomes a scramble, by mouse and by keys; closer than that, and screens to a man back there, stay passes.
+// Run: NODE_PATH=<global node_modules> CHROMIUM=/usr/bin/google-chrome node tests/backward-browser.cjs (SHOTS=<folder> keeps pictures). About 10 s.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..');
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
+(async () => {
+  const srv = http.createServer((q, r) => { let p = path.normalize(q.url.split('?')[0]); if (p === '/') p = '/index.html'; fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[p.split('.').pop()] || 'text/plain' }); r.end(b); }); }); await new Promise(r => srv.listen(0, r));
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--no-sandbox'] }), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errs = []; page.setDefaultTimeout(8000); page.on('pageerror', e => errs.push(String(e))); await page.route(u => u.hostname !== 'localhost', r => r.abort());
+  const tap = a => page.locator(`[data-a="${a}"]:visible`).last().click(); await page.goto('http://localhost:' + srv.address().port + '/'); await tap('c271league|nfl'); await tap('practice'); await tap('prstart'); await page.waitForSelector('.prgrid'); await tap('prtab|1'); await tap('prset|play|digs'); await tap('prpick|def'); await tap('prset|def|tampa');
+  // Snap, wait half a second, aim `back` yards behind the QB (or at `man`) with the real mouse, let go, and see what he does.
+  const ready = async play => { await page.evaluate(n => { ACT.prset('play', n); for (const k of ['throwIt', 'scramble']) { const f = F['_' + k] || (F['_' + k] = F[k]); F[k] = function (...a) { window.did = k; return f.apply(this, a); }; } window.did = ''; }, play); await page.waitForFunction(() => F.ready() && F.st === 'pre'); await page.evaluate(() => { F.snap(); for (const d of F.def) d.stun = 99; }); await page.waitForTimeout(500); };
+  const drag = async (play, back, man) => {
+    await ready(play); await page.mouse.move(640, 330); await page.mouse.down();
+    const px = await page.evaluate(([back, man]) => { const e = man && F.man(man), to = e ? F.where(e, .5) : null, wx = e ? to[0] - F.qb.x : -back, wy = e ? to[1] - F.qb.y : 6; F.aimAt(100, -100); const k = [F.aim.dx / 100, F.aim.dy / 100]; let x = wx / k[0], y = -wy / k[1]; for (let i = 0; i < 40; i++) { F.aimAt(x, y); x += (wx - F.aim.dx) / k[0] * .5; y -= (wy - F.aim.dy) / k[1] * .5; } return [x, y]; }, [back, man]);
+    await page.mouse.move(640 + px[0], 330 + px[1]); await page.waitForTimeout(60); const a = await page.evaluate(() => ({ behind: +(F.qb.x - F.aim.x).toFixed(2), run: F.aim.run })); if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${play}-${man || back}.png`) });
+    await page.mouse.up(); return { play, ...a, did: await page.evaluate(() => did), scram: await page.evaluate(() => !!F.scram) };
+  };
+  const out = []; for (const a of [['digs', 3], ['digs', 1.4], ['digs', -8], ['bubble', 0, 'S'], ['backscreen', 0, 'R'], ['bubble', 5]]) { const r = await drag(...a); out.push(r); console.log(JSON.stringify(r)); }
+  await ready('digs'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(1100); await page.keyboard.up('ArrowRight'); const kb = await page.evaluate(() => F.aim && +(F.qb.x - F.aim.x).toFixed(2)); await page.keyboard.press(' '); console.log('keys', kb, await page.evaluate(() => did));
+  assert.deepEqual(out.map(r => r.did), ['scramble', 'throwIt', 'throwIt', 'throwIt', 'throwIt', 'scramble']); assert(out[0].scram && kb >= 2); assert.equal(await page.evaluate(() => did), 'scramble'); assert.deepEqual(errs, []); console.log('ok'); await browser.close(); srv.close();
+})().catch(e => { console.error(e); process.exit(1); });
