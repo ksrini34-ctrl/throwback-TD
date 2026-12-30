@@ -2,6 +2,12 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next version — Friends and invites
+
+- Friends (`js/friends.js`, `css/friends.css`, `supabase/friends.sql`): add somebody by username, accept or decline, and invite friends to an online league you run or to an online exhibition. Invites show on the home screen and carry the code, so nobody has to pass one on. An email account gets a username made from its name; email addresses are never shown and cannot be looked up.
+- Run `supabase/friends.sql` once, after `schema.sql`. It only adds, so the live version keeps working. Without it the page says that friends are not switched on yet and everything else works as before.
+- For other files: `FR.friends`, `FR.load()`, and `are_friends`, `my_friend`, `fr_me` in SQL. Test: `tests/friends-browser.cjs`, run like `tests/online-browser.cjs`.
+
 ## Version 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
 
 - Injured players cannot be traded, in any mode or by any team, and trade finders, calls and the trade block leave them out (`noTrade` in `js/ir.js`). Only god mode and a commissioner's forced trade still can.
