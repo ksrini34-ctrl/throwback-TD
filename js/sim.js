@@ -55,6 +55,15 @@ function pickBack(sd, dn, tg, yl) {
 }
 // What a 5-star player at his spot brings on a good day. Opponents are pulled toward it by DIFF.star in games you play; ratings on their cards do not change.
 const STAR_DAY = 8.8, starBody = (p, a) => physMid(p, a) + (physLimit(p, a) - physMid(p, a)) * .7;
+// What the units on a side add up to. Worked out again when a halftime change moves somebody's ratings (halftime.js).
+function sideUnits(s) {
+  const { lu, e } = s;
+  s.pb = avg(s.ol, p => e(p, 'pbk')); s.rbk = avg(s.ol, p => e(p, 'rbk') * .8 + e(p, 'str') * .2) * .85 + e(lu.TE[0], 'blk') * .15;
+  const wt = (p, a, b) => p.spot === 'EDGE' ? a : b;
+  s.rush = sum(lu.DL, p => e(p, 'prs') * wt(p, 1.15, .85)) / 4 * .82 + avg(lu.LB, p => e(p, 'prs')) * .18;
+  s.runD = sum(lu.DL, p => (e(p,'run')*.85+e(p,'str')*.15) * wt(p, .85, 1.15)) / 4 * .48 + avg(lu.LB, p => e(p, 'run')*.75 + e(p,'tkl')*.25) * .52 + (lu.DB.filter(p => p.spot === 'S').length - 2) * .12; // a third safety helps against the run, a third corner against the pass
+  s.cov = avg(lu.DB, p => e(p, 'cov') * (p.spot === 'S' ? .95 : 1.05)) * .67 + avg(lu.LB, p => e(p, 'cov')) * .33;
+}
 function side(tid, extra = 0, star = 0) {
   const lu = allStarTeam(tid) ? lineup(tid) : seated(tid, lineup(tid)), c = T(tid).coach, o = O_SCHEME[c.os], d = D_SCHEME[c.ds], need = allStarTeam(tid) ? 0 : schemeNeed(c.os, lu), edge = lineupEdge(tid, lu);
   const staff = {}; for (const pos of POS) staff[pos] = staffBoost(T(tid), pos);
@@ -81,11 +90,7 @@ function side(tid, extra = 0, star = 0) {
     return clamp(v-collegeSkill,3.5-collegeSkill,10.5);
   };
   const s = { own, star, tid, lu, c, need, lean: edge.lean, deep: edge.deep, e, tr, rb: rbRoles(tid, lu), ol: [lu.OT[0], ...lu.IOL, lu.OT[1]] };
-  s.pb = avg(s.ol, p => e(p, 'pbk')); s.rbk = avg(s.ol, p => e(p, 'rbk') * .8 + e(p, 'str') * .2) * .85 + e(lu.TE[0], 'blk') * .15;
-  const wt = (p, a, b) => p.spot === 'EDGE' ? a : b;
-  s.rush = sum(lu.DL, p => e(p, 'prs') * wt(p, 1.15, .85)) / 4 * .82 + avg(lu.LB, p => e(p, 'prs')) * .18;
-  s.runD = sum(lu.DL, p => (e(p,'run')*.85+e(p,'str')*.15) * wt(p, .85, 1.15)) / 4 * .48 + avg(lu.LB, p => e(p, 'run')*.75 + e(p,'tkl')*.25) * .52 + (lu.DB.filter(p => p.spot === 'S').length - 2) * .12; // a third safety helps against the run, a third corner against the pass
-  s.cov = avg(lu.DB, p => e(p, 'cov') * (p.spot === 'S' ? .95 : 1.05)) * .67 + avg(lu.LB, p => e(p, 'cov')) * .33;
+  sideUnits(s);
   s.chase = avg([...lu.LB, ...lu.DB], p => e(p, 'spd') * .6 + e(p, 'agi') * .4) - 6.1; s.gasO = avg(s.ol, p => e(p, 'sta')); s.gasD = avg([...lu.DL, ...lu.LB], p => e(p, 'sta')); return s;
 }
 // Stamina: every snap costs a little, carrying the ball costs a lot, and a rest on the sideline brings most of it back.
