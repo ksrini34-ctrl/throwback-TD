@@ -31,12 +31,12 @@ for g,d in b.groupby('g'):
     now=pd.concat([d.z26*(1.0),d.zn*1.0],axis=1)
     d['now2']=np.where(d.z26.notna()&d.zn.notna(),(.42 if g in('LB','CB','S') else .55)*d.z26+(.58 if g in('LB','CB','S') else .45)*d.zn,np.where(d.zn.notna(),d.zn,d.z26))
     past=np.where(d.z25.notna()&d.zs.notna(),.5*d.z25+.5*d.zs,np.where(d.zs.notna(),d.zs,d.z25)); past=pd.Series(past,index=d.index)
-    d['past']=past.where(past.notna(),-1.3+.5*d.zc)*.8+.2*d.zc+.45*d.h
+    d['past']=past.where(past.notna(),np.where(vet&(d.zc>.8),d.zc-.4,-1.3+.5*d.zc))*.8+.2*d.zc+.45*d.h
     share=d.gp2026.fillna(0)*np.minimum(1,d.sn2026.fillna(0)/(.75 if g in('QB','OT','IOL','CB','S','LB') else .55))
     if g=='K': share=np.where(d.p26.notna(),d.w26*14,0)
     if g=='FB': share=d.gp2026.fillna(0)*.5
     d['rel']=np.clip(np.asarray(share,dtype=float)/12,0,1); d.loc[d.now2.isna(),'rel']=0
-    k=(.56 if g in('CB','S') else .6 if g=='LB' else .64)*d.rel; d['score']=k*d.now2.fillna(0)+(1-k)*d.past.where(d.past<0,d.past*(.72+.28*d.rel))+(.10*d.h)
+    k=(.5 if g in('CB','S') else .52 if g=='LB' else .56)*d.rel; d['score']=k*d.now2.fillna(0)+(1-k)*d.past.where(d.past<0,d.past*(.72+.28*d.rel))+(.10*d.h)
     # somebody who hardly plays although he is healthy is a backup, whatever he did in the snaps he got
     use=np.clip(d.pl26/(.6 if g in('QB','OT','IOL','CB','S','LB') else .4),0,1); hurt=(d.sec=='Reserves')|(d.gp2026.fillna(0)<8)&(d.sn2026.fillna(0)>.6)
     if g not in('K','FB'): d['score']-=np.where(hurt,0,(1-use)*(1.3 if g=='QB' else .9))
