@@ -1,15 +1,16 @@
 // What a player is worth in a trade (KS, 2026-12-30): by his real overall instead of his stars, with his age and his position counting for what
 // they really do. Takes over playerValue() from value.js and tt303.js. Picks keep their prices: a first is about 20 to 35, a second 10 to 14, a third 5.
 // Online leagues replay every trade on every device, so a league keeps the old prices until its commissioner sims it in a version that has these.
-// L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions.
+// L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions, 4 has the package rules at the end.
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
 const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 3; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 3; nfl306Rerate(); return old(...a); }; }
+const packages = () => newPrices() && (!L.online || L.tv >= 4);
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 4; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 4; nfl306Rerate(); return old(...a); }; }
 
-// Overall to value: 97 is 85, 92 about 55, 88 about 35, 84 about 20, 80 about 11, 76 about 4.
-// A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 26, 82 about 12, 79 about 6.
-const TV_OVR = (v, qb) => { const low = qb ? 72 : 66; return 85 * Math.pow(clamp((ovrLine(v, OVR_PRO) - low) / (97 - low), 0, 1.07), qb ? 2.1 : 2.45); };
+// Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
+// A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.
+const TV_OVR = (v, qb) => { const low = qb ? 72 : 66; return 85 * Math.pow(clamp((ovrLine(v, OVR_PRO) - low) / (97 - low), 0, 1.07), packages() ? qb ? 2.4 : 2.8 : qb ? 2.1 : 2.45); };
 // Passers first, then the men who rush them, protect them, catch from them and cover. Kickers go for a late pick at most.
 const TV_POS = { QB: 2, EDGE: 1.25, OT: 1.15, WR: 1.15, CB: 1.1, IDL: 1, DL: 1.1, DB: .95, S: .78, LB: .74, TE: .72, IOL: .7, RB: .62, K: .045 };
 // The last age at full price, and what every year after that takes off. Runners fall first and fastest, passers and kickers last.
@@ -19,7 +20,7 @@ function tradeWorth(p) {
   const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1); let v = 0; outYears(p).forEach((s, i) => { v += TV_OVR(s, p.pos === 'QB') * YEARW[i] * (i < own ? 1 : .5); });
   v *= (TV_POS[kindOf(p)] ?? 1) * tvAge(p);
   // A cheap deal adds up to 35% of what he is worth as a player, so it cannot make a star out of a backup. A bad one can still sink him.
-  v += clamp(dealGap(p, y) * Math.min(y, 4) * .5, -30, v * .35); if (p.inj && p.inj.w > 6) v *= v > 0 ? .75 : 1; return Math.max(-25, v);
+  v += clamp(dealGap(p, y) * Math.min(y, 4) * .5, -30, v * .35); if (p.inj && p.inj.w > 6) v *= v > 0 ? .75 : 1; if (packages() && v > 0) v *= clamp(v / 8, .3, 1); return Math.max(-25, v); // every team has backups of its own
 }
 { const old = playerValue; playerValue = function (p) { return newPrices() ? tradeWorth(p) : old(p); }; }
 // A team that is starting over pays little for somebody who will be done before it is good again.
@@ -30,4 +31,33 @@ function tradeWorth(p) {
   if (!anyPos()) return old(a, tid, giving, ctx); const m = roster(tid).filter(p => p.pos === a.pos && p !== a && healthy(p)).map(raw).sort((x, y) => y - x), d = raw(a) - (m[LIMIT[a.pos] - 1] ?? 1);
   if (giving) return d <= .1 || a.res ? 1 : 1.03 + clamp(d * .07, 0, .13) + (a.pos === 'QB' && raw(a) >= 3.75 && a.age <= 33 && stageOf(tid) !== 'reb' ? .08 : 0);
   if (d > .2) return 1 + Math.min(.08, .02 + d * .04); return a.pos === 'QB' || a.pos === 'K' ? .75 : .93; // nobody needs a second passer that much
+}; }
+// ---- packages and mega deals (KS, 2026-12-30) ----
+// A package of real pieces can land a star: anything worth 40% of the best thing they give up counts in full. Scraps count for much less, and
+// so does every player after the third, because somebody has to be cut for him. That way a pile of backups never adds up to anything.
+const pkCut = (a, v, big) => v <= 0 || big < 12 ? 1 : 1 - (isPick(a) ? .3 : .7) * clamp(1 - v / (big * .4), 0, 1), PK_MEN = [1, 1, 1, .7, .4, .15];
+{ const old = tradeEval; tradeEval = function (tid, mine, theirs) {
+  if (!packages()) return old(tid, mine, theirs); const ctx = dealCtx(mine, theirs), see = (ids, g) => ids.map(id => [asset(id), valueTo(asset(id), tid, g, ctx)]), A = see(mine).sort((x, y) => y[1] - x[1]), B = see(theirs, true), give = sum(B, x => x[1]), big = Math.max(0, ...B.map(x => x[1])), best = Math.max(0, A[0]?.[1] || 0);
+  let men = -B.filter(x => !isPick(x[0])).length + 1; men = Math.min(0, men); // as many players back as they send costs them no roster spot
+  const f = DIFF[L.gd].trade * (1 - clamp(L.rel[tid], -10, 10) * .012) * (sameDiv(tid, me()) ? 1.07 : 1), get = sum(A, ([a, v], i) => v <= 0 ? v : v * (i ? pkCut(a, v, big) : 1) * (isPick(a) ? 1 : PK_MEN[clamp(men++, 0, PK_MEN.length - 1)]));
+  const thin = big > 35 && mine.length ? clamp(.5 + .5 * best / (big * .3), .5, 1) : 1; // somebody worth having has to lead the package for a star
+  return { get, give, ratio: give <= 0 ? (get >= give ? 1.5 : 0) : get / (give * f) * thin };
+}; }
+// The finder also looks for the biggest name each team would send for everything you put in, then fills the deal up with more players and
+// picks while they still say yes and it stays a fair price.
+const MEGA = 40; // what your side has to be worth
+function megaDeals(mine, pos) {
+  const A = mine.map(asset), cap = sum(A, fairOf); if (cap < MEGA || pos === 'Picks') return []; const out = [], mate = roster(me()).filter(p => !A.includes(p)), gain = p => { const a = mate.filter(x => x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return clamp(raw(p) - (a[LIMIT[p.pos] - 1] ?? 1), 0, 2); };
+  for (const t of L.teams) {
+    if (t.id === me() || L.jobs?.includes(t.id)) continue; const all = myAssets(t.id).map(asset).filter(a => !a.nflExtra && a.pos !== 'K').map(a => ({ a, f: fairOf(a) })).filter(x => x.f >= 4 && x.f <= cap).sort((x, y) => y.f - x.f), yes = s => { const ids = s.map(x => x.a.id); return tradeEval(t.id, mine, ids).ratio >= 1 && !tradeProblem(t.id, mine, ids); }; let top = null;
+    for (const x of all.filter(x => !isPick(x.a) && x.f >= Math.max(30, cap * .4) && (pos === 'All' || x.a.pos === pos)).slice(0, 6)) {
+      const s = [x]; if (!yes(s)) continue; let f = x.f; for (const y of all) { if (s.length >= 5) break; if (y === x || f + y.f > cap || y.a.pos === 'QB' && s.some(z => z.a.pos === 'QB') || !yes([...s, y])) continue; s.push(y); f += y.f; }
+      const r = 100 + x.f + 40 * f / cap + 8 * gain(x.a); if (!top || r > top.r) top = { tid: t.id, mine: [...mine], theirs: s.map(z => z.a.id), r, big: 1 };
+    }
+    if (top) out.push(top);
+  }
+  return out.sort((a, b) => b.r - a.r).slice(0, 10);
+}
+{ const old = findOffers; findOffers = function (mine, pos = 'All') {
+  const a = old(mine, pos); if (!packages() || tradeClosed()) return a; const big = megaDeals(mine, pos), key = o => o.tid + ':' + [...o.theirs].map(String).sort().join(), has = new Set(big.map(key)); return [...big, ...a.filter(o => !has.has(key(o)))].slice(0, 24);
 }; }

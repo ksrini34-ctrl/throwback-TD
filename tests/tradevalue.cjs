@@ -1,6 +1,6 @@
 // What players are worth in a trade: overall, age, position, and online leagues that have not moved to these prices yet.
 require('./load.cjs')(`
-olMake(true);check(L.tv===3&&newPrices()&&anyPos(),'a new league has the new prices');
+olMake(true);check(L.tv===4&&anyPos()&&packages(),'a new league has the new prices');
 const all=Object.values(L.pl).filter(p=>p.tid>=0&&p.con),v=(pos,o,age,nat)=>{const p=JSON.parse(JSON.stringify(all.find(p=>p.pos===pos&&(!nat||p.nat===nat)&&!(p.inj?.w>6))));p.age=age;p.pot=0;p.con={yrs:3,sal:0};const r=rawAt(o),was=raw;for(let i=0;i<200;i++){const d=r-raw(p);if(Math.abs(d)<.01)break;for(const k in p.att)p.att[k]=clamp(p.att[k]+d*.6,.1,10)}p.con.sal=market(p);return playerValue(p)};
 const third=Math.max(...L.picks.filter(k=>k.r===3).map(pickValue)),first=avg(L.picks.filter(k=>k.r===1&&k.y===L.year+1),pickValue);
 for(const p of all)if(p.pos==='K')check(playerValue(p)<third,'a kicker is worth less than a good third: '+full(p)+' '+playerValue(p));
@@ -15,6 +15,9 @@ const tvWas=L.tv,share=()=>[true,false].map(yes);const now=share();L.online=1;L.
 console.log('fair swaps they accept, same spot and different spots: before',pc(before)+', now',pc(now));check(Math.abs(now[0]-now[1])<.12,'no push to the same spot');
 const kinds=()=>{let same=0,n=0;for(const p of roster(5).filter(p=>!p.res&&p.pos!=='K'&&playerValue(p)>12).slice(0,8))for(const o of withPicksPriced(()=>findOffers([p.id])))for(const id of o.theirs){const a=asset(id);if(!isPick(a)){n++;if(a.pos===p.pos)same++}}return same/n};const kNow=kinds();L.online=1;L.tv=2;const kWas=kinds();L.online=0;L.tv=tvWas;
 console.log('finder offers at the same spot: before',Math.round(kWas*100)+'%, now',Math.round(kNow*100)+'%');
+// A real package lands a star, a pile of backups does not, and every offer is one they accept.
+{const r=roster(5).filter(p=>p.pos!=='K'&&p.pos!=='QB').sort((a,b)=>playerValue(b)-playerValue(a)),ks=L.picks.filter(k=>k.own===5&&k.r===1).map(k=>k.id),pack=[r[1].id,r[2].id,...ks.slice(0,2)],o=withPicksPriced(()=>findOffers(pack)),pile=r.slice(-9).map(p=>p.id),best=a=>Math.max(0,...a.flatMap(x=>x.theirs).map(asset).map(x=>isPick(x)?pickValue(x):playerValue(x))),top=Math.max(...r.slice(1,3).map(playerValue));
+check(o.some(x=>x.big)&&best(o)>top*1.8,'a star for a package '+best(o)+' '+top);check(o.every(x=>tradeEval(x.tid,x.mine,x.theirs).ratio>=1&&!tradeProblem(x.tid,x.mine,x.theirs)),'every offer is a yes');check(best(withPicksPriced(()=>findOffers(pile)))<15,'nine backups bring nothing big');}
 // Trading the only passer away for something else goes through, and the computer team fills its own hole.
 kickoffSeason();const tq=L.teams.find(t=>t.id!==5&&roster(t.id).filter(p=>p.pos==='TE').length===1)||L.teams[6],te=roster(tq.id).find(p=>p.pos==='TE'),wr=roster(5).filter(p=>p.pos==='WR').sort((a,b)=>playerValue(b)-playerValue(a))[0];for(const p of Object.values(L.pl))if(p.con)p.con.sal=Math.min(p.con.sal,2);
 check(tradeProblem(tq.id,[wr.id],[te.id])==='','a receiver for a tight end: '+tradeProblem(tq.id,[wr.id],[te.id]));doTrade(tq.id,[wr.id],[te.id]);check(activeN(tq.id,'TE')>=1,'they sign a tight end');

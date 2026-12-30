@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.5.1 — Mega deals
+
+- Trade finder, alone and online: for a package worth `MEGA` (40) or more it looks for the best player each team would send, then fills the deal up with more players and picks (`megaDeals` in `js/tradevalue.js`). These come first, marked Mega deal. Every offer still has to pass the other team's answer, both rosters and both caps.
+- Packages: pieces worth 40% of the best player coming back count in full, scraps for much less, and so does every player past the third (`pkCut`, `PK_MEN`). Backups and average players are worth less on their own too. Online from the first sim on this version (`L.tv` 4, `packages()`). Test: `node tests/tradevalue.cjs`.
+
 ## Version 3.5.0 — Overalls, smarter trades, online rosters and free agency
 
 - Trades and signings can take a team over the roster limit (24 active players and 5 reserves). It has to cut down before its next game: a franchise cannot play or sim until then (`rosterProblem` in `js/league.js`). The salary cap still limits every move. Computer teams cut down by themselves. Code: `mayGoOver`, `overBy` and `overT` in `js/franchise.js`.
