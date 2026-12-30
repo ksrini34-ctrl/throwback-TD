@@ -1,12 +1,13 @@
 // The trade finder screen (KS, 2026-12-30), the same alone and in online leagues: what you give on the left, what every team would send on the
 // right. Offers follow by themselves when the package changes. On a phone the two sides take turns. Only the drawing and the buttons live here:
 // offers come from findOffers() (js/finder.js, js/tradevalue.js), and otFind() in js/oltrade.js holds them to the rules of an online league.
-const TF = { side: 'give', job: 0, wait: 350 }, TF_FIRST = 25; // an average first-round pick, to say what a package is worth
+const TF = { side: 'give', job: 0, wait: 350 };
 const tfPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches, tfDraw = () => OL.open() ? olDraw() : redraw();
 const tfOnline = () => { const u = olUI(); return u.page === 'trades' && u.ts === 'find'; }, tfOpen = () => !!L && (OL.open() ? tfOnline() && !OL.busy : UI.view === 'trade' && UI.sub.ts === 'find');
 // Asking 31 teams takes a moment, so the page is drawn first and the offers come in after the last change.
 function tfAsk(run) { clearTimeout(TF.job); TF.job = setTimeout(() => { if (!tfOpen()) return; run(); tfDraw(); }, TF.wait); }
-const tfWorth = v => v >= 45 ? `About ${Math.round(v / TF_FIRST)} first-round picks` : v >= 30 ? 'More than a first-round pick' : v >= 20 ? 'About a first-round pick' : v >= 9 ? 'About a second-round pick' : v >= 4 ? 'About a third-round pick' : 'Next to nothing';
+// What a package is worth, in picks: [an average first, second and third].
+const tfWorth = v => { const [a, b, c] = [1, 2, 3].map(r => pickAt(r)(.5)); return v >= a * 1.7 ? `About ${Math.round(v / a)} first-round picks` : v >= a * 1.2 ? 'More than a first-round pick' : v >= a * .78 ? 'About a first-round pick' : v >= b * .72 ? 'About a second-round pick' : v >= c * .7 ? 'About a third-round pick' : 'Next to nothing'; };
 const tfDeal = p => `Age ${p.age}, ${p.con?.yrs ? foYears(p.con.yrs) + ' left' : 'deal is over'}`;
 
 // ---- what you give ----
