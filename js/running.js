@@ -47,7 +47,7 @@ Object.assign(F, {
   // ---- the dive (c.dive = seconds left in the air, for the drawing): he leaves his feet for a yard or two more, and the play is over when he lands ----
   dive() {
     if (!this.canMove() || this.jukeT > 0) return; const c = this.carrier, pw = c.p.att.pow ? this.O.e(c.p, 'pow') : 4;
-    this.hes = null; this.nextJ = 0; this.path = 0; this.hole = null; this.cutT = 0; this.moves++; const go = clamp(Math.max(c.vx, 0) / c.spd, .35, 1);
+    this.hes = null; this.nextJ = 0; this.carry = 0; this.path = 0; this.hole = null; this.cutT = 0; this.moves++; const go = clamp(Math.max(c.vx, 0) / c.spd, .35, 1);
     c.dive = RUN.diveT; this.dv = { t: 0, yds: (RUN.dive + .5 * agi01(c.ag) + clamp((pw - 5) * .07, -.2, .35)) * go }; c.vy = 0; this.dust(c, 8); SND.play('dive'); buzz(15);
   },
   diving(e, dt) {

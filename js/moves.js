@@ -83,7 +83,7 @@ Object.assign(F, {
     if (bite && !e.wasBit) this.act(e, this.hes || Math.round(e.x * 9) % 3 ? 'lunge' : 'slip', Math.max(.42, e.bite * .8), { hold: 1 }); else if (!bite && e.wasBit && !down && A) this.act(e, DOWN[A.n] || 'rise', .3); e.wasBit = bite;
     if (e.thr > (e.thw || 0) + .01) this.act(e, this.passing ? 'throw' : 'give', this.passing ? .32 : .26); e.thw = e.thr;
     if (has && live) {
-      if (this.cutT > (this.cutW || 0) + .02 && !this.hes) this.act(e, this.cutDir < 0 ? 'cutup' : 'cutdown', .34);
+      if (this.cutT > (this.cutW || 0) + .02 && !this.hes) this.act(e, this.cutDir < 0 ? 'cutup' : 'cutdown', clamp((this.jukeDur || .2) + .14, .28, .5));
       if (this.brokeAt != null && this.brokeAt !== this.brokeW) { this.brokeW = this.brokeAt; this.act(e, 'truck', .5); }
       if (this.res.k === 'pass' && this.gotAt !== this.gotW && e !== this.qb) { this.gotW = this.gotAt; this.act(e, 'tuck', .26, { up: e.air || 0 }); } this.cutW = this.cutT;
     }
