@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.9.9 — A star and a first for a better star, in every league
+
+- The deal above also goes through in a league under way (`starSwap` in `js/tradevalue.js`): a player you traded for this season is marked down 3% instead of 7%, buying and contending teams take firsts at nearly full price, and a team asks nothing extra for its star when another star comes back.
+- Online: `L.tv` 8, the "up" move now has `v: 313`. Run `league_up` from `supabase/schema.sql` when this goes live.
+
 ## Version 3.9.8 — Friend requests in online leagues
 
 - Another manager's team page and the managers page have a button that sends that manager a friend request. It says so when you are friends already, when your request is on its way, and when they asked you (`FL` in `js/friends.js`). Nothing on computer teams or your own.
