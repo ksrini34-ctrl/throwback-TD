@@ -64,7 +64,7 @@ const pickName = k => `${k.y} round ${k.r}${k.o !== k.own ? ' (' + T(k.o).ab + '
 const asset = id => String(id)[0] === 'k' ? L.picks.find(k => k.id === id) : P(id);
 const isPick = a => a && a.r !== undefined && a.o !== undefined;
 // A player on the block goes for a bit less. The team that gets him cannot sell him on at full price for a year.
-const BLOCK_CUT = .88, blockCut = p => p.blk || (p.bb || 0) > clockNow() ? BLOCK_CUT : 1;
+const BLOCK_CUT = .88, blockCut = p => (p.blk || (p.bb || 0) > clockNow() ? BLOCK_CUT : 1) * ddCut(p); // ddCut: the last hour of deadline day
 // A roster and its cap after players leave and arrive.
 function afterTrade(t, out, inn) {
   const r = roster(t).filter(p => !out.includes(p)).concat(inn); let extra = 0, open = 0; for (const pos of POS) { const n = r.filter(p => p.pos === pos && !onIR(p)).length; extra += Math.max(0, n - LIMIT[pos]); open += Math.max(0, LIMIT[pos] - r.filter(p => p.pos === pos && healthy(p)).length); }
@@ -86,7 +86,7 @@ const clockNow = () => L.phase === 'off' || L.phase === 'pre' ? (L.year + (L.pha
 const holdUntil = () => { const n = clockNow(), w = n % 20; return w + 8 > 18 ? n - w + 20 : n + 8; };
 const justSigned = p => (p.nt || 0) > clockNow();
 const usedPick = k => !!L.draft && k.y === L.year + 1 && L.phase === 'off' && (['udfa','camp','roster'].includes(L.stage) || (L.draft.list.indexOf(k.id) >= 0 && L.draft.list.indexOf(k.id) < L.draft.i));
-const tradeClosed = () => (L.phase === 'reg' && L.week > 12 && L.olset?.dead !== 0) || L.phase === 'post'; // olset: what the commissioner of an online league switched off
+const tradeClosed = () => ddShut() || (L.phase === 'reg' && L.week > 12 && L.olset?.dead !== 0) || L.phase === 'post'; // olset: what the commissioner of an online league switched off
 const short = a => { const b = [...a].sort((x, y) => (isPick(y) ? pickValue(y) : playerValue(y)) - (isPick(x) ? pickValue(x) : playerValue(x)))[0]; return (isPick(b) ? `a round ${b.r} pick` : nm(b)) + (a.length > 1 ? ` +${a.length - 1}` : ''); };
 function doTrade(tid, mine, theirs) {
   const A = mine.map(asset), B = theirs.map(asset), ev = tradeEval(tid, mine, theirs), nameOf = a => isPick(a) ? pickName(a) : `${full(a)} (${spotOf(a)})`, txt = `Trade: ${tname(me())} ${does(me(), 'send')} ${A.map(nameOf).join(', ') || 'nothing'} to ${tname(tid)} for ${B.map(nameOf).join(', ') || 'nothing'}.`;

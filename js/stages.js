@@ -45,7 +45,9 @@ function stagePrice(a, id, giving) {
   return a.fl > clockNow() ? Math.min(1, 1 + w * .12) * .93 : 1 + w * (w > 0 ? .15 : .12);
 }
 // ---- trades between other teams ----
-function sellerTrade() {
+// Finding a deal and making it are two steps, so that a rumor can come before the trade (js/deadline.js).
+function sellerTrade() { const d = sellerDeal(); if (d) sellerMove(d); return !!d; }
+function sellerDeal() {
   const by = f => L.teams.filter(t => !isMine(t.id) && t.id !== me() && f(leanOf(t.id))), S1 = shuffle(by(x => x < 0)), B1 = shuffle(by(x => x > 0)), top = power().slice(0, 2);
   for (const a of S1.slice(0, 6)) {
     if (a.sold?.y === L.year && a.sold.n >= 2) continue;
@@ -53,11 +55,14 @@ function sellerTrade() {
     for (const b of B1) {
       if (top.includes(b) || capRoom(b.id) < p.con.sal + 1) continue; const mates = roster(b.id).filter(x => x.pos === p.pos && healthy(x)).sort((x, y) => raw(y) - raw(x)), w = mates[LIMIT[p.pos] - 1]; if (w && raw(p) < raw(w) + .35) continue;
       const ask = valueTo(p, a.id, true), most = valueTo(p, b.id), ks = L.picks.filter(k => k.own === b.id && !usedPick(k) && v21SpendPick(b.id,k)).map(k => [[k], pickValue(k)]), k = [...ks, ...ks.flatMap((x, i) => ks.slice(0, i).map(y => [[...y[0], ...x[0]], x[1] + y[1]]))].filter(([, v]) => v * 1.12 >= ask * .95 && v <= most * 1.05).filter(([z]) => z.length < 2 || p.pos === 'QB' || raw(p) >= 4.25 || z.some(x => x.r > 1)).sort((x, y) => x[1] - y[1])[0]; if (!k) continue;
-      p.tid = p.lastTid = b.id; p.blk = false; p.sold = clockNow() + 20; k[0].forEach(x => x.own = a.id); a.sold = { y: L.year, n: a.sold?.y === L.year ? a.sold.n + 1 : 1 }; tidyTeam(a.id); tidyTeam(b.id);
-      news(`Trade: ${tname(b.id)}, ${STG[stageOf(b.id)].v}, ${does(b.id, 'get')} ${full(p)} (${spotOf(p)}, ${ovrT(p)}) from ${tname(a.id)} for ${k[0].map(x => `a ${pickName(x)} pick`).join(' and ')}.`, { p: p.id }); return true;
+      return { a, b, p, ks: k[0] };
     }
   }
-  return false;
+  return null;
+}
+function sellerMove({ a, b, p, ks }) {
+  p.tid = p.lastTid = b.id; p.blk = false; p.sold = clockNow() + 20; ks.forEach(x => x.own = a.id); a.sold = { y: L.year, n: a.sold?.y === L.year ? a.sold.n + 1 : 1 }; tidyTeam(a.id); tidyTeam(b.id);
+  news(`Trade: ${tname(b.id)}, ${STG[stageOf(b.id)].v}, ${does(b.id, 'get')} ${full(p)} (${spotOf(p)}, ${ovrT(p)}) from ${tname(a.id)} for ${ks.map(x => `a ${pickName(x)} pick`).join(' and ')}.`, { p: p.id });
 }
 // A seller calls you: one of his veterans who would start for you, for picks.
 function sellerCall() { return withPicksPriced(findSeller); }
