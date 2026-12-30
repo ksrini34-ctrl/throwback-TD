@@ -2,7 +2,7 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next — Online leagues that move on by themselves
+## Version 3.9.3 — Online leagues that move on by themselves
 
 - League settings, Automatic progress: the commissioner picks every so many hours or days (1 hour to 30 days) and when the first step is. Then a week, a playoff round or one step of the offseason is simmed each time, with every page closed. Everybody sees the countdown on the league's home page.
 - How: the schedule is in `league_auto` (`supabase/auto.sql`), not in the league save, so no device replays anything and leagues under way have it at once. `robot_tick` runs every minute (`supabase/auto-clock.sql`), makes a one-time key for a league that is due and posts it to `api/league.js` on the site. That loads this same game without a page (`api/_game.js`) and runs `oaRobot` (`js/olauto.js`): get, sim one step, save through `league_save`. No secret is kept on the site.
@@ -12,7 +12,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Order: run `auto.sql` once (it only adds). Run `auto-clock.sql` only when `api/league.js` is on the live site. Without them the panel says it is not switched on yet.
 - Test: `tests/olauto-browser.cjs`, run like `tests/online-browser.cjs`, about 25 s.
 
-## Next — Phones play sideways
+## Version 3.9.3 — Phones play sideways
 
 `js/sideways.js` (in the head, before anything is drawn) and `css/sideways.css` (loaded last). `PH.on` is true on phones only: the main pointer is a finger and the short side of the screen is under 600. Computers and tablets keep their pages.
 - Held upright, `#turn` covers the game and asks to turn the phone; the ball and the other team's drive wait (`PH.up`), a live online game goes on. Android gets a button that goes full screen and locks the screen sideways. iPhones have neither for web pages, so there it explains the rotation lock. "Play upright" lasts until the page is loaded again.
