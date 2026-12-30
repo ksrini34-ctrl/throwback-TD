@@ -21,7 +21,7 @@ const boardVal = p => { const [a, b] = gradeRange(p); return ((a + b) / 2 * .6 +
 // ---- what the league thinks ----
 // The other teams have scouts of their own. What yours find out stays with you: rivals never see your reports.
 const lgPot = p => p.pot + p.bias * .55;
-const lgVal = p => (lgPot(p) * .6 + stars(p) * .4) * (.75 + posW(p) * .25) - (p.pos === 'K' ? 1 : 0);
+const lgVal = p => (lgPot(p) * .6 + (newPrices() ? raw(p) : stars(p)) * .4) * (.75 + posW(p) * .25) - (p.pos === 'K' ? 1 : 0);
 function ranking() { const o = {}; prospects().sort((a, b) => lgVal(b) - lgVal(a)).forEach((p, i) => { o[p.id] = i + 1; }); return o; }
 // The order at the start of the draft is kept, so his rank does not climb as others are taken.
 const lgRank = () => L.draft?.rank || ranking();
