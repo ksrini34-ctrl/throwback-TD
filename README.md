@@ -428,9 +428,10 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - Friends' scores: `supabase/weekly.sql` (after `schema.sql` and `friends.sql`). Without it the game says scores are not switched on yet and sends them later.
 - New situations go at the end of their list in `WK_CH`, otherwise a running week changes.
 - Test: `node tests/weekly-browser.cjs`.
+
 ## Halftime adjustments
 `js/halftime.js` and `css/halftime.css` turn the halftime panel of a played game into a page with what worked in the first half and what to change: attack, protection, who gets the ball, and one setting for the defense.
 - `G.hs` counts the first half by kind of play, `G.adj` holds the changes for both teams. Both are saved with the game. `adjOn` puts the changes on the ratings before every play, and each one gives something up. Simulated games have no adjustments.
 - In My Career and as a position coach the head coach decides and takes one request; a coordinator picks the offense only. A computer opponent takes its own coach's picks.
 - The second half starts by itself after 20 seconds until something is touched, and always after 30 in a live game. There the side without the ball sends its changes over the channel (`adj`).
-- Test: `node tests/halftime-browser.cjs`.
+- Tests: `node tests/halftime-browser.cjs`, and `node tests/halftime-live-browser.cjs` for two people.
