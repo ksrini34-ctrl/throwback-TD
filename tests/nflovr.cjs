@@ -2,7 +2,7 @@
 // the year are on injured reserve. Run: node tests/nflovr.cjs
 require('./load.cjs')(`
 const find = n => NFL2026.bios.find(b => b && nfl250Name(b) === n), ovr = n => ovrOf(nfl250Grade(find(n)), false), here = () => Object.values(L.pl).filter(p => nflBioFor(p) && p.tid >= 0);
-check(ovr('Jaxon Smith-Njigba') === 99 && ovr('Pat Surtain II') === 98 && ovr('Sonny Styles') === 90 && nfl250Role(find('Derwin James'))[1] === 'S', 'what KS set');
+check(ovr('Jaxon Smith-Njigba') === 99 && ovr('Pat Surtain II') === 98 && ovr('Sonny Styles') === 90 && ovr('Jalen Ramsey') === 89 && ['Nick Cross', 'Amik Robertson', 'A.J. Terrell'].every(n => ovr(n) === 84) && nfl250Role(find('Derwin James'))[1] === 'S', 'what KS set');
 for (const b of NFL2026.bios) if (b) check(NFL_OVR[b.i] && Math.abs(ovrOf(nfl250Grade(b), false) - NFL_OVR[b.i]) <= 2, 'overall of ' + b.name + ' ' + nfl250Grade(b) + ' ' + NFL_OVR[b.i]);
 const qb = NFL2026.bios.filter(b => b && nfl250Role(b)[0] === 'QB').map(b => NFL_OVR[b.i]).sort((a, b) => b - a); check(qb[0] >= 97 && qb[44] <= 68, 'backup quarterbacks are far behind: ' + qb[44]);
 // Out for the year: on his real team, not one of the 29, back next season.
@@ -11,12 +11,13 @@ for (const t of L.teams) check(benchN(t.id) <= MAX_RESERVE && !overBy(t.id) && c
 // Saves with an older set: 306 is the first one, 305 what came before.
 const real = here().filter(p => !p.ir), old = v => { for (const p of real) { p.att = nfl252Attributes(nflBioFor(p), p.pos, p.spot, v > 305 ? v : true); p.nflSkillVersion = v; p.pot = raw(p); } };
 const by = n => real.find(p => p.ln === n), jsn = by('Smith-Njigba'), other = by('Garrett'), mid = by('Meyers'); L.phase = 'reg'; L.week = 6;
-for (const v of [305, 306, 307]) {
+for (const v of [305, 306, 307, 308]) {
   old(v); L.online = 1; jsn.att.rte -= 1; const before = raw(jsn), had = polOverall(mid); updateLeague(); check(raw(jsn) === before && jsn.nflSkillVersion === v, 'an online league waits for its commissioner');
   delete L.online; updateLeague(); const now = polOverall(jsn); check(Math.abs(polOverall(other) - 99) < 2 && Math.abs(polOverall(mid) - NFL_OVR[mid.nflRef]) < 4, v + ': a career under way gets the new overall ' + polOverall(other) + ' ' + polOverall(mid)); check(now < 99 && now >= ovrOf(before), 'and what changed since stays: ' + now); updateLeague(); check(polOverall(jsn) === now, 'only once');
 }
 // Online a league goes by the set its moves were made with (307) until it is brought up to date (L.rt), then it moves to the new one, once.
 const set2 = p => ovrOf(raw({ ...p, att: nfl252Attributes(nflBioFor(p), p.pos, p.spot, 307) })); L.online = 1; L.week = 6; delete L.rt;
+old(308); L.rt = 308; const ram = by('Ramsey'); check(Math.abs(polOverall(ram) - NFL_OVR3[ram.nflRef]) < 2, 'Ramsey in 3.8.0'); const a8 = JSON.stringify(real.map(p => p.att)); nfl306Rerate(); check(JSON.stringify(real.map(p => p.att)) === a8 && ram.nflSkillVersion === 308, 'an online league from 3.8.0 keeps its ratings'); delete L.online; nfl306Rerate(); check(Math.abs(polOverall(ram) - 89) < 2 && JSON.stringify(real.filter(p => p !== ram && !(p.nflRef in NFL_OVR3)).map(p => p.att)) === JSON.stringify(real.filter(p => p !== ram && !(p.nflRef in NFL_OVR3)).map(p => nfl252Attributes(nflBioFor(p), p.pos, p.spot))), 'a save from 3.8.0 gets the four'); L.online = 1; delete L.rt;
 old(307); let all = JSON.stringify(real.map(p => p.att)); nfl306Rerate(); check(JSON.stringify(real.map(p => p.att)) === all, 'an online league under way stays as it is');
 old(306); nfl306Rerate(); check(Math.abs(polOverall(mid) - set2(mid)) < 2 && mid.nflSkillVersion === 307, 'an older one gets the 307 set'); all = JSON.stringify(real.map(p => p.att)); nfl306Rerate(); check(JSON.stringify(real.map(p => p.att)) === all, 'only once');
 old(307); mid.att.rte -= 1; const edit = raw(mid), m0 = { type: 'gm', kind: 'gm', id: 1, a: 1, b: 0, give: [], get: { t: 'up', v: 308 } }, mv0 = NFL_OVR[mid.nflRef] - NFL_OVR2[mid.nflRef]; L.irl = 1; check(olGm(m0) && L.rt === 308 && real.every(p => p.nflSkillVersion === 308) && Math.abs(polOverall(mid) - ovrOf(edit) - mv0) < 3, 'the up move brings the new set'); all = JSON.stringify(real.map(p => p.att)); check(!olGm(m0) && JSON.stringify(real.map(p => p.att)) === all, 'once'); L.year = 2028; for (const p of real) p.nflSkillVersion = 307; nfl306Rerate(); check(real.every(p => p.nflSkillVersion === 308), 'in later seasons too'); L.year = 2026; delete L.online;
