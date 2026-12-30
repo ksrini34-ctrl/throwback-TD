@@ -75,7 +75,7 @@ Object.assign(F, {
     this.say(q, d.t + '!'); return true;
   },
   clearTrick() {
-    const T = this.trk; if (T?.e && this.trO) { this.trO.e = T.e; } this.trk = null; this.trO = null; if (T?.qb0) this.qb = T.qb0; if (T?.rb0) this.rb = T.rb0; if (this.qb) this.qb.route = undefined;
+    const T = this.trk; this.trk = null; if (T?.qb0) this.qb = T.qb0; if (T?.rb0) this.rb = T.rb0; if (this.qb) this.qb.route = undefined;
     for (const e of this.ents) { e.wt = 0; e.stalk = 0; e.rel = null; e.tg = null; }
   },
   // ---- screens ----
@@ -109,11 +109,10 @@ Object.assign(F, {
   // The men who are fooled play the run until about this long after the snap.
   bite(t) { for (const e of this.def) if (e.fool && !e.rush) e.flt = Math.max(e.flt || 0, t + rnd(.1, .6) * clamp(this.D.react, .75, 1.2)); },
   tossTo(a, b, T, then) { this.trk.toss = { a, b, t: 0, T, x: a.x, y: a.y, then }; a.thr = .3; SND.play('throw'); },
-  // The ball is in the hands of a man who will throw it. Backs and receivers throw like backs and receivers.
+  // The ball is in the hands of a man who will throw it. Backs and receivers have no arm, accuracy or poise rating, so they throw with the lowest there is (NO_ARM in js/sim.js: 15 yards).
   passer(e) {
-    const T = this.trk, O = this.O; T.qb0 = T.qb0 || this.qb; const q0 = T.qb0; this.qb = this.carrier = e; e.route = null; e.wt = 0; e.tg = null; e.stalk = 0; this.res.thr = e.p; this.scram = 0;
+    const T = this.trk; T.qb0 = T.qb0 || this.qb; const q0 = T.qb0; this.qb = this.carrier = e; e.route = null; e.wt = 0; e.tg = null; e.stalk = 0; this.res.thr = e.p; this.scram = 0;
     this.elig = this.elig.filter(o => o !== e); if (q0.route && !this.elig.includes(q0)) { this.elig.push(q0); q0.wt = Math.max(q0.wt || 0, .01); q0.cut = .8; q0.ri = q0.ri || 0; q0.tg = null; }
-    if (!T.e) { const e0 = O.e, luck = n => ([...String(e.p.id) + n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997), low = L.college ? 1 : 0, A = { acc: 5.8 + luck('a') * 1.4 - low, arm: 5.2 + luck('r') * 1.8 - low, poi: 5 }; T.e = e0; this.trO = O; O.e = (p, k) => p === e.p && A[k] !== undefined ? A[k] : e0(p, k); }
     // Whoever covered him comes after him now, or the nearest man who is not deep.
     const d = this.def.filter(o => !o.rush && !(o.stun > 0) && !o.fs).sort((a, b) => (a.man === e ? -20 : 0) - (b.man === e ? -20 : 0) + this.dist(a, e) - this.dist(b, e))[0]; if (d) { d.rush = 1; d.man = d.zone = null; d.spy = 0; d.bracket = null; d.delay = d.fool ? rnd(.25, .5) : .08; }
     T.show = null; T.ready = true; T.at = this.t0; SND.play('handoff'); buzz(12);

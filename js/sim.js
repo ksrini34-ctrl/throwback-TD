@@ -60,8 +60,10 @@ function side(tid, extra = 0, star = 0) {
   const staff = {}; for (const pos of POS) staff[pos] = staffBoost(T(tid), pos);
   const lift = {}, bench = allStarTeam(tid) ? 0 : nextUp(c); if (!allStarTeam(tid)) for (const pos of POS) lu[pos].forEach((p, i) => { if (!p.rand) lift[p.id] = staffLift(T(tid), p, i) + (PLAYBOOK[c.os].key.includes(pos) ? need * NEED_LIFT : 0); });
   const tr = {}; // how tired each player is in this game: 0 is fresh, about 1 is worn out
-  const e = (p, a) => { const v = own(p, a); if (!star) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
+  const e = (p, a) => { const v = own(p, a); if (!star || a === 'arm' && p.att.arm === undefined) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
   const own = (p, a) => {
+    // The arm is a body, not a skill: the rating on the card is what he throws with. A man without one counts as NO_ARM.
+    if (a === 'arm') return p.att.arm === undefined ? NO_ARM : clamp(p.att.arm - (tr[p.id] || 0) * .3 - (p.inj || p.lag ? hurtCost(p, a) : 0), NO_ARM, 10);
     // College rating numbers are relative to the college pool. Only match ability takes a tier down.
     const debt=p.nflScaleDebt?.[a]||0, fade=clamp((2.5-(p.att[a]??1))/1.5,0,1), collegeSkill=L?.college ? .85 : ABS_ATTR[a]?0:debt*fade, collegePhysical=L?.college ? 1.15 : ABS_ATTR[a]?debt*fade:0;
     // Untrained, out-of-position skills should not be mistaken for strong attributes.
@@ -232,10 +234,11 @@ function sideline(G, d, hurry) {
 }
 // Comparable arm power for both live and simulated play, measured from release point.
 // Rating 1 ≈ 42 yards; rating 10 ≈ 74 yards in favorable conditions.
-// Arm strength. armDistance: the longest throw in yards, about 44 for a weak NFL arm, 58 for an average one, 73 for the best.
-// armEdge: -1.3 (weak) to 1.2 (cannon) against an average starter. armDeep: how much of that counts at a distance, nothing under 10 yards and all of it from 26.
-const armDistance = arm => clamp(21 + 5.2 * clamp(arm,1,10), 34, 73);
-const armEdge = arm => clamp((clamp(arm,1,10) - (L?.college ? 6.2 : 7.1)) / 2.4, -1.3, 1.2);
+// Arm strength, 0.1 to 10 as shown on the card. armDistance: the longest throw in yards, 15 at 0.1 and 65 at 10, evenly between.
+// NO_ARM: anybody without the rating, such as a back or receiver who throws on a trick play.
+// armEdge: -2.6 (no arm) to 1.7 (cannon) against an average starter. armDeep: how much of that counts at a distance, nothing under 10 yards and all of it from 26.
+const NO_ARM = .1, armDistance = arm => 15 + (clamp(arm, NO_ARM, 10) - NO_ARM) * 50 / 9.9;
+const armEdge = arm => clamp((clamp(arm, NO_ARM, 10) - (L?.college ? 5 : 6.6)) / 1.9, -2.6, 1.7);
 const armDeep = (arm, d) => armEdge(arm) * clamp((d - 10) / 16, 0, 1);
 const depthLoss = (yards,poise) => (Math.max(0,yards)*.008 + Math.max(0,yards-15)**1.35*.00225) * (1.22-.045*clamp(poise,1,10));
 // The average starting defensive back's coverage, on this level of opponent. covEdge: how far a man is from that, about -1.5 (lost) to 1.4 (shutdown).
@@ -320,7 +323,7 @@ function simStep(G) {
       const corners=D.lu.DB.filter(p=>p.spot==='CB'),safeties=D.lu.DB.filter(p=>p.spot==='S'),on=p=>p===o.lu.WR[0]?(corners[0]||D.lu.DB[0]):p===o.lu.WR[1]?(corners[1]||D.lu.DB[1]):p===o.lu.WR[2]?(safeties[0]||D.lu.DB[2]):p.pos==='TE'?(safeties[1]||D.lu.LB[1]):D.lu.LB[0]; // their best receiver draws the best corner, and they throw at the weak spot in your coverage
       const [tg] = wpick(rec5, x => (scr ? x[0].pos === 'RB' ? 1 : x[0].pos === 'WR' ? .15 : .05 : x[1]) * Math.pow(Math.max(.4,sk(x[0]) / 6), 1.25) * Math.pow(.92,Math.max(0,(G.box[x[0].id]?.tg||0)-((G.box[q.id]?.pa||0)*.30+2))) * Math.exp(clamp(sk(x[0]) - D.e(on(x[0]), 'cov'), -4, 4) * .07 - covEdge(D, on(x[0])) * .12)); d.tgt = tg;
       const deep = Math.random(), arm = o.e(q, 'arm'), back = tg.pos === 'RB';
-      const long = ((L.college?.065:.051) + .0639 + armEdge(arm) * .034 + (act ? .05 : 0) + adv * .012 + (L.college?.027:0)) * bs.deep * (o.deep || 1) * (1 - Math.abs(wxPush(G)) * .012), reach=Math.max(20,Math.floor(armDistance(arm)-6)); const deepY = chance(.09) ? ri(38,Math.max(38,Math.min(63,reach))) : ri(19,Math.min(reach,32+Math.round(arm*.6))); const air = Math.min(max, scr ? ri(-3, 0) : back ? ri(-2, 7) : tg.pos === 'TE' && deep < .52 ? ri(3, 13) : deep < long ? deepY : deep < .36 * bs.mid + (bs.deep - 1) * .1 ? ri(10, L.college?19:18) : ri(L.college?1:0,L.college?10:9));
+      const long = ((L.college?.065:.051) + .0639 + armEdge(arm) * .034 + (act ? .05 : 0) + adv * .012 + (L.college?.027:0)) * bs.deep * (o.deep || 1) * (1 - Math.abs(wxPush(G)) * .012), reach=Math.max(8,Math.floor(armDistance(arm)-6)); const deepY = reach > 38 && chance(.09) ? ri(38,reach) : ri(Math.min(19,reach),Math.min(reach,32+Math.round(arm*.6))); const air = Math.min(max, reach, scr ? ri(-3, 0) : back ? ri(-2, 7) : tg.pos === 'TE' && deep < .52 ? ri(3, 13) : deep < long ? deepY : deep < .36 * bs.mid + (bs.deep - 1) * .1 ? ri(10, L.college?19:18) : ri(L.college?1:0,L.college?10:9));
       d.air=air;d.cov = back ? pick(D.lu.LB) : chance(.6) ? tg.pos === 'TE' && chance(.7) ? D.lu.LB[0] : on(tg) : wpick([...D.lu.DB, D.lu.LB[0]], p => p.pos === 'LB' ? (tg.pos === 'TE' ? 2 : .3) : 1);
       const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (accMid() - 6.6) * .022 + (o.e(q, 'acc') - accMid()) * .022 + clamp((o.own(q, 'acc') - accMid()) * .02, -.07, .028) + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - covEdge(D, d.cov) * .06 + armDeep(arm, air + 6) * .085 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0) - wxSim(G, air), .12, .93);
       if (chance(pc)) {

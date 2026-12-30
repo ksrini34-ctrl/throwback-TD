@@ -75,7 +75,7 @@ const nightStop = (N, a) => !N.v || !a ? '' : !N.rk && L.aw?.x?.rk && awardOf(a.
 
 // ---- the Pro Bowler rosters and the skills contest ----
 const SKILLS = [ // name, who enters, the rating that decides it, his number for a rating of 1 to 10, how much luck, lower wins
-  ['Fastest man', ['WR', 'RB', 'DB', 'TE'], 'spd', v => 4.66 - level('spd', v) * .042, .035, 'in the 40', 2, 1], ['Longest throw', ['QB'], 'arm', v => 50 + v * 2.2, 2.4, 'yards', 0], ['Best hands', ['WR', 'TE', 'RB'], 'hnd', v => 11 + v * .8, 1.6, 'of 20 caught one-handed', 0],
+  ['Fastest man', ['WR', 'RB', 'DB', 'TE'], 'spd', v => 4.66 - level('spd', v) * .042, .035, 'in the 40', 2, 1], ['Longest throw', ['QB'], 'arm', v => armDistance(v), 1.5, 'yards', 0], ['Best hands', ['WR', 'TE', 'RB'], 'hnd', v => 11 + v * .8, 1.6, 'of 20 caught one-handed', 0],
   ['Strongest man', ['OT', 'IOL'], 'str', v => 18 + v * 2, 2.6, 'bench reps', 0], ['Longest kick', ['K'], 'leg', v => 50 + v * 1.8, 2, 'yards', 0]];
 function skillsNight() {
   const all = [0, 1].flatMap(c => POS.flatMap(x => L.stars.c[c][x])).map(P).filter(p => p && healthy(p));
