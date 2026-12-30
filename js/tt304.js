@@ -36,7 +36,7 @@ function tt304NewRoster(){
  L.realSnapshot='December 28, 2026 · compact tradeable NFL rosters';
  L.ttSingleRoster=1;delete L.nflDepth;L.nflOverrides={};L.nflDepthYear=L.year;
  if(L.year===2026)nflSchedule2026();
- ttHealth(true);ttReturnStarters();ttSeedPicks();
+ ttHealth(true);if(!R23.ex)nflOutAdd(true);nflPoolDown();nflBestStart();ttReturnStarters();ttSeedPicks();
  for(const t of L.teams)ttBackDefaults(t.id);
  if(UI.nw?.today&&R23.seedReal&&!R23.ex)ttStartToday();
  // Use the original roster-generation cap balancing at creation only. Existing career contracts are never rewritten.
@@ -61,7 +61,7 @@ function tt305RealBackups(){
  for(const {bio:b,con} of NFL305_BACKUPS){
   const t=L.teams.find(t=>t.ab===b.team),[pos,spot]=nfl250Role(b),fit=p=>p.pos===pos&&healthy(p)&&!(pos==='RB'&&tt305Fullback(p));
   if(Object.values(L.pl).some(p=>p.nflRef===b.i)||roster(t.id).filter(fit).length>=LIMIT[pos])continue;
-  const keep=p=>raw(p)+(p.nflRank===1||p.pos==='QB'?1:0),spare=p=>p.res&&keep(p)<4&&(!healthy(p)||roster(t.id).filter(q=>q.pos===p.pos&&healthy(q)).length>LIMIT[p.pos]),old=roster(t.id).filter(spare).sort((x,y)=>keep(x)-keep(y))[0];if(!old)continue;
+  const keep=p=>raw(p)+(p.nflRank===1||p.pos==='QB'?1:0),spare=p=>p.res&&!p.ir&&keep(p)<4&&(!healthy(p)||roster(t.id).filter(q=>q.pos===p.pos&&healthy(q)).length>LIMIT[p.pos]),old=roster(t.id).filter(spare).sort((x,y)=>keep(x)-keep(y))[0];if(!old)continue;
   const p=makePlayer(pos,nfl250Grade(b),b.age,undefined,spot);p.id=old.id;p.tid=t.id;p.con={sal:con?Math.max(.01,Math.round(con[0]*185/301.2/10000)/100):.7,yrs:con?Math.max(1,con[1]-2025):1};
   L.pl[p.id]=p;nflApply(p,b,nfl250Chart(b));p.nflStatus=nflStatus(b);p.ttNFLContract=con?{cap:con[0],expires:con[1],source:'Average salary, Over The Cap via nflverse'}:{source:'Unverified estimate'};
   const out=roster(t.id).find(q=>q.pos===pos&&!q.res&&!healthy(q));p.res=!out;if(out)out.res=true;ttSeedTodayStats(p);
@@ -69,7 +69,7 @@ function tt305RealBackups(){
 }
 function tt304Injuries(){
  for(const p of Object.values(L.pl)){
-  const b=nflBioFor(p);if(!b)continue;
+  const b=nflBioFor(p);if(!b||p.ir)continue;
   const x=TT304_INJ[b.i],reserve=b.section==='Reserves'&&/IR|PUP|NFI|Reserve list/.test(nflStatus(b));
   if(!x&&!reserve)continue;
   // A fixed simulated recovery is intentionally not an actual medical prognosis.

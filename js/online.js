@@ -229,7 +229,7 @@ function olHome() {
     polPanel('News', L.news.slice(0, 12).map(n => `<div class="v2newsrow"><small>${esc(n.w || '')}</small><p>${esc(n.x)}</p></div>`).join('') || '<p>No news yet.</p>') + '</div></div>';
 }
 function olRow(p, act = '') {
-  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">Out ${p.inj.w} wk</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
+  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">${outT(p)}</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
 }
 const olByPos = (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || a.res - b.res || raw(b) - raw(a), olPicks = tid => L.picks.filter(k => k.own === tid && !usedPick(k)).sort((a, b) => a.y - b.y || a.r - b.r);
 function olSelect(id, sel, skip) { // the people's teams first

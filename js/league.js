@@ -173,7 +173,7 @@ function offseasonAge(p) {
 // ---- AI roster upkeep: best healthy players active, prospects and backups on reserve ----
 const ROSTER_KEEP = new Set(); // teams that nobody cuts players from right now: their manager has until the next game
 function tidyTeam(tid) {
-  const r = roster(tid), val = p => raw(p) - (healthy(p) ? 0 : 20) + (p.career && healthy(p) ? L.career?.bench ? -15 : 25 : 0), extra = [];
+  const r = roster(tid).filter(p => !onIR(p)), val = p => raw(p) - (healthy(p) ? 0 : 20) + (p.career && healthy(p) ? L.career?.bench ? -15 : 25 : 0), extra = [];
   for (const pos of POS) { const a = r.filter(p => p.pos === pos).sort((x, y) => val(y) - val(x)); a.forEach((p, i) => { p.res = i >= LIMIT[pos]; if (p.res) extra.push(p); }); } pairBacks(tid, 1);
   const keep = p => (p.pot - 1) * (p.age < 26 ? 1 : .3) + raw(p) * .7 - (p.con ? p.con.sal / 9 : 0) + (healthy(p) ? 0 : raw(p) * .6);
   if (!ROSTER_KEEP.has(tid)) extra.sort((a, b) => (b.career?1000:0)-(a.career?1000:0) || keep(b) - keep(a)).slice(MAX_RESERVE).filter(p=>!p.career).forEach(release);
@@ -183,23 +183,23 @@ function release(p) { delete p.rest; delete p.bend; p.tid = -1; p.res = false; p
 function fillHoles(tid, max = 9) {
   const fa = Object.values(L.pl).filter(p => p.tid === -1 && healthy(p)); let n = 0;
   for (const pos of POS) while (activeN(tid, pos) < LIMIT[pos] && n++ < max) {
-    const room = capRoom(tid), b = fa.filter(p => p.tid === -1 && p.pos === pos && askFor(p, tid).sal - 1.5 <= room).sort((x, y) => raw(y) - raw(x))[0]; if (!b || raw(b) < 1.1) break;
+    const room = capRoom(tid), b = fa.filter(p => p.tid === -1 && p.pos === pos && askFor(p, tid).sal - 1.5 <= room).sort((x, y) => raw(y) - raw(x))[0]; if (!b || raw(b) < poolLow() - .1) break;
     signTo(b, tid, askFor(b, tid).sal, 1);
   }
 }
 // Someone is out for a while and nobody is behind him: another team brings in a free agent for the rest of the year. With a full reserve
 // that only happens for a quarterback or a kicker, and a man at the end of the bench makes room.
 function stopGap(tid) {
-  const bench = roster(tid).filter(p => p.res), full = bench.length >= MAX_RESERVE;
+  const bench = roster(tid).filter(p => p.res && !onIR(p)), full = bench.length >= MAX_RESERVE;
   for (const pos of POS) {
     if (activeUp(tid, pos) >= LIMIT[pos] || !roster(tid).some(p => p.pos === pos && p.inj && !p.inj.play && p.inj.w >= (LIMIT[pos] < 3 ? 1 : 2))) continue;
     const out = full ? bench.filter(p => healthy(p) && p.pot < 3.4 && raw(p) < 3).sort((a, b) => raw(a) + a.pot - raw(b) - b.pot)[0] : null; if (full && (!out || (pos !== 'QB' && pos !== 'K'))) continue;
-    const room = capRoom(tid) + RANDOM_COST, b = faPool().find(p => p.pos === pos && healthy(p) && raw(p) > 1.2 && (askFor(p, tid).sal <= room || (raw(p) < 2.4 && room >= 1.5))); if (!b) continue; if (out) release(out);
+    const room = capRoom(tid) + RANDOM_COST, b = faPool().find(p => p.pos === pos && healthy(p) && raw(p) > poolLow() && (askFor(p, tid).sal <= room || (raw(p) < 2.4 && room >= 1.5))); if (!b) continue; if (out) release(out);
     signTo(b, tid, Math.min(askFor(b, tid).sal, Math.floor(room * 10) / 10), 1); return tidyTeam(tid); // in the middle of a season a journeyman takes what is left
   }
 }
 // There is always somebody out there waiting for a call: at least n healthy free agents at every position, none of them special.
-function stockPool(n) { for (const pos of POS) for (let k = pos === 'RB' || pos === 'QB' ? n * 2 : n, i = faPool().filter(p => p.pos === pos && healthy(p) && raw(p) > 1.2).length; i < k; i++) { const p = makePlayer(pos, clamp(gauss(1.9, .3), 1.35, 2.5), ri(24, 30)); L.pl[p.id] = p; if (L.past) addPast(p, L.year); } }
+function stockPool(n) { for (const pos of POS) for (let k = pos === 'RB' || pos === 'QB' ? n * 2 : n, i = faPool().filter(p => p.pos === pos && healthy(p) && raw(p) > poolLow()).length; i < k; i++) { const p = makePlayer(pos, clamp(gauss(1.9, .3), 1.35, 2.5), ri(24, 30)); L.pl[p.id] = p; if (L.past) addPast(p, L.year); } }
 // Season lines take the most room in a save, so older ones are added together: after 3 seasons for good players, 1 for the rest, 12 for anyone who has played for you.
 function trimCar(p) { const a = p.car, keep = p.um || inMe(p) ? 12 : raw(p) >= 3 ? 3 : 1; if (p.tid > -2) for (const k of ['fog', 'bias', 'cb', 'fav', 'sc', 'vis']) delete p[k]; while (a.length > keep) { const [x, y] = a, n = y.t === me() && !y.e ? 1 : 0, o = x.t === me() && x.y && !x.e ? 1 : 0; a.splice(0, 2, { y: 0, t: -1, s: addSt([x.s, y.s]), my: (x.my || 0) + n + o }); } }
 // Moves a save to the set of team names in TEAM_SET. A team whose city, name or colours were changed by hand keeps them.
@@ -235,7 +235,7 @@ function signTo(p, tid, sal, yrs, rk) { p.sy = tid === me() ? thisYear() : 0; p.
 function playOthers(list, po) { for (const g of list) if (g.hs === undefined && g !== myGame()) bookResult(g, simOut(newGame(g.h, g.a, { po }))); }
 // Your roster must be legal before games: 29 players, 5 on reserve, under the cap (injury fill-ins never count against you).
 function rosterProblem() {
-  const r = roster(me()), res = r.filter(p => p.res).length, base = sum(r, p => p.con ? p.con.sal : 0) + sum(POS, pos => Math.max(0, LIMIT[pos] - activeN(me(), pos))) * RANDOM_COST + ttDeadCap(me());
+  const r = roster(me()), res = benchN(me()), base = sum(r, p => p.con ? p.con.sal : 0) + sum(POS, pos => Math.max(0, LIMIT[pos] - activeN(me(), pos))) * RANDOM_COST + ttDeadCap(me());
   if (res > MAX_RESERVE) return `You have ${res} players on reserve and the limit is ${MAX_RESERVE}. Cut or trade ${res - MAX_RESERVE} before your next game.`; if (base > CAP + .01) return `You are ${money(base - CAP)} over the cap. Cut, trade or rework a deal.`; return '';
 }
 function finishWeek() { // called once your own game is done (or you had a bye)

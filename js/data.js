@@ -167,6 +167,7 @@ const STYLE = {
 }, MUST = { QB: ['acc', 'poi'], WR: ['hnd'], OT: ['pbk'], IOL: ['pbk'], LB: ['tkl'], DB: ['cov'], K: ['kac'] }, EVEN = { QB: .23, RB: .33, TE: .19, WR: .19, OT: .18, IOL: .15, DL: .19, LB: .21, DB: .19, K: .15 };
 const avgAtt = p => {
   const w = WEIGHT[p.pos], lv = {}; let all = 0, best = 0, hole = 0; for (const k in w) all += (lv[k] = positionLevel(p, k)) * w[k];
+  if (p.pos === 'QB') { const top = lv.acc + .4 + clamp(lv.acc - 5, 0, 3) * .8; if (lv.arm > top) { all -= (lv.arm - top) * w.arm; lv.arm = top; } } // a big arm is worth little to a man who cannot aim it
   for (const s of STYLE[p.pos]) { let v = 0; for (const k in s) v += lv[k] * s[k]; if (v > best) best = v; } for (const k of MUST[p.pos] || []) hole = Math.max(hole, all - lv[k] - 1);
   return all + (best - all) * .6 - hole * .38 - (EVEN[p.pos] || 0);
 };

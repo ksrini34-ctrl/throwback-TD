@@ -24,12 +24,12 @@ function negotiate(p, sal, yrs) {
   n.pat--; const floor = (n.floor || (n.floor = n.ask.sal * .92)); n.ask = { ...n.ask, sal: Math.round(Math.max(floor, n.ask.sal * (.62 + v * .38)) * 10) / 10 };
   return { msg: n.pat > 0 ? `"We can move a little." New ask: ${money(priceFor(n.ask, yrs))} for ${yrs} year${yrs > 1 ? 's' : ''}. ${n.pat} more round${n.pat > 1 ? 's' : ''} before they walk.` : 'The agent walks away from the table for now.' };
 }
-const canAdd = p => activeN(me(), p.pos) < LIMIT[p.pos] || roster(me()).filter(x => x.res).length < MAX_RESERVE;
+const canAdd = p => activeN(me(), p.pos) < LIMIT[p.pos] || onIR(p) || benchN(me()) < MAX_RESERVE;
 // Trades and signings may take a team over the roster limit. It has to cut down before its next game: rosterProblem() holds a franchise
 // back until then, and in an online league the sim does it for whoever did not (js/online.js). The autopilot still only fills open spots.
 const mayGoOver = () => L.online ? !!L.over : !L.auto && (!L.mode || L.mode === 'franchise'), roomFor = p => mayGoOver() || canAdd(p);
 // How many players a team is over the limit. Before free agency opens nobody counts yet: contracts are about to end.
-const overBy = tid => L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1') ? 0 : Math.max(0, roster(tid).filter(p => p.res).length - MAX_RESERVE);
+const overBy = tid => L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1') ? 0 : Math.max(0, benchN(tid) - MAX_RESERVE);
 const overT = (n, sp) => n > 0 ? `${sp ? ' ' : ''}You are ${n} over the roster limit. Cut ${n} before your next game.` : '';
 const overSoon = (tid, out, inn) => { // the same for a trade that is still on the table
   const f = a => a.map(asset).filter(x => x && !isPick(x)); if (!mayGoOver() || !f(inn).length || L.phase === 'off' && STAGES.indexOf(L.stage) < STAGES.indexOf('fa1')) return '';
@@ -41,10 +41,11 @@ const holeSoon = (tid, out, inn) => { // a spot the trade leaves empty: no reaso
 };
 function cutPlayer(p) { if(ttDeadEligible(p))ttRecordDead(p); const f = friendOf(p.id); if (f && inMe(f)) { f.morale = clamp(f.morale - 10, 0, 100); } const s = stars(p), quick = p.sg && p.sy === thisYear() && L.phase !== 'post'; p.cutAt = clockNow() + 20; release(p); if (quick) { L.brk = (L.brk || 0) + 1; L.rep = clamp(L.rep - 1.5, 0, 100); news(`Agents noticed: ${tname(me())} cut ${full(p)} soon after signing him.`, { p: p.id, bad: 1 }); } if (s >= 3.5) roster(me()).forEach(x => x.morale = clamp(x.morale - 2, 0, 100)); news(`${tname(me())} release ${full(p)}.`, { p: p.id }); }
 function toggleReserve(p) {
+  if (onIR(p)) return `${full(p)} is out for the rest of the season.`;
   if (p.res) { if (activeN(me(), p.pos) >= LIMIT[p.pos]) return `Active ${p.pos} spots are full (${LIMIT[p.pos]}). Swap him with a starter instead.`; p.res = false; keepPromise(p.id, 'start'); return ''; }
-  if (roster(me()).filter(x => x.res).length >= MAX_RESERVE) return `Reserve is full (${MAX_RESERVE}).`; p.res = true; return '';
+  if (benchN(me()) >= MAX_RESERVE) return `Reserve is full (${MAX_RESERVE}).`; p.res = true; return '';
 }
-function swapPlayers(a, b) { [a.res, b.res] = [b.res, a.res]; if (a.pos === 'DB') { a.spot = a.nat; b.spot = b.nat; pairBacks(a.tid); } else if (NAT[a.pos]) [a.spot, b.spot] = [b.spot, a.spot]; for (const p of [a, b]) if (!p.res) keepPromise(p.id, 'start'); }
+function swapPlayers(a, b) { if (onIR(a) || onIR(b)) return; [a.res, b.res] = [b.res, a.res]; if (a.pos === 'DB') { a.spot = a.nat; b.spot = b.nat; pairBacks(a.tid); } else if (NAT[a.pos]) [a.spot, b.spot] = [b.spot, a.spot]; for (const p of [a, b]) if (!p.res) keepPromise(p.id, 'start'); }
 
 // ---- promises ----
 const promiseFor = (id, k) => L.promises.find(x => x.p === id && x.k === k);
@@ -66,7 +67,7 @@ const isPick = a => a && a.r !== undefined && a.o !== undefined;
 const BLOCK_CUT = .88, blockCut = p => p.blk || (p.bb || 0) > clockNow() ? BLOCK_CUT : 1;
 // A roster and its cap after players leave and arrive.
 function afterTrade(t, out, inn) {
-  const r = roster(t).filter(p => !out.includes(p)).concat(inn); let extra = 0, open = 0; for (const pos of POS) { const n = r.filter(p => p.pos === pos).length; extra += Math.max(0, n - LIMIT[pos]); open += Math.max(0, LIMIT[pos] - r.filter(p => p.pos === pos && healthy(p)).length); }
+  const r = roster(t).filter(p => !out.includes(p)).concat(inn); let extra = 0, open = 0; for (const pos of POS) { const n = r.filter(p => p.pos === pos && !onIR(p)).length; extra += Math.max(0, n - LIMIT[pos]); open += Math.max(0, LIMIT[pos] - r.filter(p => p.pos === pos && healthy(p)).length); }
   return { extra, cap: sum(r, p => p.con && !(p.con.yrs === 0 && L.phase === 'off') ? p.con.sal : 0) + open * RANDOM_COST + ttDeadCap(t) };
 }
 const roomAfter = (t, out, inn) => { const f = a => a.map(asset).filter(x => x && !isPick(x)); return capRoom(t) - afterTrade(t, f(out), f(inn)).cap + afterTrade(t, [], []).cap; };

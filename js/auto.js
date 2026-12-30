@@ -129,7 +129,7 @@ const Auto = {
   aCut() {
     if (L.phase === 'off' && !['udfa','roster'].includes(L.stage)) return; const tried = new Set(), keep = p => (p.pot - 1) * (p.age < 26 ? 1 : .3) + raw(p) * .7 - (p.con ? p.con.sal / 9 : 0), safe = p => p.hold || p.cap === L.year || L.promises.some(x => x.p === p.id) || (p.sg && p.sy === thisYear());
     for (let i = 0; i < 25 && rosterProblem(); i++) {
-      const all = roster(me()).filter(p => !tried.has(p.id)), res = all.filter(p => p.res), full5 = roster(me()).filter(p => p.res).length > MAX_RESERVE, pick1 = a => full5 ? a.filter(p => p.res).sort((a, b) => keep(a) - keep(b))[0] : this.cheapest(a), p = pick1(all.filter(p => !safe(p))) || pick1(all.filter(p => !p.hold)) || pick1(all); if (!p) break; tried.add(p.id);
+      const all = roster(me()).filter(p => !tried.has(p.id) && !onIR(p)), res = all.filter(p => p.res), full5 = benchN(me()) > MAX_RESERVE, pick1 = a => full5 ? a.filter(p => p.res).sort((a, b) => keep(a) - keep(b))[0] : this.cheapest(a), p = pick1(all.filter(p => !safe(p))) || pick1(all.filter(p => !p.hold)) || pick1(all); if (!p) break; tried.add(p.id);
       this.mv('aCut', 'cut', [p.id], `Cut ${full(p)} (${spotOf(p)})`, `Cut ${full(p)} (${spotOf(p)}).`, `${ovrT(p)}, ${money(p.con?.sal || 0)}. ${full5 ? 'Your reserve is too full' : 'You are over the cap'}`);
     }
   },
