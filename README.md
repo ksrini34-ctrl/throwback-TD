@@ -2,7 +2,7 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next version — Rename teams, leagues and saves
+## Version 3.9.5 — Rename teams, leagues and saves
 
 - Online, every manager can rename their own team ("Rename team" on the league's home page, or My team, Stadium and city). The commissioner can rename any team, now with its scoreboard letters, and the league ("Rename league" on the home page). Franchise: Stadium & city, or Settings, "Rename teams". Saves: "Rename" next to each save, or Settings.
 - How: `js/rename.js`. The team move is `{ t: 'name', k: 'team', c, m, b }` through `league_manage`, so there is no database step and leagues under way have it at once. Versions without it skip the move. No two teams can share a name or letters. Old news and results keep the old name.
