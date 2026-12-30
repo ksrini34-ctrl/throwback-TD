@@ -116,7 +116,7 @@ async function olSim(k, tell = () => { }) { // changes L; nothing is shared unti
   for (let n = 1; n < 40; n++) { olStep(); tell(olWhen()); if (OL_RUNS[k].stop(n)) break; await OL.rest(); }
   olTidy(); L.build = R23.version;
 }
-const olWhen = (x = L) => { const ph = x.ph || x.phase; return x.year + ' · ' + (ph === 'pre' ? 'Preseason' : ph === 'reg' ? 'Week ' + (x.wk || x.week) : ph === 'post' ? ROUND[x.round || 0] : 'Offseason: ' + (STAGE_NAME[x.stage] || '').toLowerCase()); };
+let olWhen = (x = L) => { const ph = x.ph || x.phase; return x.year + ' · ' + (ph === 'pre' ? 'Preseason' : ph === 'reg' ? 'Week ' + (x.wk || x.week) : ph === 'post' ? ROUND[x.round || 0] : 'Offseason: ' + (STAGE_NAME[x.stage] || '').toLowerCase()); };
 
 // ---- what a shared league does not have ----
 const olSkip = f => function (...a) { if (!OL.making && !L?.online) return f(...a); };

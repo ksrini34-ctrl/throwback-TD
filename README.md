@@ -2,6 +2,16 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Fantasy drafts in online leagues
+
+- Asked by KS (2026-12-30). Create a league, turn Fantasy draft on, share the code. Friends join and pick a team, the commissioner shuffles the order or sets it by hand, then starts. 27 to 29 rounds in snake order.
+- Computer teams pick at once. People have 30 seconds to 2 minutes (1 minute unless changed). Time up: the computer picks. Twice in a row: it goes on until they press "Pick myself again". Anybody can turn auto-draft on and off, the commissioner can pause, or finish the draft. "Rounds you pick yourselves" lets people pick the first 10, 15 or 20 rounds only.
+- Joining while the draft is on: the new person takes over a computer team with the players it has, and is on the clock from the next pick on.
+- Players keep their contracts under the league's cap. The picks follow `js/fandraft.js`: always room for a full lineup. The automatic picks (also in a franchise you play alone) no longer take a third quarterback or a second kicker.
+- Nothing else can happen while the draft waits or runs: no sims, trades or signings, and automatic progress waits.
+- How it works: every action is a move of kind `gm`, `t: 'fan'`, sent through `league_fan` in `supabase/fantasy.sql` (run it once, it only adds) and stamped with the time of the service. The commissioner's device saves the league after 200 moves and at the end.
+- Code: `js/olfan.js`, `css/olfan.css`. Tests: `node tests/olfan.cjs real` and `fiction`, `tests/olfan-browser.cjs` (three people, needs a local Postgres).
+
 ## Version 3.9.4 — Free agency like Retro Bowl
 
 `js/agents.js` (loaded last) and `css/agents.css`. Every place where you sign a player is now one screen of player cards (face, position, overall, price) with one bar under it: back, cap room, roster, More. Click a card for one page about that player with the sign or offer button. Only the layout idea comes from Retro Bowl, no art or name.
