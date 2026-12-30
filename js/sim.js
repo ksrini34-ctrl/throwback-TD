@@ -10,6 +10,8 @@ const tm0 = t => typeof t === 'number' ? T(t) : t, solo = t => tm0(t).city === t
 const tname = t => solo(t) ? tm0(t).city : tm0(t).city + ' ' + tm0(t).name, theT = t => (solo(t) ? '' : 'the ') + tm0(t).name;
 // The verb that fits: "Buffalo hires", but "the Clippers hire".
 const does = (t, v) => !solo(t) ? v : { are: 'is', have: 'has', miss: 'misses', try: 'tries' }[v] || v + 's';
+// The letters a team started with. Real players, the cold cities and the real 2026 season are looked up by them, whatever the team is called now.
+const realAb = t => t.ab0 || t.ab;
 const roster = tid => L.college ? (L.teams[tid]?.ids || []).map(P).filter(Boolean) : Object.values(L.pl).filter(p => p.tid === tid);
 const healthy = p => (!p.inj || p.inj.play) && !p.susp && !p.rest && (p.irg === undefined || !onIR(p)); // onIR: js/nflout.js, js/ir.js
 const RAND_CACHE = {};

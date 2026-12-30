@@ -28,3 +28,6 @@
 @media(max-width:1000px){.ohcols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.ohhelm{width:88px}.ohhelm img{width:62px}#mc.hsset .ohleague{gap:14px;padding-right:12px}#mc .ohtext b,#mc .ohtile b{font-size:25px}#mc .ohtext small{font-size:17px}.ohleague .mcicon{width:20px;height:20px}.ohdivs section{grid-template-rows:auto}#mc.gp .gph .msg{gap:10px}#mc.gp.ohome .ohstage .clgo p{order:-1;margin:0 0 4px}}
 .oarow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:4px 0 12px}.oarow .ol-field{width:110px}#mc.hsset .oarow input,#oa-first{margin:0}#oa-first{max-width:290px}.oahow{margin-top:12px;font:500 18px/1.35 var(--body)}.oahow summary{cursor:pointer;min-height:32px;color:var(--flag)}.oahow ul{margin:6px 0 0;padding-left:20px}.oahow li{margin:5px 0}
+/* Buttons that rename something (js/rename.js). */
+.rnbtns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}.rnbtns .v2btn{margin:0;flex:none}.cmname.rnone{grid-template-columns:minmax(0,1fr)}.v2shell .hssave>.rnsave{align-self:center;margin:0 14px 0 0;flex:none}
+@media(max-height:480px) and (min-width:640px){.cmname:not(.rnone){grid-template-columns:repeat(3,minmax(0,1fr))}}

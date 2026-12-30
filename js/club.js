@@ -123,13 +123,16 @@ function clubMoveNo(o) {
   if (!clubCan()) return 'You can move once the season is over.'; if (clubOf().job) return 'Wait until the builders are done.'; if (!clubTown(o.to) || o.to === clubOf().town) return 'Pick another city.';
   if (clubVote(o.to, !!o.build).n < CLUB.need) return `The other owners will not agree. You need ${CLUB.need} votes.`; return clubBill(o) > clubMeans() + .01 ? 'You cannot pay for that yet.' : '';
 }
+// Awards and records name a team by its letters. They belong to the team, so they come along.
+function clubLetters(from, ab) {
+  const re = x => { for (const k in x) if (k === 't' && x[k] === from) x[k] = ab; else if (x[k] && typeof x[k] === 'object') re(x[k]); }; for (const k in L) if (!['teams', 'sched', 'picks', 'club'].includes(k) && L[k] && typeof L[k] === 'object') re(L[k]);
+}
 function clubMove(o) {
   const no = clubMoveNo(o); if (no) return no; const t = T(me()), c = clubOf(), to = clubTown(o.to), was = t.city, from = t.ab, y = L.year + (L.phase === 'off' ? 1 : 0); clubPay(clubBill(o));
   c.past.push({ town: c.town, y, city: t.city, name: t.name, ab: t.ab, c1: t.c1, c2: t.c2, st: { ...c.st } });
   let ab = to.ab, n = 2; while (L.teams.some(x => x !== t && x.ab === ab)) ab = to.ab.slice(0, 2) + n++;
   Object.assign(t, { city: to.city, name: o.name || to.city, ab, c1: o.c1 || t.c1, c2: o.c2 || t.c2, cold: to.cold ? 1 : 0 });
-  // Awards and records name a team by its letters. They belong to the team, so they come along.
-  const re = x => { for (const k in x) if (k === 't' && x[k] === from) x[k] = ab; else if (x[k] && typeof x[k] === 'object') re(x[k]); }; for (const k in L) if (!['teams', 'sched', 'picks', 'club'].includes(k) && L[k] && typeof L[k] === 'object') re(L[k]);
+  clubLetters(from, ab);
   c.town = o.to; c.fans = to.love; c.st = to.old ? { ...to.old.st } : { n: `Old ${to.city} Stadium`, seats: to.st[0], q: 42, roof: to.st[1] }; t.dome = c.st.roof; delete c.last; if (o.build) clubStart(o.build); c.tix = Math.round(clubFair() / 5) * 5;
   for (const p of roster(me())) p.morale = clamp(p.morale - 4, 0, 100); news(`It is official: the team leaves ${was}. From ${y} on ${solo(t) ? `it plays as ${t.city}` : `they are the ${tname(t)}`}.`, { big: 1 }); return '';
 }

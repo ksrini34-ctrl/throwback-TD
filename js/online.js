@@ -140,7 +140,7 @@ Object.assign(OL, {
     else if (!this.open()) return {};
     this.id = id; this.info = d; this.tid = d.people.find(p => p.you).tid; L.me = this.tid; this.at = Date.now(); this.err = '';
     for (const m of d.moves) if (m.id > this.last) { if (olApply(m)) out.moves++; this.last = m.id; }
-    out.any = out.rev || out.moves || !was || JSON.stringify([was.people, was.trades, was.code, was.boss, was.games]) !== JSON.stringify([d.people, d.trades, d.code, d.boss, d.games]); out.was = was; return out;
+    out.any = out.rev || out.moves || !was || JSON.stringify([was.name, was.people, was.trades, was.code, was.boss, was.games]) !== JSON.stringify([d.name, d.people, d.trades, d.code, d.boss, d.games]); out.was = was; return out;
   },
   // What just happened, in one line.
   tell(d) {
