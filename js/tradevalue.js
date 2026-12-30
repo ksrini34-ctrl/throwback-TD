@@ -28,9 +28,9 @@ function tvDeal(p, v, y) { const g = dealGap(p, y); return g < 0 ? Math.max(-40,
 // Old and still good: 0 at 77 overall, 1 from 95. The better he is, the less every year past his prime takes off, and the less he is expected to
 // fade. His contract can take at most 40% of an elite player's price. Somebody who could retire any year
 // (three years past DECLINE) loses a bit more. A veteran who is no longer good drops off as before.
-const tvStill = p => clamp((ovrLine(raw(p), OVR_PRO) - 77) / 18, 0, 1), tvOld = p => { const [top, cut] = TV_AGE[p.pos], over = p.age - top, q = tvStill(p); return over <= 0 ? 1 : Math.max(.08 + .36 * q, 1 - over * Math.min(cut, .17 - .04 * q) * (1 - .76 * q ** .7)) * (1 - .08 * clamp(p.age - DECLINE[p.pos] - 2, 0, 6)); };
+const tvStill = p => clamp((ovrLine(raw(p), OVR_PRO) - 77) / 18, 0, 1), tvOld = p => { const [top, cut] = TV_AGE[p.pos], over = p.age - top, q = tvStill(p); return over <= 0 ? 1 : Math.max(.08 + .36 * q, 1 - over * Math.min(cut, p.pos === 'RB' ? .13 - .04 * q : 1) * (1 - .76 * q ** .7)) * (1 - .08 * clamp(p.age - DECLINE[p.pos] - (p.pos === 'RB' ? 4 : 2), 0, 6)); };
 function youngWorth(p) {
-  const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66, still = oldPay(), q = still ? tvStill(p) : 0, now = raw(p); let v = 0; outYears(p).forEach((s, i) => { if (s < now) s = now - (now - s) * (1 - .65 * q); v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
+  const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66, still = oldPay(), q = still ? tvStill(p) : 0, now = raw(p); let v = 0; outYears(p).forEach((s, i) => { if (s < now) s = now - (now - s) * (1 - (p.pos === 'RB' ? .85 : .65) * q); v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
   v *= (kindOf(p) === 'RB' ? .74 : TV_POS[kindOf(p)] ?? 1) * (still && p.pos !== 'K' ? tvOld(p) : Math.min(1, tvAge(p))); v += tvYoung(p, v); const deal = tvDeal(p, v, y); v += still && v > 0 ? Math.max(deal, q ? -v * (1.2 - .8 * q) : deal) : deal;
   if (p.inj && p.inj.w > 6) v *= v > 0 ? .75 : 1; if (v > 0) v *= clamp(v / 8, .3, 1); return Math.max(-30, v);
 }
