@@ -23,17 +23,13 @@ function mailScreen() {
 const mailRow = it => `<button class="nl mr ${it.done ? '' : 'new'}" data-a="mail|${it.id}"><small>${it.done ? it.y === L.year ? it.w : `${it.y}` : 'New'}</small><span><b>${esc(it.t)}</b>${it.done ? `${esc(it.c && it.c !== 'No answer' ? it.c + (/[.!?"]$/.test(it.c) ? ' ' : '. ') : '')}${esc(it.after || it.r || '')}` : 'Waiting for your answer'}</span></button>`;
 
 // ---- news ----
-const NEWS_TABS = [['', 'All'], ['me', 'Your team'], ['mv', 'Moves'], ['inj', 'Injuries'], ['hon', 'Honors'], ['mail', 'Mail']];
 const NEWS_IS = {
   me: n => (n.p && P(n.p) && inMe(P(n.p))) || /\b(you|your|yours)\b/i.test(n.x) || new RegExp(`(^|\\W)${tname(me()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\W|$)`).test(n.x),
   mv: n => /\b(trade|trades|sign|signs|signing|re-sign\w*|free agency|tag on|hires?|fires?|selling|buying|contending|rebuilding|rumor|pick \d+|leaves to)\b/i.test(n.x) && !NEWS_IS.inj(n), inj: n => /\b(out \d+ weeks?|out for|healthy again|injur\w*|hurt|back from|returns from|sprain|torn|broken|concussion)\b/i.test(n.x),
   hon: n => /\b(MVP|awards?|(?:All-Stars?|Pro Bowl(?:ers?)?)|All-Pro|records?|stat chase|career|Hall of Fame|retires?|best player|Championship)\b/i.test(n.x),
 };
-function newsScreen() {
-  const k = UI.sub.nt || ''; return page({ t: k === 'mail' ? 'Mailbox' : 'News', r: dateChip(), foot: [closeB()], body: (w, h, port) => {
-    const top = tabs('nt', NEWS_TABS, k); h -= tabH(port, port ? 2 : 1); if (k === 'mail') return top + (L.inbox.length ? scroller('news', h, `<div class="col nws">${L.inbox.map(mailRow).join('')}</div>`) : '<p class="none">No messages this season.</p>');
-    const a = L.news.filter(n => !k || NEWS_IS[k](n)); return top + (a.length ? scroller('news', h, `<div class="col nws">${a.map(n => `<button class="nl ${n.bad ? 'bd0' : ''}" ${n.p && P(n.p) ? `data-a="p|${n.p}"` : ''}><small>${n.y === L.year ? n.w : n.y}</small><span>${esc(n.x)}</span></button>`).join('')}</div>`) : '<p class="none">Nothing here yet.</p>');
-  } });
+function newsScreen() { // the mailbox: what people asked you, and what you said. The news itself is in newspage.js.
+  return page({ t: 'Mailbox', r: dateChip(), foot: [closeB()], body: (w, h) => L.inbox.length ? scroller('news', h, `<div class="col nws">${L.inbox.map(mailRow).join('')}</div>`) : '<p class="none">No messages this season.</p>' });
 }
 
 // ---- your next game ----
@@ -119,6 +115,6 @@ function paradeScreen() {
 }
 
 Object.assign(ACT, {
-  prev() { UI.pg.prev = 0; screen(previewScreen); }, mail(id) { UI.mid = id ? +id : null; const it = L.inbox.find(x => x.id === UI.mid); if (UI.mid && !it) UI.mid = null; screen(mailScreen); }, mailbox() { UI.sub.nt = 'mail'; UI.pg.news = 0; screen(newsScreen); }, news() { UI.sub.nt = ''; UI.pg.news = 0; screen(newsScreen); },
+  prev() { UI.pg.prev = 0; screen(previewScreen); }, mail(id) { UI.mid = id ? +id : null; const it = L.inbox.find(x => x.id === UI.mid); if (UI.mid && !it) UI.mid = null; screen(mailScreen); }, mailbox() { UI.pg.news = 0; screen(newsScreen); },
   stand() { UI.pg.stand = 0; screen(standScreen); }, year(i) { UI.yr = +i; UI.pg.yr1 = 0; screen(yearScreen); }, jobx(id) { UI.job = +id; UI.term = 'time'; UI.pg.job = 0; screen(jobScreen); }, term(k) { UI.term = k; redraw(); }, parade(y) { UI.par = y ? +y : L.year; if (!y) { UI.fresh = 1; SND.play('champ'); buzz([40, 50, 40, 50, 120]); } screen(paradeScreen); },
 });

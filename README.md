@@ -370,3 +370,10 @@ Run node tests/release23.cjs, node tests/polish.cjs, and node tests/engine-smoke
 
 ## Previous releases
 See docs/HISTORY.md for the original historical release notes, with duplicated legacy labels identified rather than reused.
+
+## News page
+`js/newsroom.js` turns what the save holds (results, box scores, streaks, news lines, trades, injuries, the award race) into stories. `js/newspage.js` and `css/newsroom.css` draw them: a front page for each week, sections, one team's news, and a page for each story with a picture drawn from the game's own sprites. It works in every mode with a league, online included.
+- Nothing is saved. Stories are worked out again from the save each time, so they cannot disagree with it and old saves have them too.
+- Words are picked by a hash, never by dice, and online nothing depends on whose team is looking, so every device reads the same news. Online has no coach or talk stories.
+- A new kind of `news()` line shows with its own words. To give it a better headline, add a case to `nwWire`.
+- Test: `node tests/newsroom-browser.cjs`.

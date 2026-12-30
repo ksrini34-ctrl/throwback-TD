@@ -142,7 +142,7 @@ function c302CollegeLeague(){const key=UI.c302CollegeLeague||'stand',tabs=[['sco
  if(key==='ladder')h=slLadder();
  if(key==='power')h=lpPower();
  if(key==='awards')h=lpAwards();
- if(key==='news')h=polPanel('Around the league',(L.college.upsets270||[]).map(x=>polRow('W'+x.week+' · '+esc(T(x.w).city)+' defeated '+esc(T(x.l).city),x.sc)).join('')+(L.news||[]).map(x=>'<p>'+esc(x.x||'')+'</p>').join('')||'<p>No stories recorded yet.</p>');
+ if(key==='news')h=nwPage();
  if(key==='history')h=collegeHistory()+polBtn('c270hub|history','Historical rosters')+polBtn('c270hub|records','Record book');
  return v2Shell('League',esc(T(me()).city)+' · '+L.year,polTabs(tabs,key,'c302collegeLeague')+h+'<div class="v2row">'+polBtn('c270hub|directory','Players, history & records')+'</div>',polBtn('close','Back'));
 }
