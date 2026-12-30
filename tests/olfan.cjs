@@ -5,7 +5,7 @@ OL.rest=()=>Promise.resolve();const load=s=>{const d=JSON.parse(s);L=d.L;NEXT_ID
 const go=(a,d,wait=5000)=>{now+=wait;const m={id:++id,kind:'gm',a,b:0,give:[],get:{t:'fan',at:now,do:d}};const r=olApply(m);log.push(m);return r};
 OL.info={people:[3,9,20].map((tid,i)=>({tid,name:'P'+i,boss:!i}))};
 (async()=>{for(const real of process.argv[2]?[process.argv[2]==="real"]:[true,false]){
-  log.length=0;olMake(real);olfReady();const s0=olPack();check(olfOn()&&!olfLive()&&olMeta().fd===1&&/Fantasy draft/.test(olWhen(olMeta())),'waits');check(!OL_RUNS.week.on(),'no sim before the draft');
+  log.length=0;olMake(real);olfReady();const s0=olPack();load(s0);check(olfOn()&&!olfLive()&&olMeta().fd===1&&/Fantasy draft/.test(olWhen(olMeta())),'waits');check(!OL_RUNS.week.on(),'no sim before the draft');
   check(!olApply({id:++id,kind:'gm',a:3,b:0,give:[],get:{t:'sign',p:+Object.keys(L.pl)[0],y:1}}),'no signing before the draft');
   check(go(3,{k:'shuf'}),'shuffle');const o=[...L.fd.order];o.splice(o.indexOf(9),1);o.unshift(9);check(!go(3,{k:'order',ids:o.slice(1)})&&go(3,{k:'order',ids:o})&&L.fd.order[0]===9,'order by hand');check(go(3,{k:'set',clk:60,hand:L.fd.r}),'settings');
   check(!go(9,{k:'pick',p:1,i:0}),'no pick before the start');check(go(3,{k:'start',who:[3,9,20]})&&L.fd.i===0&&fdTeam(0)===9,'starts with a person');check(!go(3,{k:'shuf'}),'the order is final');
