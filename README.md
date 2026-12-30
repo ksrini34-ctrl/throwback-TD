@@ -12,6 +12,14 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - How it works: every action is a move of kind `gm`, `t: 'fan'`, sent through `league_fan` in `supabase/fantasy.sql` (run it once, it only adds) and stamped with the time of the service. The commissioner's device saves the league after 200 moves and at the end.
 - Code: `js/olfan.js`, `css/olfan.css`. Tests: `node tests/olfan.cjs real` and `fiction`, `tests/olfan-browser.cjs` (three people, needs a local Postgres).
 
+## Next — Watching live games
+
+- The side without the ball: play is drawn about half a second behind (more on an uneven connection) along curves, so nobody jumps or turns in corners. Names on the field (receivers before the snap, who has the ball, who covers or chases him, who made the tackle), one line under the score with the last play and the drive, a slow replay of big plays while the next one is being picked, and Watch again for any play. A replay ends by itself at the snap. Stops and takeaways show as good news.
+- Anybody in an online league can watch a game that is being played: a Live line on the league home page and a button under This week. Also games against the computer, whose device only sends pictures while somebody watches. The players see how many are watching.
+- Somebody who watches only reads: `live_watch` never locks the game, the channel lets them listen and not send. Order: run `supabase/watch.sql` once, after `schema.sql`. It only adds. Without it the game says that watching is not switched on yet.
+- Cost on the free Supabase plan (100 channel messages a second in all): a live game is about 8 a second while a play runs, each person watching about 4 more. Pictures go out every 240 ms now instead of 180.
+- Code: `js/watch.js`, `css/watch.css`, `LV.fan` in `js/live.js`. Test: `tests/watch-browser.cjs`, run like `tests/live-browser.cjs`, each half under a minute.
+
 ## Version 3.9.5 — Rename teams, leagues and saves
 
 - Online, every manager can rename their own team ("Rename team" on the league's home page, or My team, Stadium and city). The commissioner can rename any team, now with its scoreboard letters, and the league ("Rename league" on the home page). Franchise: Stadium & city, or Settings, "Rename teams". Saves: "Rename" next to each save, or Settings.

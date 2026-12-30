@@ -1,0 +1,14 @@
+/* Watching a live game (js/watch.js): the line under the score, and the way in from the league home page. It sits on the crowd, never on the field. */
+.lv-bar{position:absolute;left:0;right:0;top:100%;z-index:4;display:flex;align-items:center;gap:22px;min-height:32px;padding:4px 14px;background:rgba(8,12,24,.9);color:#fff;font:600 17px/1.2 var(--body);pointer-events:none;white-space:nowrap}
+.lv-bar>span{flex:none}.lv-bar .lvw{display:flex;align-items:center;gap:8px}.lv-bar .lvw i{width:9px;height:9px;border-radius:50%;background:#ff5a4a}.lv-bar em{margin-left:6px;font-style:normal;font-weight:500;color:#cfd8e6}
+.lv-bar .lvs{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center}.lv-bar .lvs.good{color:#7af095}.lv-bar .lvs.bad{color:#ffb0a6}
+.lv-bar :is(.drv,.qb){font-weight:500;color:#ffe3a3}
+@media(max-width:1100px){.lv-bar .qb{display:none}}
+@media(max-height:480px){.lv-bar{min-height:25px;padding:2px 12px;gap:16px;font-size:15px}}
+@media(orientation:portrait) and (max-width:700px){.lv-bar{gap:10px;font-size:14px;padding:3px 8px}.lv-bar .drv{display:none}}
+.td-phone .lv-bar{padding-left:calc(12px + var(--nl,0px));padding-right:calc(12px + var(--nr,0px))}
+#game:has(#panel .drive) .lv-bar{display:none}
+#game.lvfan .hta :is(.htn,.htc,[data-a=half]){display:none}
+.lv-on{margin-right:6px;padding:1px 9px;background:#c4281c;color:#fff;font-weight:600}
+#mc.gp .ohgame .lv-see{margin:8px 0 2px;min-height:40px}
+@media(max-height:480px){#mc.gp.ohome .cl.gph{display:flex;flex-direction:column}#mc.gp.ohome .gph .msg:has(.lv-on){order:-1}}
