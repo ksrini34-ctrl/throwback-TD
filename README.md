@@ -2,7 +2,7 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next — Fantasy drafts in online leagues
+## Version 3.9.6 — Fantasy drafts in online leagues
 
 - Asked by KS (2026-12-30). Create a league, turn Fantasy draft on, share the code. Friends join and pick a team, the commissioner shuffles the order or sets it by hand, then starts. 27 to 29 rounds in snake order.
 - Computer teams pick at once. People have 30 seconds to 2 minutes (1 minute unless changed). Time up: the computer picks. Twice in a row: it goes on until they press "Pick myself again". Anybody can turn auto-draft on and off, the commissioner can pause, or finish the draft. "Rounds you pick yourselves" lets people pick the first 10, 15 or 20 rounds only.
@@ -12,7 +12,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - How it works: every action is a move of kind `gm`, `t: 'fan'`, sent through `league_fan` in `supabase/fantasy.sql` (run it once, it only adds) and stamped with the time of the service. The commissioner's device saves the league after 200 moves and at the end.
 - Code: `js/olfan.js`, `css/olfan.css`. Tests: `node tests/olfan.cjs real` and `fiction`, `tests/olfan-browser.cjs` (three people, needs a local Postgres).
 
-## Next — Watching live games
+## Version 3.9.6 — Watching live games
 
 - The side without the ball: play is drawn about half a second behind (more on an uneven connection) along curves, so nobody jumps or turns in corners. Names on the field (receivers before the snap, who has the ball, who covers or chases him, who made the tackle), one line under the score with the last play and the drive, a slow replay of big plays while the next one is being picked, and Watch again for any play. A replay ends by itself at the snap. Stops and takeaways show as good news.
 - Anybody in an online league can watch a game that is being played: a Live line on the league home page and a button under This week. Also games against the computer, whose device only sends pictures while somebody watches. The players see how many are watching.
