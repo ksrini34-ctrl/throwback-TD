@@ -27,3 +27,6 @@ under way stay on 308. A later set needs `NFL_OVR3` to hold every player it chan
 (the "up" move with v 309, `L.rt` 310).
 
 3.9.1 (version 311): Nick Cross moved to safety at the same 84. `NFL_WAS` says for every set since 308 who differs from a later one; add 311 there for the next change.
+
+3.9.2 (version 312): KS set Justin Jefferson 97, for leagues under way too. He and Nick Cross get exactly their number there (`NFL_EXACT`), except when a
+commissioner has set them by hand. The next change adds 312 to `NFL_WAS`.

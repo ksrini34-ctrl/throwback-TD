@@ -2,6 +2,10 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.9.2 — Justin Jefferson 97
+
+- KS set Justin Jefferson to 97, everywhere: new leagues, single-player saves in 2026, online leagues under way with the "up" move (now `v: 311`, `L.rt` 312, `league_up` 3.9.2). He shows exactly 97 in 2026 and Nick Cross exactly 84 online (`NFL_EXACT`); a rating set by the commissioner stays.
+
 ## Version 3.9.1 — Older stars keep their value, Nick Cross at safety
 
 - Nick Cross is a safety (`NFL_SPOT`), where he plays every snap, at the 84 KS set (`nflSkillVersion` 311). New leagues have it, single-player saves in 2026 get it when opened, online leagues with the same step as the prices below (`L.rt` 311).

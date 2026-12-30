@@ -78,7 +78,7 @@ function nfl305Anchor(b,p,r,scout){
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=311;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=312;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -107,17 +107,21 @@ function nfl306Rerate(){
  if(!L.realRoster||L.college||L.live||L.year!==2026&&!L.online)return; // KS, 2026-12-30: online leagues under way get these ratings in any season, this one time
  // Online KS decides for each set whether leagues under way get it, and L.rt says which one a league has: 307 until it is brought up to date
  // (js/olboss.js) or simmed, 308 from 3.8.0, 309 in leagues made in 3.8.1 (four players KS set by hand), 310 since 3.9.0 (Derrick Brown). KS had 310
- // go to all of them. 311 only makes Nick Cross a safety at the 84 KS set, for all of them with the 3.9.1 move. Until its "up" move a league goes by the set its moves were made with.
- const set=!L.online||L.rt>=311?311:L.rt>=308?L.rt:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
+ // go to all of them. 311 only makes Nick Cross a safety at the 84 KS set, for all of them with the 3.9.1 move. 312 is Justin Jefferson at 97 (KS: "apply to all"),
+ // and he and Cross show exactly their number (NFL_EXACT). Until its "up" move a league goes by the set its moves were made with.
+ const set=!L.online||L.rt>=312?312:L.rt>=308?L.rt:307,level=()=>avg(Object.values(L.pl).filter(p=>p.tid>=0&&!p.career),raw),lvl=L.lvl?level():0;
  const fresh=L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
+ const byHand=p=>L.clog?.some(c=>c.k==='rate'&&c.x.includes(' '+full(p)+' ('));
  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
   const b=nflBioFor(p);if(!b||p.nflSkillVersion>=set||p.career||p.id===L.career?.pid)continue;
   // from 3.8.0 on only the players KS set by hand differ, and whoever the commissioner has changed himself stays as he is
-  if(p.nflSkillVersion>=308&&(NFL_WAS[p.nflSkillVersion]?.[b.i]===undefined||L.clog?.some(c=>c.k==='rate'&&c.x.includes(' '+full(p)+' (')))){p.nflSkillVersion=set;continue}
+  if(p.nflSkillVersion>=308&&(NFL_WAS[p.nflSkillVersion]?.[b.i]===undefined||byHand(p))){p.nflSkillVersion=set;continue}
+  const ex=set>=312&&L.year===2026&&!byHand(p)&&NFL_EXACT[b.i],goal=NFL_OVR[b.i];if(ex===1&&p.nflSkillVersion>=308&&ovrOf(raw(p),false)>=goal){p.nflSkillVersion=set;continue}
   const at=p.spot;const sv=NFL_SPOT_V[b.i]||308;if(set>=sv&&!(p.nflSkillVersion>=sv)&&NFL_SPOT[b.i]&&NAT[p.pos]?.includes(NFL_SPOT[b.i]))p.spot=p.nat=NFL_SPOT[b.i];
-  const now=nfl252Attributes(b,p.pos,p.spot,set===311?undefined:set);
+  const now=nfl252Attributes(b,p.pos,p.spot,set===312?undefined:set);
   if(fresh&&!p.st?.gp&&!p.car?.length&&!(L.online&&p.nflSkillVersion>305)){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
   else{const was=nfl252Attributes(b,p.pos,at,p.nflSkillVersion>305?p.nflSkillVersion:true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
+  if(ex===1||ex&&L.online){const had=raw(p);nfl306Solve(p,goal);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
   p.nflSkillVersion=set;setAthleticCeilings(p);
  }
  if(lvl)L.lvl=Math.round((L.lvl+level()-lvl)*1000)/1000;

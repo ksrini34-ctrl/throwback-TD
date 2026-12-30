@@ -73,7 +73,7 @@ DO.irout = { ok: id => { const p = P(id); return !!p && inMe(p) && !irBackNo(p) 
 { const old = ACT.findfor; ACT.findfor = function (id) { const p = P(+id); return noTrade(p) ? nope(noTradeSay(p)) : old.call(this, id); }; }
 
 // ==== online leagues ====
-{ const old = olMake; olMake = function (...a) { const r = old(...a); L.irl = 1; L.rt = 311; return r; }; }
+{ const old = olMake; olMake = function (...a) { const r = old(...a); L.irl = 1; L.rt = 312; return r; }; }
 { const old = olSim; olSim = async function (...a) { L.irl = 1; return old(...a); }; }
 { const old = olProblem; olProblem = function (a, b, give, get) { const e = old(a, b, give, get); if (e) return e; const p = [...give, ...get].map(asset).find(noTrade); return p ? noTradeSay(p) : ''; }; }
 { const old = ACT.oladd; ACT.oladd = function (k, id) { const p = P(+id); return id[0] !== 'k' && noTrade(p) && !olDeal()[k]?.includes(p.id) ? nope(noTradeSay(p)) : old.call(this, k, id); }; }
