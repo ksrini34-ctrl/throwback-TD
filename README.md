@@ -2,6 +2,16 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.6.0 — Run your team online
+
+- Online leagues, My team (`js/olmanage.js` rules and moves, `js/olrun.js` pages, `css/olrun.css`): depth chart, carries, practice, rest, rehab, mentors, training focus, new contracts during the season, the franchise tag, schemes, coordinators, private visits, stadium, tickets and moving. Every one is a small move through `league_manage` in `supabase/schema.sql`; each device checks it again (`OM.no`) and does it with the same dice (`OM.do`). Add an action by adding it to both, and its kind to the list in `league_manage`.
+- `L.olmg` says a league knows these moves. It is set in a new league and at the commissioner's first sim on this version; until then the pages can only be looked at.
+- What a manager sets is on the team: `dep`, `omrb`, `prac`, `osch`, `dsch`, `kn`, `vis`, `club`. A team without a manager loses them at the next sim. `L.olset` has the league rules (0 is off).
+- Home, settings and the pages to create or join a league: `js/olhome.js`, `css/olhome.css`. Your own settings stay on the device (`td-live-set`), the league's go through `league_manage` (kind `set`), `league_rules` and `league_rename`.
+- Left out online: stories and personal life, promises, reputation, editing teams, autopilot jobs and hiring scouts.
+- Franchise setup: how it starts comes first, then the team with its whole roster.
+- Test: `tests/olmanage-browser.cjs`, run like `tests/online-browser.cjs`.
+
 ## Version 3.5.1 — Mega deals
 
 - Trade finder, alone and online: for a package worth `MEGA` (40) or more it looks for the best player each team would send, then fills the deal up with more players and picks (`megaDeals` in `js/tradevalue.js`). These come first, marked Mega deal. Every offer still has to pass the other team's answer, both rosters and both caps.
