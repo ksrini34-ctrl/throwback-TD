@@ -166,7 +166,7 @@ function wiWhere([k, n], r) { // where the goal stands
   const S = standings(t.conf); if (k === 'div') { const a = S.divs[t.div], i = a.indexOf(t); return i ? `${ciOrd(i + 1)}, ${slBack(a[0], t) === '-' ? 'level with first' : slBack(a[0], t) + ' behind'}` : 'In first place'; }
   const i = S.seeds.indexOf(t), g = slBack(S.seeds[6], t); return i < 7 ? `In for now, No. ${i + 1} seed` : g === '-' ? 'Just outside' : `${g} ${g === '1' ? 'game' : 'games'} back`;
 }
-const wiRows = () => { const w = L.wif, s = wiOf(w.id); return [s.go, s.more].map((g, i) => `<div class="wirow ${w.r[i] > 0 ? 'on' : w.r[i] < 0 ? 'no' : ''}"><span>${i ? 'Extra: ' + wiGoalT(g).replace(/^./, c => c.toLowerCase()) : wiGoalT(g)}</span><b>${wiWhere(g, w.r[i])}</b></div>`).join(''); };
+const wiRows = () => { const w = L.wif, s = wiOf(w.id), at = [s.go, s.more].map((g, i) => wiWhere(g, w.r[i])); if (at[0] === at[1] && !w.r[1]) at[1] = 'After that'; return [s.go, s.more].map((g, i) => `<div class="wirow ${w.r[i] > 0 ? 'on' : w.r[i] < 0 ? 'no' : ''}"><span>${i ? 'Extra: ' + wiGoalT(g).replace(/^./, c => c.toLowerCase()) : wiGoalT(g)}</span><b>${at[i]}</b></div>`).join(''); };
 { const old = goalPanel; goalPanel = function () { return (wiOn() ? `<button class="msg wipn" data-a="wiopen"><span class="grow"><small>What if: ${wiOf(L.wif.id).n}</small>${wiRows()}</span></button>` : '') + old(); }; }
 function wiResult() {
   if (!wiOn()) return; const w = L.wif, s = wiOf(w.id), t = T(me()), [a, b] = w.r, h = a < 0 ? 'Not this time' : b > 0 ? 'You did it all' : a > 0 ? 'You did it' : s.n;

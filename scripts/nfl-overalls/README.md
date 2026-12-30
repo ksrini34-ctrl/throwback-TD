@@ -19,3 +19,6 @@ KS found the ratings inflated and too much about this one season, and pointed at
   each number, never who). Below 87 it falls a third faster, because KS wants backups and mid players clearly behind.
 42 players at 95 or better instead of 84, about 100 at 90 or better instead of 175. `NFL_OVR2` is the second set: saves and online leagues move from it
 (KS allowed the online ones for 3.8.0). Players KS moved by hand are in `H`. `keep.json` got 2711, 2749 and 2968.
+
+3.8.1 (version 309): KS set Jalen Ramsey 89, Nick Cross, Amik Robertson and A.J. Terrell 84. `NFL_OVR3` keeps their 3.8.0 numbers, because online leagues
+under way stay on 308. A later set needs `NFL_OVR3` to hold every player it changes (the 3.8.0 number) and a full `NFL_OVR4` for this one.

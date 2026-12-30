@@ -26,6 +26,8 @@ function playerValue(p) {
 // Priced by where the pick should land: the real order once it is set, else the record so far on top of how good the team
 // looks. Nobody knows a team two years out, so later picks sit nearer the middle and cost a little less.
 const PICKV = [0, s => 20 + 14 * s + 22 * s ** 5, s => 10 + 6 * s, s => 4.5 + 3 * s];
+// Worth more since 3.9.0 (youngPay in tradevalue.js): a first is about 27 late, 36 in the middle and 75 at the very top.
+const PICKV5 = [0, s => 27 + 16 * s + 32 * s ** 5, s => 14 + 9 * s, s => 6.5 + 4 * s], pickAt = r => (youngPay() ? PICKV5 : PICKV)[r];
 // While one search looks at hundreds of packages nothing about the teams changes, so each pick is only judged once.
 let slotMemo = null;
 const withPicksPriced = f => { if (slotMemo) return f(); slotMemo = new Map(); try { return f(); } finally { slotMemo = null; } };
@@ -42,7 +44,7 @@ function judgeSlot(k) {
   const t = T(k.o), g = t.w + t.l + (t.t || 0), look = packages() ? lookOf(k.o) : clamp((teamRate(k.o) - 2.4) / 1.3, .1, .9), good = (look * 6 + winPct(t) * g) / (6 + g), far = clamp(k.y - L.year - 1, 0, 3);
   return clamp(.5 + (.5 - good) * (far ? .5 / far : 1.15), 0, 1);
 }
-const pickValue = k => PICKV[k.r](pickSlot(k)) * Math.pow(.88, clamp(k.y - L.year - 1, 0, 3));
+const pickValue = k => pickAt(k.r)(pickSlot(k)) * Math.pow(.88, clamp(k.y - L.year - 1, 0, 3));
 // ---- how one team sees it ----
 // ctx: the whole deal from that team's side, { inn, out } as players, so two passers for one job or a replacement coming back both count.
 const NOCTX = { inn: [], out: [] };

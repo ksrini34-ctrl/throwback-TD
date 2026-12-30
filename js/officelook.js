@@ -20,7 +20,7 @@ const FO_GO = {
 for (const [k, v] of [['deals', 'Deals'], ['market', 'Market'], ['signed', 'Signed']]) FO_GO[k] = () => { UI.sub.mn = v; ACT.view('money'); };
 for (const [k, v] of [['pros', ''], ['class', 'class'], ['mock', 'mock'], ['scouts', 'scouts'], ['picks', 'past']]) FO_GO[k] = () => { UI.sub.dv = v; ACT.view('draft'); };
 ACT.fogo = k => FO_GO[k]?.();
-const foDrafting = () => L.phase === 'off' && ['draft', 'udfa'].includes(L.stage), foHidden = k => k === 'calendar' ? L.phase !== 'off' : ['class', 'mock', 'scouts'].includes(k) && foDrafting();
+const foDrafting = () => L.phase === 'off' && ['draft', 'udfa'].includes(L.stage), foHidden = k => k === 'deadline' ? !ddWeek() : k === 'calendar' ? L.phase !== 'off' : ['class', 'mock', 'scouts'].includes(k) && foDrafting();
 
 // ---- the frame: the tab's own menu on the left, the page beside it ----
 const foBtn = (a, t, c = '') => `<button class="fob ${c}" data-a="${a}">${t}</button>`;

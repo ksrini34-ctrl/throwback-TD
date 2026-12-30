@@ -2,6 +2,42 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next version — Trade deadline day
+
+- Week 12 (`js/deadline.js`, `css/deadline.css`): Trades, Deadline day. In a franchise the day runs from noon to 4 PM on a clock you can pause; other teams' deals leak as rumors before they happen, so you can still take the player, offers to you run out, and in the last hour the trade block is cheaper (`ddCut`). When the clock is done, trades are closed (`ddShut` in `tradeClosed`). Skip it and week 12 goes as before. State: `L.ddl`.
+- Online: the commissioner starts a real countdown (a `ddl` commissioner's move, no database change). Every device enforces the end when a trade is sent or accepted, never when moves are replayed, so all of them keep the same league. Offers of computer teams are made on your own device and are ordinary trades.
+- `sellerTrade` and `needTrade` are now two steps each, `sellerDeal`/`needDeal` find a deal and `sellerMove`/`aiMove` make it. Test: `node tests/deadline-browser.cjs`, and with `online` for two people in a league.
+
+## Next version — Friends and invites
+
+- Friends (`js/friends.js`, `css/friends.css`, `supabase/friends.sql`): add somebody by username, accept or decline, and invite friends to an online league you run or to an online exhibition. Invites show on the home screen and carry the code, so nobody has to pass one on. An email account gets a username made from its name; email addresses are never shown and cannot be looked up.
+- Run `supabase/friends.sql` once, after `schema.sql`. It only adds, so the live version keeps working. Without it the page says that friends are not switched on yet and everything else works as before.
+- For other files: `FR.friends`, `FR.load()`, and `are_friends`, `my_friend`, `fr_me` in SQL. Test: `tests/friends-browser.cjs`, run like `tests/online-browser.cjs`.
+
+## Version 3.9.0 — What-if seasons
+
+`js/whatif.js` and `css/whatif.css`: single-player franchises that start in the middle of something, with a goal and an extra goal. NFL page, What-if seasons: situation, then team (with its roster), then start.
+- A situation is one line in `WI`. The weeks before it are played by the engine, and your own games are replayed until the result fits, so standings, stats and box scores are real.
+- The save only has `L.wif` more (situation, goal state). Without it nothing changes. What was made is in localStorage `td39-whatif`.
+- Test: `node tests/whatif-browser.cjs [folder for pictures]`, under 30 s.
+
+## Version 3.9.0 — Salary cap of 200M in online leagues
+
+- Online leagues play with a cap of 200M (it was 185M) and the commissioner can set it from 150M to 400M (`js/olcap.js`, Commissioner, Teams, and League settings). It is a commissioner's move (`scap`) with the usual warning and line in the log. It stays the same from season to season. Under a lower cap nobody is released: a team that spends more gets the room for that season (`L.olcap`).
+- `CAP` in `js/data.js` is no longer a fixed number: 185 in single-player, `L.scap` in an online league. Read it inside functions, never copy it at load time.
+- Older leagues get it with the "up" move of v 309, so nothing new is needed besides the `league_up` step of 3.9.0. Tests: `tests/olboss-browser.cjs`, `tests/olup-browser.cjs`.
+
+## Version 3.9.0 — Young players, picks and contracts in trades
+
+- Young players are worth much more in trades: every year under 27 adds to the price (`tvYoung` in `js/tradevalue.js`), and teams pay for what a young passer may become.
+- Draft picks are worth about a third more (`PICKV5` in `js/value.js`): a first is about 27 late, 36 in the middle and 75 at the very top. The scale: a mid first is an 85 overall receiver of 26 (Garrett Wilson), Ashton Jeanty is a high first.
+- Contracts count both ways (`tvDeal`): a cheap deal adds up to 60%, more the longer it runs, and every million over the market comes off for every year left.
+- Online: `L.tv` 5. New leagues have it, older ones get it with the next sim or when the first person opens them (`league_up`, the "up" move now has `v: 309`), so trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live. Test: `node tests/tradevalue.cjs`.
+
+## Version 3.8.1 — Four ratings
+
+- KS set Jalen Ramsey to 89 and Nick Cross, Amik Robertson and A.J. Terrell to 84. New leagues and single-player saves in 2026 have them (`nflSkillVersion` 309). Online leagues under way keep their ratings (`L.rt` 308), so `league_up` stays as it was in 3.8.0 and there is no database step.
+
 ## Version 3.8.0 — Injured reserve, no trades for injured players, ratings less inflated
 
 - Injured players cannot be traded, in any mode or by any team, and trade finders, calls and the trade block leave them out (`noTrade` in `js/ir.js`). Only god mode and a commissioner's forced trade still can.
@@ -67,7 +103,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 
 ## Version 3.4.0 — Arm strength, cuts with weight, a kicker's view and online trades
 
-- Arm strength on the card decides how far a man can throw: 15 yards at 0.1, 65 at 10, evenly between. It also sets ball speed and how well deep throws hold up. Whoever has no arm rating, such as a back or receiver on a trick play, throws with 0.1. Code: `armDistance`, `armEdge` and `NO_ARM` in `js/sim.js`.
+- Arm strength on the card decides how far a man can throw: 15 yards at 0.1, 65 at 10, evenly between. It also sets ball speed and how well deep throws hold up. Whoever has no arm rating throws with 0.1, except a back or receiver on a trick play: he gets an arm of 5 (about 40 yards) and an accuracy of 5.5, one less in college (`TRICK_THROW` in `js/tricks.js`). Code: `armDistance`, `armEdge` and `NO_ARM` in `js/sim.js`.
 - Cuts have weight and agility decides them, field goals and extra points are seen from behind the kicker, and trades in online leagues have the look of the Trades tab.
 - Careers made in 3.3.0 open as they are.
 
@@ -409,3 +445,17 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - Words are picked by a hash, never by dice, and online nothing depends on whose team is looking, so every device reads the same news. Online has no coach or talk stories.
 - A new kind of `news()` line shows with its own words. To give it a better headline, add a case to `nwWire`.
 - Test: `node tests/newsroom-browser.cjs`.
+
+## Weekly challenge
+`js/weekly.js` and `css/weekly.css`: one situation a week, the same teams, rosters, weather and difficulty for everybody, played as an exhibition. It changes on Mondays at midnight US Central standard time, NFL and college in turn. Everything follows from the week's number, so nothing has to be published.
+- Three tries, used at kickoff, and the best one counts; after that it can be played for fun. Kept in localStorage `td-weekly`, per account. No account is needed to play.
+- Friends' scores: `supabase/weekly.sql` (after `schema.sql` and `friends.sql`). Without it the game says scores are not switched on yet and sends them later.
+- New situations go at the end of their list in `WK_CH`, otherwise a running week changes.
+- Test: `node tests/weekly-browser.cjs`.
+
+## Halftime adjustments
+`js/halftime.js` and `css/halftime.css` turn the halftime panel of a played game into a page with what worked in the first half and what to change: attack, protection, who gets the ball, and one setting for the defense.
+- `G.hs` counts the first half by kind of play, `G.adj` holds the changes for both teams. Both are saved with the game. `adjOn` puts the changes on the ratings before every play, and each one gives something up. Simulated games have no adjustments.
+- In My Career and as a position coach the head coach decides and takes one request; a coordinator picks the offense only. A computer opponent takes its own coach's picks.
+- The second half starts by itself after 20 seconds until something is touched, and always after 30 in a live game. There the side without the ball sends its changes over the channel (`adj`).
+- Tests: `node tests/halftime-browser.cjs`, and `node tests/halftime-live-browser.cjs` for two people.

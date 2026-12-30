@@ -1,0 +1,15 @@
+/* Trade deadline day (js/deadline.js), in the look of the Trades pages */
+.ddhero{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;padding:20px 24px 30px;background:color-mix(in srgb,var(--tc) 30%,var(--deep));border-top:6px solid var(--tc)}
+:is(.fo,#_) .ddhero small{color:var(--ink)!important;font-size:var(--f2)}.ddtime{display:block;margin:6px 0 4px;font:400 clamp(58px,9vw,112px)/.9 var(--head);font-variant-numeric:tabular-nums;color:var(--title)}.ddbig{min-width:0}.ddbig p{margin:0;max-width:34em;font-size:var(--f3)}
+.ddacts{display:flex;flex-wrap:wrap;gap:8px}:is(.fo,#_) .ddacts .fob:not(.fogo){background:color-mix(in srgb,var(--ink) 16%,var(--deep))}
+.ddline{position:absolute;left:0;right:0;bottom:0;height:10px;background:color-mix(in srgb,var(--ink) 14%,var(--bg))}.ddline>i{display:block;height:100%;background:var(--flag)}
+:is(.fo,#_) .ddchip{flex:none;margin-left:auto;padding:0 18px 0 0;border:0;border-right:1px solid var(--hair);border-radius:0;background:none;text-align:right}.ddchip small{display:block}.ddchip b{display:block;font:400 34px/1 var(--head);font-variant-numeric:tabular-nums;color:var(--flag)}.ddchip.ddoff b{color:var(--dim)}:is(.fo,#_) .ddchip:hover b{color:var(--ink)}
+.ddhow{margin:12px 0 0;padding:0 0 0 20px}.ddhow li{margin:0 0 9px}
+.ddtwo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.ddrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 4px;border-bottom:1px solid var(--hair)}.ddrow time{flex:none;min-width:68px;color:var(--dim);font-variant-numeric:tabular-nums}.ddrow p{flex:1 1 250px;margin:0}:is(.fo,#_) .ddrow .fob{min-height:34px;padding:3px 12px;font-size:var(--f1)}.ddyou{background:color-mix(in srgb,var(--flag) 14%,var(--bg))}
+.ddoffer{margin-top:14px;background:var(--deep);border-left:6px solid var(--tc)}.ddoffer header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:color-mix(in srgb,var(--tc) 28%,var(--deep))}.ddoffer .fon b{font:400 24px/1 var(--head)}:is(.fo,#_) .ddoffer header small{color:var(--ink)!important}
+.ddsides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 14px 4px}.ddsides ul{margin:6px 0 0;padding:0;list-style:none}.ddsides li{display:flex;align-items:center;gap:10px;min-height:46px}.ddsides b{display:block;font-weight:600;line-height:1.15}:is(.fo,#_) .ddsides button{min-width:0;padding:0;border:0;background:none}:is(.fo,#_) .ddsides button:hover b{color:var(--flag)}
+.ddoffer footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:8px 14px 14px}
+#mc.gp .gph .ddmsg{justify-content:space-between}#mc.gp .gph .ddmsg>span{flex:1}
+@media(max-width:900px){.ddtwo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.ddhero{padding:14px 14px 24px}.ddacts{width:100%}.ddacts .fob{flex:1 1 auto}.ddchip b{font-size:26px}:is(.fo,#_) .ddchip{padding-right:0;border:0}.fohead:has(.ddchip) .focap{display:none}.ddsides{gap:10px}.ddoffer footer .fob{flex:1 1 auto}}

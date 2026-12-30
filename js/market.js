@@ -12,7 +12,7 @@ const needSay = tid => { const n = needsOf(tid).map(k => POS_NAME[k].toLowerCase
 const nowVal = ids => sum(ids, id => { const a = asset(id); return a ? Math.max(0, isPick(a) ? pickValue(a) : playerValue(a)) : 0; });
 // Why a team puts the price it does on one piece, in a few words. giving: it is theirs, and you want it.
 function whyOf(a, tid, giving, ctx = NOCTX) {
-  const w = wantOf(a, tid), out = []; if (isPick(a)) { if (w > .3) out.push(giving ? 'they hold on to picks' : 'picks are what they want'); else if (w < -.3) out.push(giving ? 'they are happy to spend picks' : 'they would rather have players'); const g = teamRate(a.o); if (a.r === 1) out.push(pickValue(a) > 34 ? 'likely an early pick' : pickValue(a) < 25 ? 'likely a late pick' : 'likely in the middle'); return out; }
+  const w = wantOf(a, tid), out = []; if (isPick(a)) { if (w > .3) out.push(giving ? 'they hold on to picks' : 'picks are what they want'); else if (w < -.3) out.push(giving ? 'they are happy to spend picks' : 'they would rather have players'); const g = teamRate(a.o); if (a.r === 1) out.push(pickValue(a) > (youngPay() ? 45 : 34) ? 'likely an early pick' : pickValue(a) < (youngPay() ? 31 : 25) ? 'likely a late pick' : 'likely in the middle'); return out; }
   const y = Math.max(a.con?.yrs || 0, 0), d = market(a) - (a.con?.sal || 0), mates = roster(tid).filter(p => p.pos === a.pos && p !== a && !ctx.out.includes(p)).concat(ctx.inn.filter(p => p.pos === a.pos && p !== a)).map(raw).sort((x, z) => z - x), worst = mates[LIMIT[a.pos] - 1];
   if (!giving) out.push(worst === undefined || raw(a) > worst + .3 ? 'would start for them' : a.age > 25 ? 'would not start for them' : 'a backup for now'); else if (a.pos === 'QB' && fitOf(a, tid, true, ctx) >= 1.2) out.push('their franchise passer'); else if (!a.res && raw(a) > 2.4 && raw(a) - (worst ?? 1) >= 1) out.push('nobody good behind him');
   const pw = posW(a); if (raw(a) >= 2.8 && a.pos !== 'K') { if (pw >= 1.09) out.push('plays a prized position'); else if (pw <= .8) out.push('his position is easier to fill'); }
@@ -88,7 +88,8 @@ function aiMove(a, b, A, B) { // A leaves team a for team b, B comes back
 }
 const otherTeams = () => L.teams.filter(t => !isMine(t.id) && t.id !== me());
 // Two teams fix each other's problem: a player one can spare for a player the other can spare, with a pick to even it out.
-function needTrade() {
+function needTrade() { const d = needDeal(); if (!d) return false; aiMove(d.a, d.b, d.A, d.B); NEED.key = ''; return true; }
+function needDeal() {
   const ts = shuffle(otherTeams()), spare = t => roster(t.id).filter(p => p.pos !== 'K' && !v21CoreQB(p) && healthy(p) && !noTrade(p) && playerValue(p) > 6 && (p.sold || 0) < clockNow()), gain = (t, p, out) => { const a = roster(t.id).filter(x => x !== out && x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return (raw(p) - (a[LIMIT[p.pos] - 1] ?? 1)) * posW(p); };
   const loss = (t, p) => { if (p.res) return 0; const a = roster(t.id).filter(x => x !== p && x.pos === p.pos && healthy(x)).map(raw).sort((x, y) => y - x); return (raw(p) - (a[LIMIT[p.pos] - 1] ?? 1)) * posW(p); };
   for (const a of ts.slice(0, 7)) for (const b of ts.slice(7, 20)) {
@@ -96,10 +97,10 @@ function needTrade() {
     for (const x of X) for (const y of Y) {
       if (x.pos === y.pos || Math.abs(raw(x) - raw(y)) > 1.1 || gain(a, y, x) <= loss(a, x) || gain(b, x, y) <= loss(b, y)) continue; const d = playerValue(x) - playerValue(y); let A = [x], B = [y];
       if (Math.abs(d) > 5) { const from = d > 0 ? b : a, k = L.picks.filter(k => k.own === from.id && !usedPick(k)).find(k => Math.abs(pickValue(k) - Math.abs(d)) < 5); if (!k) continue; (d > 0 ? B : A).push(k); }
-      const cA = afterTrade(a.id, [x], [y]), cB = afterTrade(b.id, [y], [x]); if (cA.cap > CAP || cB.cap > CAP || !v21FairSwap(a,b,A,B)) continue; aiMove(a, b, A, B); NEED.key = ''; return true;
+      const cA = afterTrade(a.id, [x], [y]), cB = afterTrade(b.id, [y], [x]); if (cA.cap > CAP || cB.cap > CAP || !v21FairSwap(a,b,A,B)) continue; return { a, b, A, B };
     }
   }
-  return false;
+  return null;
 }
 function aiTrades() { // every week of the season: sellers get busy near the deadline
   if (tradeClosed()) return; const hot = L.week > 9; for (let i = hot ? 3 : 1; i > 0; i--) if (chance(hot ? .55 : L.week > 4 ? .4 : .2)) sellerTrade(); if (chance(hot ? .35 : .15)) needTrade();

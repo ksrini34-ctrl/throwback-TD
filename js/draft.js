@@ -65,7 +65,7 @@ function tradeDownOffer() { // a team behind you wants your pick
   const k = onClock(); if (!k || k.own !== me()) return null; const later = L.draft.list.slice(L.draft.i + 1).map(id => L.picks.find(x => x.id === id)).filter(x => x.own !== me() && x.r <= k.r + 1 && v21SpendPick(x.own,x)).slice(2, 26), v = pickSlotVal(L.draft.i);
   for (const x of shuffle(later)) { const add = L.picks.filter(z => z.own === x.own && z !== x && !(x.r===1&&z.r===1) && v21SpendPick(z.own,z) && (z.y > k.y || L.draft.list.indexOf(z.id) > L.draft.i)).sort((a, b) => pickValue(a) - pickValue(b)).find(z => pickSlotVal(L.draft.list.indexOf(x.id)) + pickValue(z) * .9 > v * .95 && pickSlotVal(L.draft.list.indexOf(x.id)) + pickValue(z) * .9 <= v * 1.22); if (add) return { tid: x.own, give: k.id, get: [x.id, add.id] }; } return null;
 }
-const pickSlotVal = i => PICKV[Math.min(3, (i >> 5) + 1)](1 - (i % 32) / 31);
+const pickSlotVal = i => pickAt(Math.min(3, (i >> 5) + 1))(1 - (i % 32) / 31);
 function takeTradeDown(o) { const k = L.picks.find(x => x.id === o.give); k.own = o.tid; o.get.forEach(id => L.picks.find(x => x.id === id).own = me()); news(`${tname(me())} trade down with ${T(o.tid).name}.`); }
 // ---- undrafted: they pick their team, and the phones ring everywhere at once ----
 const udfaHome = p => shuffle([...L.teams]).find(t => t.id !== me() && (activeN(t.id, p.pos) < LIMIT[p.pos] || roster(t.id).filter(x => x.res).length < 3) && capRoom(t.id) > 3);
