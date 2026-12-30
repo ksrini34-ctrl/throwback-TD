@@ -2,7 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next update — Online league chat
+## Version 3.3.0 — New look everywhere, trick plays, weather and practice
+
+Released 2026-12-29. The sections up to 3.2.0 below are all part of it.
+
+### Online league chat
 
 - Every online league has a message board that only its members can read. New messages show as a number in the menu. You can delete your own messages, the commissioner can delete any. The last 300 stay.
 - The home screen says what waits for you in your online leagues: a game to play, a trade offer, the draft, free agency, new messages.
@@ -20,25 +24,23 @@ Open the site and choose Share, then Add to Home Screen. It then opens full scre
 
 Font: Jersey 15, SIL Open Font License (`fonts/LICENSE.txt`).
 
-## Next update — One Sim button, and Load backup in Manage saves
+### One Sim button, and Load backup in Manage saves
 
 - Sim and Jump forward (and Sim game and Sim week in college) are one Sim button that asks how far: this week or round, 2, 4 or 8 weeks, to the playoffs, or to the end of the season.
 - Load backup moved from the title screen to the top of Manage saves, which also works with no saves. It replaces the two import buttons under Storage.
 - Code: `polbatchmenu` and `polone` in `js/v302.js`, `hsload` in `js/home.js`. Test: `node tests/v302-parity.cjs`.
 
-## Next update — A Retire button in My Career
+### A Retire button in My Career
 
 - NFL My Career has a Retire button all year, at any age: on the home page, on Career > Contract and on Career > Legacy. Before, it only sat on Legacy, from age 30 or after eight seasons, and only worked between seasons.
 - Between seasons it asks once and then ends the career. During a season it marks the season as your last, which you can take back, and you are asked again when the season is over.
 - Code: `js/secondact.js` (saCanRetire and below). Test: `tests/secondact-browser.cjs`.
 
-## Next update — The kicker kicks
+### The kicker kicks
 
 - In every career except head coach, and in College My Career, you never aim a kick. You can send the kicker out with the Kick button late in a half (and choose on fourth down in college); the kick then plays out by itself with the odds of that kicker and distance.
 - As time runs out the coach decides: tied or behind one or two he lets the clock run and kicks with seven seconds or less; down three, or with a hard kick, he first uses a timeout for another play.
 - Code: `js/v2.js` (handsOff, lastKick, saveTime). Test: `tests/lastkick-browser.cjs`.
-
-## Next update
 
 ### Good and bad teams last
 
