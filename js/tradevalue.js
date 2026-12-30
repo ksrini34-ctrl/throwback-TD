@@ -5,7 +5,7 @@
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
 const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
 { const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 3; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 3; return old(...a); }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 3; nfl306Rerate(); return old(...a); }; }
 
 // Overall to value: 97 is 85, 92 about 55, 88 about 35, 84 about 20, 80 about 11, 76 about 4.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 26, 82 about 12, 79 about 6.

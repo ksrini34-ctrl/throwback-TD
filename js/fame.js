@@ -83,7 +83,7 @@ function skillsNight() {
 }
 function starCard() {
   const S = L.stars, mine = myStars(), my = T(me()).conf, k = UI.sub.asc || 'mine', other = c => { buildStars(); return [...new Set([...POS.flatMap(x => STAR_TEAM[c].lu[x]).filter(p => !p.rand), ...POS.flatMap(x => S.c[c][x]).map(P).filter(Boolean)])]; }, past = L.asl || [];
-  const row = p => `<button class="tl ${inMe(p) ? 'me' : ''}" data-a="p|${p.id}"><em>${spotOf(p)}</em>${p.tid >= 0 ? helmet(T(p.tid), 20) : '<i></i>'}<span>${esc(full(p))}</span><em class="w2">${S.c[T(p.tid)?.conf]?.[p.pos]?.includes(p.id) ? '' : 'Alt. · '}${healthy(p) ? stars(p) + '★' : 'Hurt'}</em></button>`;
+  const row = p => `<button class="tl ${inMe(p) ? 'me' : ''}" data-a="p|${p.id}"><em>${spotOf(p)}</em>${p.tid >= 0 ? helmet(T(p.tid), 20) : '<i></i>'}<span>${esc(full(p))}</span><em class="w2">${S.c[T(p.tid)?.conf]?.[p.pos]?.includes(p.id) ? '' : 'Alt. · '}${healthy(p) ? ovrT(p) : 'Hurt'}</em></button>`;
   const note = '<p class="dim ctr">Conference exhibition: healthy selections rotate into the game, including title-game players. Unavailable selections are replaced by alternates. No injuries or regular-season stats.</p>';
   return page({ t: 'Pro Bowl', sub: `${CONFS[0]} against ${CONFS[1]}`, r: dateChip(), foot: [btn('starsim', 'Sim Pro Bowl'), btn('starplay', `Play for the ${CONFS[my]}`, 'go')], body: (w, h, port) => {
     const top = tabs('asc', [['mine', qbOnly() ? 'Your team' : 'Yours'], ['0', CONFS[0]], ['1', CONFS[1]], ...(S.sk || past.length ? [['sk', port ? 'Skills' : 'Skills contest']] : [])], k); h -= tabH(port);

@@ -18,7 +18,7 @@ function mentorPick(p) {
 // ---- scouting ----
 function scoutsPage(w, h, port) {
   const opts = ['Best', 'Starred', ...POS], open = L.phase === 'off' && L.stage === 'coach';
-  const one = (s, i) => pn(`${esc(s.fn[0])}. ${esc(s.ln)}`, `${starH(clamp(Math.round(s.sk) / 2, .5, 5))}${line('Knows', s.sp)}<label>Looks at<select data-c="scat|${i}">${opts.map(o => `<option value="${o}" ${s.at === o ? 'selected' : ''}>${{ Best: 'The best left', Starred: 'My starred players' }[o] || o}</option>`).join('')}</select></label>${open ? btn('repsc|' + i, 'Replace', 'sm') : ''}`, 'sct');
+  const one = (s, i) => pn(`${esc(s.fn[0])}. ${esc(s.ln)}`, `${ovrH(clamp((s.sk) / 2, .5, 5))}${line('Knows', s.sp)}<label>Looks at<select data-c="scat|${i}">${opts.map(o => `<option value="${o}" ${s.at === o ? 'selected' : ''}>${{ Best: 'The best left', Starred: 'My starred players' }[o] || o}</option>`).join('')}</select></label>${open ? btn('repsc|' + i, 'Replace', 'sm') : ''}`, 'sct');
   const rep = (L.reps || []).filter(r => P(r.p)?.tid === -2); return scroller('scts', h, `<div class="three">${L.scs.map(one).join('')}</div>${pn('Latest reports', rep.length ? rep.map(r => { const p = P(r.p); return `<button class="tl" data-a="p|${p.id}"><em class="w3">${spotOf(p)}</em><span>${esc(nm(p))}</span><em class="w2">${esc(r.s)}, ${readW(p).toLowerCase().replace('a guess', 'early')} read</em></button>`; }).join('') : '<p class="dim">Each scout files one report every week of the season. The combine follows, then your private visits.</p>')}`);
 }
 // The words a scout would use for what he has seen so far.

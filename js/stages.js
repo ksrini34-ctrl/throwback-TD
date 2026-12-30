@@ -54,7 +54,7 @@ function sellerTrade() {
       if (top.includes(b) || capRoom(b.id) < p.con.sal + 1) continue; const mates = roster(b.id).filter(x => x.pos === p.pos && healthy(x)).sort((x, y) => raw(y) - raw(x)), w = mates[LIMIT[p.pos] - 1]; if (w && raw(p) < raw(w) + .35) continue;
       const ask = valueTo(p, a.id, true), most = valueTo(p, b.id), ks = L.picks.filter(k => k.own === b.id && !usedPick(k) && v21SpendPick(b.id,k)).map(k => [[k], pickValue(k)]), k = [...ks, ...ks.flatMap((x, i) => ks.slice(0, i).map(y => [[...y[0], ...x[0]], x[1] + y[1]]))].filter(([, v]) => v * 1.12 >= ask * .95 && v <= most * 1.05).filter(([z]) => z.length < 2 || p.pos === 'QB' || raw(p) >= 4.25 || z.some(x => x.r > 1)).sort((x, y) => x[1] - y[1])[0]; if (!k) continue;
       p.tid = p.lastTid = b.id; p.blk = false; p.sold = clockNow() + 20; k[0].forEach(x => x.own = a.id); a.sold = { y: L.year, n: a.sold?.y === L.year ? a.sold.n + 1 : 1 }; tidyTeam(a.id); tidyTeam(b.id);
-      news(`Trade: ${tname(b.id)}, ${STG[stageOf(b.id)].v}, ${does(b.id, 'get')} ${full(p)} (${spotOf(p)}, ${stars(p)} stars) from ${tname(a.id)} for ${k[0].map(x => `a ${pickName(x)} pick`).join(' and ')}.`, { p: p.id }); return true;
+      news(`Trade: ${tname(b.id)}, ${STG[stageOf(b.id)].v}, ${does(b.id, 'get')} ${full(p)} (${spotOf(p)}, ${ovrT(p)}) from ${tname(a.id)} for ${k[0].map(x => `a ${pickName(x)} pick`).join(' and ')}.`, { p: p.id }); return true;
     }
   }
   return false;

@@ -51,7 +51,7 @@ V.office = () => {
   return page({ t: 'GM office', sub: 'Trades, contracts and the draft', l: capChip(), r: dateChip(), foot: [homeB(), btn('view|more|auto', Auto.busy() ? `Auto settings (${Auto.count() + Auto.asks()} on)` : space().port ? 'Auto' : 'Auto settings'), btn('view|dynasty', 'Dynasty'), btn('lore', 'Stories'), btn('view|more|god', 'God mode'), L.phase==='off'?btn('view|calendar','Calendar'):'', typeof compLine === 'function' && btn('reals', 'Real players'), ...advOff()], body: (w, h, port) => `<div class="ofc"><div class="tiles">${
     door('view|trade', 'Trades', god('trade') ? 'Any trade works' : tradeClosed() ? 'Closed until after the season' : L.phase === 'reg' ? 'Open until Week 12' : 'Open')}${
     door('tblock', 'Trade block', `${myBlock().length ? `${myBlock().length} of yours listed` : 'Players teams will trade'}`, 'hot')}${
-    door('view|fa', 'Free agents', best ? `Best: ${best.pos} ${esc(nm(best))}, ${stars(best)}★` : 'Nobody left')}${
+    door('view|fa', 'Free agents', best ? `Best: ${best.pos} ${esc(nm(best))}, ${ovrT(best)}` : 'Nobody left')}${
     door('view|money', 'Contracts', end ? `${end} deal${end > 1 ? 's' : ''} ending` : 'No deals ending')}${
     door('view|draft', 'Draft', `${mine.length ? 'Picks: ' + mine.map(x => 'R' + x.r).join(' ') : 'No picks'}, ${L.scout} visit${L.scout === 1 ? '' : 's'}`)}${
     door('needs', 'Team needs', `Weakest: ${need.join(', ')}`)}</div>${

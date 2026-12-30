@@ -17,6 +17,8 @@ const classWord = v => v.q > .07 ? 'a strong class' : v.q < -.06 ? 'a weak class
 const classTxt = v => `Scouts call ${v.y} ${classWord(v)}, deep at ${andList(v.up)} and thin at ${andList(v.dn)}.`;
 const prospects = () => (L.cls || []).map(P).filter(p => p && p.tid === -2);
 function gradeRange(p) { const c = p.pot + p.bias * p.fog, h = v => Math.round(clamp(v, .5, 5) * 2) / 2; let lo = h(c - p.fog), hi = h(c + p.fog); return [Math.min(lo, h(p.pot)), Math.max(hi, h(p.pot))]; }
+// The range on screen. Once the scouts agree on one number it is the number he can reach.
+const gradeShown = p => { const g = gradeRange(p); return g[0] === g[1] ? [Math.max(p.pot, raw(p)), Math.max(p.pot, raw(p))] : g; }, gradeT = p => { const [a, b] = gradeShown(p).map(v => ovrOf(v)); return a === b ? a + '' : a + ' to ' + b; };
 const boardVal = p => { const [a, b] = gradeRange(p); return ((a + b) / 2 * .6 + stars(p) * .4) * (.75 + posW(p) * .25); };
 // ---- what the league thinks ----
 // The other teams have scouts of their own. What yours find out stays with you: rivals never see your reports.

@@ -85,7 +85,7 @@ const DIFF = [
   { iq: .1, n: 'Pro', d: 'A fair fight. Start here. Defenses notice what you keep calling.', g: 'Fair trades and normal contract asks.', spd: 0.99, react: 0.995, opp: 0.75, atk: 1.3, run: 0.986, hold: 1.042, soft: 0.68, star: 0, lead: 0.67, shut: 0.55, heat: 0.864, ring: 1.7, pull: .3, adj: 1.9, read: .2, tight: 2, fight: 1.12, close: 0.7, trade: 1.06, ask: 1.02, bid: 1.1, eye: 1 },
   { iq: .65, n: 'All-Pro', d: 'Fast defenses that hide blitzes and start to read your routes.', g: 'Careful rivals, higher asks and more bids on free agents.', spd: 1.02, react: 0.827, opp: 1.5, atk: 1.05, run: 0.9, hold: 0.883, soft: 0.4, star: .45, lead: 0.9, shut: 0.65, heat: 0.791, ring: 1.5, pull: .3, adj: 1.8, read: .21, tight: 1.62, fight: 1.35, close: 0.65, trade: 1.14, ask: 1.06, bid: 1.3, eye: .7 },
   { iq: 1, n: 'Legend', d: 'Loaded opponents who read your routes, fake blitzes and learn your jukes.', g: 'Rivals want a lot, bid hard and rarely miss in the draft.', spd: 1.03, react: 0.731, opp: 1.8, atk: 1, run: 0.9, hold: 0.827, soft: 0.05, star: .65, lead: 0.98, shut: 0.72, heat: 0.707, ring: 1.4, pull: .25, adj: 1.65, read: .22, tight: 1.75, fight: 1.5, close: 0.55, trade: 1.22, ask: 1.1, bid: 1.5, eye: .4 },
-  { iq: 1.4, n: 'GOAT', d: 'Everybody you face plays like a 5-star on a good day.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.025, react: 0.703, opp: 2, atk: 0.85, run: 0.9, hold: 0.788, soft: 0, star: 1, lead: 1, shut: 0.82, heat: 0.658, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.29, ask: 1.14, bid: 1.7, eye: .25 },
+  { iq: 1.4, n: 'GOAT', d: 'Everybody you face plays like a 97 overall on a good day.', g: 'Rivals give nothing away, outbid you and almost never miss.', spd: 1.025, react: 0.703, opp: 2, atk: 0.85, run: 0.9, hold: 0.788, soft: 0, star: 1, lead: 1, shut: 0.82, heat: 0.658, ring: 1.3, pull: .22, adj: 1.6, read: .22, tight: 1.85, fight: 1.8, close: .5, trade: 1.29, ask: 1.14, bid: 1.7, eye: .25 },
 ];
 // Auto difficulty, off unless you turn it on (L.adapt, one per save). It slides between the levels in quarter steps, starting from the level you picked:
 // up from the second win in a row by AUTO_BIG or more, down from the second loss in a row. Any other result ends the streak. Only games you play yourself
@@ -108,7 +108,7 @@ const CHALS = [
   { n: 'None', d: 'A normal franchise.' },
   { n: '0-17', d: 'The worst roster in the league after a winless year. Nobody is happy.', rank: [31, 31], up: -.5, age: 0, fill: 120 },
   { n: 'No cap', d: 'An average roster on long, bad contracts, with no cap room left.', rank: [12, 20], up: 0, age: 1, fill: 152 },
-  { n: 'Last ride', d: 'A 5-star quarterback, 36 years old, and very little around him.', rank: [18, 28], up: -.2, age: 0, fill: 120 },
+  { n: 'Last ride', d: 'A 97 overall quarterback, 36 years old, and very little around him.', rank: [18, 28], up: -.2, age: 0, fill: 120 },
 ];
 // When you take over.
 const WHENS = [
@@ -178,8 +178,6 @@ const ovrLine = (v, a) => { let i = 1; while (i < a.length - 1 && v > a[i][0]) i
 const ovrOf = (v, college = !!L?.college) => Math.round(ovrLine(v, college ? OVR_COL : OVR_PRO));
 const rawAt = (o, college = false) => ovrLine(o, (college ? OVR_COL : OVR_PRO).map(([x, y]) => [y, x])); // the other way around
 const potOf = p => ovrOf(Math.max(p.pot || 0, raw(p))); // what he can become
-// Stars next to an overall in college have to say the same thing as the number.
-const starsShown = p => L?.college ? clamp(Math.round(rawAt(ovrLine(raw(p), OVR_COL)) * 2) / 2, .5, 5) : stars(p);
 // Realistic ceilings: small late gains are possible; training cannot turn a 300-lb guard into a sprinter.
 const athleticCeiling=(p,k)=>p.athCap?.[k]??Math.max(p.att[k]??1,physLimit(p,k));
 function setAthleticCeilings(p){p.athCap={};for(const k in ABS_ATTR)if(p.att[k]!==undefined)p.athCap[k]=clamp(p.att[k]+(k==='str'?1:.85),p.att[k],Math.max(p.att[k],physLimit(p,k)));return p;}

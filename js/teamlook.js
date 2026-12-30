@@ -36,4 +36,4 @@ function tmPage(links = '') {
   return `<div class="tmpage">${tmBand(t)}${links ? `<div class="tmwide">${links}</div>` : ''}${tmStats(t)}${tmUnits(t)}${tmPlace(t)}${tmLeaders(t)}${tmPart(box)}<div class="tmcol">${tmPart(ciStaff(t))}${tmPart(hurt)}</div></div>`;
 }
 // Any team, above its players.
-const tmStrip = t => `<div class="tmstrip" style="--tc:${t.c1};--tc2:${t.c2}">${helmet(t, 74)}${[['Record', recStr(t), `${t.dw}-${t.dl} division`], ['Offense', offRate(t.id).toFixed(1) + '★', ''], ['Defense', defRate(t.id).toFixed(1) + '★', ''], ['Points', t.pf + '-' + t.pa, slSigned(t)], ['Cap space', money(capRoom(t.id)), '']].map(([n, v, s]) => `<div><small>${n}</small><b>${v}</b>${s ? `<em>${esc(s)}</em>` : ''}</div>`).join('')}</div>`;
+const tmStrip = t => `<div class="tmstrip" style="--tc:${t.c1};--tc2:${t.c2}">${helmet(t, 74)}${[['Record', recStr(t), `${t.dw}-${t.dl} division`], ['Offense', ovrOf(offRate(t.id)), ''], ['Defense', ovrOf(defRate(t.id)), ''], ['Points', t.pf + '-' + t.pa, slSigned(t)], ['Cap space', money(capRoom(t.id)), '']].map(([n, v, s]) => `<div><small>${n}</small><b>${v}</b>${s ? `<em>${esc(s)}</em>` : ''}</div>`).join('')}</div>`;

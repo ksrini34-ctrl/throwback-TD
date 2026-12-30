@@ -50,7 +50,7 @@ function markYear() { // the marks follow whoever holds them, story or no story
 }
 {
   const fin = finishWeek; finishWeek = function () { const ph = L.phase; fin(); if (ph === 'reg') { storyWeek(); if (L.week === 17 || L.phase !== 'reg') markYear(); } };
-  const end = startOffseason; startOffseason = function (...a) { end(...a); if (!opt('stories')) return; markYear(); for (const x of stOpen()) { if (x.k === 'chase') { const p = P(x.p); x.d = L.year; x.r ||= p ? `${full(p)} ends the season still chasing it.` : 'He fell short.'; } else if (x.k === 'breakout') { x.d = L.year; x.r = `He finished the season rated ${P(x.p) ? stars(P(x.p)) : '?'} stars.`; } else if (x.k !== 'seat') { x.d = L.year; x.r ||= 'It passed quietly.'; } } };
+  const end = startOffseason; startOffseason = function (...a) { end(...a); if (!opt('stories')) return; markYear(); for (const x of stOpen()) { if (x.k === 'chase') { const p = P(x.p); x.d = L.year; x.r ||= p ? `${full(p)} ends the season still chasing it.` : 'He fell short.'; } else if (x.k === 'breakout') { x.d = L.year; x.r = `He finished the season rated ${P(x.p) ? ovrOf(raw(P(x.p))) : '?'} overall.`; } else if (x.k !== 'seat') { x.d = L.year; x.r ||= 'It passed quietly.'; } } };
   const open = openJobs; openJobs = function () { const who = stOpen('seat').map(x => [x, T(x.t).coach]); open(); for (const [x, c] of who) { x.d = L.year; const now = T(x.t).coach; x.r = !c || isYou(c) ? 'The season is over. The review decides.' : now && now.cid === c.cid ? `${cname(c)} keeps his job for now.` : `${cname(c)} loses his job.`; } };
   const kick = kickoffSeason; kickoffSeason = function (...a) { kick(...a); kickStories(); };
   // Men who are close to a record hang on for one more year.

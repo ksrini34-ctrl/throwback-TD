@@ -29,17 +29,17 @@ const AUTO_PLAN = [
 ];
 // What it may do. The first choice is how it works when you set nothing.
 const AUTO_LIMIT = [
-  ['lBig', 'Check with me first', 'Even for a job it does by itself.', [[0, 'Never'], [1, 'Huge moves', 'Players of 4 stars, 15M a year, first-round picks'], [2, 'Big moves', 'Players of 3.5 stars, 10M a year, first-round picks']]],
+  ['lBig', 'Check with me first', 'Even for a job it does by itself.', [[0, 'Never'], [1, 'Huge moves', 'Players rated 88 and up, 15M a year, first-round picks'], [2, 'Big moves', 'Players rated 84 and up, 10M a year, first-round picks']]],
   ['lStyle', 'What it builds', 'How it weighs today against the future.', [[0, 'Fits the team'], [1, 'Win now'], [2, 'Future']]],
   ['lSal', 'Most it pays a player', 'A year, for anybody.', [[0, 'No limit'], [5, '5M'], [10, '10M'], [15, '15M'], [20, '20M']]],
   ['lYrs', 'Longest deal', '', [[0, 'No limit'], [1, '1 yr'], [2, '2 yrs'], [3, '3 yrs']]],
   ['lRoom', 'Cap room to leave', 'It stops spending there.', [[0, 'A little'], [10, '10M'], [20, '20M'], [30, '30M']]],
   ['lAge', 'Oldest player it adds', '', [[0, 'Any'], [32, '32'], [29, '29'], [26, '26']]],
-  ['lStar', 'Players it never trades', 'Besides your quarterback, your captain and your keepers.', [[0, '4.25★ up'], [3.75, '3.75★ up'], [3.25, '3.25★ up'], [1, 'Everybody']]],
+  ['lStar', 'Players it never trades', 'Besides your quarterback, your captain and your keepers.', [[0, '91 and up'], [3.75, '86 and up'], [3.25, '82 and up'], [1, 'Everybody']]],
   ['lPick', 'Picks it can trade', '', [[0, 'Any'], [1, 'Not round 1'], [2, 'None']]],
   ['lTr', 'Trades it looks for', 'A season. Calls do not count.', [[0, 'No limit'], [1, '1'], [2, '2'], [4, '4']]],
 ];
-const starT = p => raw(p).toFixed(1) + '★', yearsT = y => `${y} year${y > 1 ? 's' : ''}`, fullOf = id => { const p = P(id); return p ? full(p) : 'He'; };
+const yearsT = y => `${y} year${y > 1 ? 's' : ''}`, fullOf = id => { const p = P(id); return p ? full(p) : 'He'; };
 // Every move it can make. ok: still possible. go: do it, true or what went wrong. id: how much of it counts as the same idea.
 const DO = {
   line: { ok: () => true, go: () => { bestLineup(1); return true; } },
@@ -114,14 +114,14 @@ const Auto = {
   aSplit() {
     const a = lineup(me()).RB.filter(p => !p.rand).sort((x, y) => raw(y) - raw(x)), t = T(me()); if (a.length < 2) return; const keep = P(t.rb?.main), m = a.includes(keep) && raw(keep) > raw(a[0]) - .1 ? keep : a[0], o = a.find(p => p !== m);
     const v = clamp(Math.round((65 + (raw(m) - raw(o)) * 15 - (m.cond < 70 ? 10 : 0) + (L.phase === 'post' ? 5 : 0)) / 5) * 5, 50, 85), was = t.rb?.split ?? 65; if (t.rb?.main === m.id && Math.abs(was - v) < 6) return;
-    this.mv('aSplit', 'split', [v, m.id], `Give ${full(m)} ${v}% of the carries`, `${nm(m)} now gets ${v}% of the carries.`, `${starT(m)} against ${starT(o)} for ${nm(o)}${m.cond < 70 ? ', and he is tired' : ''}`);
+    this.mv('aSplit', 'split', [v, m.id], `Give ${full(m)} ${v}% of the carries`, `${nm(m)} now gets ${v}% of the carries.`, `${ovrT(m)} against ${ovrT(o)} for ${nm(o)}${m.cond < 70 ? ', and he is tired' : ''}`);
   },
   aRes() {
-    const r = () => roster(me()), skip = new Set(); for (let i = 0; i < 12; i++) { const c = callUps().find(c => !skip.has(c.in.id) && !promiseFor(c.out.id, 'start')); if (!c) break; skip.add(c.in.id); this.mv('aRes', 'swap', [c.out.id, c.in.id], `Start ${full(c.in)} for ${full(c.out)}`, `${full(c.in)} steps in for ${full(c.out)}.`, c.hurt ? `${nm(c.out)} is out` : `${starT(c.in)} against ${starT(c.out)}`); }
+    const r = () => roster(me()), skip = new Set(); for (let i = 0; i < 12; i++) { const c = callUps().find(c => !skip.has(c.in.id) && !promiseFor(c.out.id, 'start')); if (!c) break; skip.add(c.in.id); this.mv('aRes', 'swap', [c.out.id, c.in.id], `Start ${full(c.in)} for ${full(c.out)}`, `${full(c.in)} steps in for ${full(c.out)}.`, c.hurt ? `${nm(c.out)} is out` : `${ovrT(c.in)} against ${ovrT(c.out)}`); }
     for (const p of r().filter(p => p.res && healthy(p)).sort((a, b) => raw(b) - raw(a))) if (activeN(me(), p.pos) < LIMIT[p.pos]) this.mv('aRes', 'act', [p.id], `Activate ${full(p)}`, `${full(p)} is active.`, `A ${p.pos} spot is open`);
   },
   aMent() {
-    const r = roster(me()); for (const p of r.filter(p => canLearn(p) && !p.ment)) { const m = r.filter(m => pairs(m, p) && !pupilOf(m)).sort((a, b) => teachRate(b, p) - teachRate(a, p))[0]; if (m) this.mv('aMent', 'ment', [m.id, p.id], `${full(m)} mentors ${full(p)}`, `${full(m)} now mentors ${full(p)}.`, `${m.pos}, ${starT(m)}`); }
+    const r = roster(me()); for (const p of r.filter(p => canLearn(p) && !p.ment)) { const m = r.filter(m => pairs(m, p) && !pupilOf(m)).sort((a, b) => teachRate(b, p) - teachRate(a, p))[0]; if (m) this.mv('aMent', 'ment', [m.id, p.id], `${full(m)} mentors ${full(p)}`, `${full(m)} now mentors ${full(p)}.`, `${m.pos}, ${ovrT(m)}`); }
     const a = r.filter(p => canGrow(p) && p.foc === undefined).map(p => { const w = WEIGHT[p.pos]; return [p.id, Object.keys(w).filter(k => !PHYS[k] && p.att[k] < 9 && w[k] >= .15).sort((a, b) => w[b] * (12 - p.att[b]) - w[a] * (12 - p.att[a]))[0]]; }).filter(x => x[1]); if (!a.length) return;
     const one = ([id, k]) => `${nm(P(id))} on ${ATTR[k].toLowerCase()}`; this.mv('aMent', 'foc', [a], a.length > 1 ? `Give ${a.length} young players something to work on` : `Have ${one(a[0])}`.replace(' on ', ' work on '), `Training: ${a.map(one).join(', ')}.`, a.length > 1 ? a.slice(0, 3).map(one).join(', ') + (a.length > 3 ? ' and more' : '') : 'He grows faster in what matters most');
   },
@@ -130,7 +130,7 @@ const Auto = {
     if (L.phase === 'off' && !['udfa','roster'].includes(L.stage)) return; const tried = new Set(), keep = p => (p.pot - 1) * (p.age < 26 ? 1 : .3) + raw(p) * .7 - (p.con ? p.con.sal / 9 : 0), safe = p => p.hold || p.cap === L.year || L.promises.some(x => x.p === p.id) || (p.sg && p.sy === thisYear());
     for (let i = 0; i < 25 && rosterProblem(); i++) {
       const all = roster(me()).filter(p => !tried.has(p.id)), res = all.filter(p => p.res), full5 = roster(me()).filter(p => p.res).length > MAX_RESERVE, pick1 = a => full5 ? a.filter(p => p.res).sort((a, b) => keep(a) - keep(b))[0] : this.cheapest(a), p = pick1(all.filter(p => !safe(p))) || pick1(all.filter(p => !p.hold)) || pick1(all); if (!p) break; tried.add(p.id);
-      this.mv('aCut', 'cut', [p.id], `Cut ${full(p)} (${spotOf(p)})`, `Cut ${full(p)} (${spotOf(p)}).`, `${starT(p)}, ${money(p.con?.sal || 0)}. ${full5 ? 'Your reserve is too full' : 'You are over the cap'}`);
+      this.mv('aCut', 'cut', [p.id], `Cut ${full(p)} (${spotOf(p)})`, `Cut ${full(p)} (${spotOf(p)}).`, `${ovrT(p)}, ${money(p.con?.sal || 0)}. ${full5 ? 'Your reserve is too full' : 'You are over the cap'}`);
     }
   },
   cheapest(a) { // the man whose salary is missed least
@@ -178,7 +178,7 @@ const Auto = {
     if (this.lean() < 0) for (const p of roster(me()).filter(p => p.age >= DECLINE[p.pos] - 2 && raw(p) >= 2.8 && !this.hands([p.id])).sort((a, b) => playerValue(b) - playerValue(a)).slice(0, 2)) for (const o of findOffers([p.id], 'Picks').slice(0, 2)) see(o.tid, o.mine, o.theirs); // an older man for picks
     for (const x of needsBoard().filter(x => x.pos !== 'K').slice(0, 2)) for (const { p, give } of targetsAt(x.pos).filter(x => x.give).slice(0, 5)) see(p.tid, [give], [p.id]);
     const b = deals.sort((x, y) => y.v - x.v)[0]; if (!b) return; const [tid, mine, theirs] = b.a, w = `${short(mine.map(asset))} to ${tname(tid)} for ${short(theirs.map(asset))}`, q = asset(theirs[0]);
-    if (this.mv('aTrade', 'trade', b.a, `Trade ${w}`, `Traded ${w}.`, isPick(q) ? 'He is getting older, and picks help you later' : `${spotOf(q)}, ${starT(q)}, a spot you need`)) L.autoN = { y: L.year, n: n + 1 };
+    if (this.mv('aTrade', 'trade', b.a, `Trade ${w}`, `Traded ${w}.`, isPick(q) ? 'He is getting older, and picks help you later' : `${spotOf(q)}, ${ovrT(q)}, a spot you need`)) L.autoN = { y: L.year, n: n + 1 };
   },
   // ---- contracts and free agents ----
   room(least) { return capRoom(me()) - rookieBill(me()) - Math.max(least, this.lim('lRoom')); }, // what it may still spend
@@ -187,18 +187,18 @@ const Auto = {
     if (L.phase !== 'off' || L.stage !== 'resign') return; const up = roster(me()).filter(p => p.con?.yrs === 0 && !p.ret && !grudge(p)).sort((a, b) => (b.hold ? 99 : 0) + playerValue(b) - (a.hold ? 99 : 0) - playerValue(a));
     for (const p of up) {
       const better = roster(me()).filter(x => x !== p && x.pos === p.pos && x.con?.yrs > 0 && raw(x) > raw(p)).length; if (!p.hold && (raw(p) < 2 || (better >= LIMIT[p.pos] && !(p.age < 26 && p.pot > raw(p) + .6)))) continue;
-      const n = talks(p), y = this.len(n.ask.yrs), s = priceFor(n.ask, y); if (n.pat <= 0 || s > Math.max(2.5, market(p) * (p.hold ? 1.4 : 1.2)) || !this.fits(p, s) || s > this.room(4)) continue; this.mv('aDeal', 'deal', [p.id, s, y], `Re-sign ${full(p)} (${spotOf(p)}): ${yearsT(y)}, ${money(s)}`, `Re-signed ${full(p)}: ${yearsT(y)}, ${money(s)}.`, `${starT(p)}, ${p.age} years old, worth ${money(market(p))}`);
+      const n = talks(p), y = this.len(n.ask.yrs), s = priceFor(n.ask, y); if (n.pat <= 0 || s > Math.max(2.5, market(p) * (p.hold ? 1.4 : 1.2)) || !this.fits(p, s) || s > this.room(4)) continue; this.mv('aDeal', 'deal', [p.id, s, y], `Re-sign ${full(p)} (${spotOf(p)}): ${yearsT(y)}, ${money(s)}`, `Re-signed ${full(p)}: ${yearsT(y)}, ${money(s)}.`, `${ovrT(p)}, ${p.age} years old, worth ${money(market(p))}`);
     }
   },
   aExt() { // one a month: a good man still getting better costs less now than when his deal ends
     if (!['pre', 'reg'].includes(L.phase) || clockNow() - (L.taExt ?? -9) < 4) return; L.taExt = clockNow();
     for (const p of roster(me()).filter(p => p.con?.yrs === 1 && !p.ret && !p.res && p.pos !== 'K' && p.age <= DECLINE[p.pos] - 3 && raw(p) >= 3 && !justSigned(p)).sort((a, b) => playerValue(b) - playerValue(a))) {
-      const n = talks(p), y = this.len(n.ask.yrs), s = priceFor(n.ask, y); if (y < 2 || n.pat <= 0 || s > market(p) * 1.15 || !this.fits(p, s) || s - p.con.sal > this.room(6)) continue; if (this.mv('aExt', 'deal', [p.id, s, y], `Extend ${full(p)} (${spotOf(p)}): ${yearsT(y)}, ${money(s)}`, `Extended ${full(p)}: ${yearsT(y)}, ${money(s)}.`, `${starT(p)}, ${p.age} years old, in his last year`)) break;
+      const n = talks(p), y = this.len(n.ask.yrs), s = priceFor(n.ask, y); if (y < 2 || n.pat <= 0 || s > market(p) * 1.15 || !this.fits(p, s) || s - p.con.sal > this.room(6)) continue; if (this.mv('aExt', 'deal', [p.id, s, y], `Extend ${full(p)} (${spotOf(p)}): ${yearsT(y)}, ${money(s)}`, `Extended ${full(p)}: ${yearsT(y)}, ${money(s)}.`, `${ovrT(p)}, ${p.age} years old, in his last year`)) break;
     }
   },
   aTag() {
     if (L.phase !== 'off' || !v21TagOpen() || L.tagged) return; const p = roster(me()).filter(p => p.con?.yrs === 0 && !p.ret && !tagTwice(p) && (raw(p) >= 3.75 || p.hold) && market(p) > 5).sort((a, b) => playerValue(b) - playerValue(a))[0]; if (!p) return;
-    const s = tagCost(p); if (s <= market(p) * 1.35 && this.fits(p, s) && s <= this.room(4)) this.mv('aTag', 'tag', [p.id], `Tag ${full(p)} (${spotOf(p)}) for ${money(s)}`, `Used the franchise tag on ${full(p)} for ${money(s)}.`, `${starT(p)}, one more year, and he will not like it`);
+    const s = tagCost(p); if (s <= market(p) * 1.35 && this.fits(p, s) && s <= this.room(4)) this.mv('aTag', 'tag', [p.id], `Tag ${full(p)} (${spotOf(p)}) for ${money(s)}`, `Used the franchise tag on ${full(p)} for ${money(s)}.`, `${ovrT(p)}, one more year, and he will not like it`);
   },
   aFA() { if (L.phase === 'off' && /^fa/.test(L.stage)) { if (!L.waveDone) this.bid(+L.stage[2]); } },
   aSign(only) {
@@ -206,7 +206,7 @@ const Auto = {
       const a = roster(me()).filter(p => p.pos === pos), act = a.filter(p => !p.res && healthy(p)).sort((x, y) => raw(x) - raw(y)), back = a.some(p => p.res && healthy(p)), hurt = a.find(p => !p.res && !healthy(p)), soon = L.phase !== 'post' && (hurt?.inj?.w <= 2 || hurt?.susp <= 2), hole = act.length < LIMIT[pos] && !back && !soon;
       if (!hole && (!more || !act.length || act.length < LIMIT[pos])) continue; const low = hole ? 1.5 : raw(act[0]) + .6, len = p => p.age <= 25 && raw(p) >= 2.5 ? this.len(2) : 1;
       const p = faPool().find(p => { if (p.pos !== pos || !healthy(p) || grudge(p) || raw(p) < low || !canAdd(p) || this.no('deal', [p.id])) return false; const n = talks(p), s = priceFor(n.ask, len(p)); return n.pat > 0 && this.fits(p, s) && s <= (hole ? capRoom(me()) + 1 - this.lim('lRoom') : this.room(6)); }); if (!p) continue;
-      const y = len(p), s = priceFor(talks(p).ask, y); if (!this.mv('aSign', 'deal', [p.id, s, y], `Sign ${full(p)} (${pos}): ${yearsT(y)}, ${money(s)}`, `Signed ${full(p)} (${pos}) for ${money(s)}.`, hole ? `Nobody healthy starts at ${pos}` : `${starT(p)} against ${starT(act[0])} for ${nm(act[0])}`)) continue;
+      const y = len(p), s = priceFor(talks(p).ask, y); if (!this.mv('aSign', 'deal', [p.id, s, y], `Sign ${full(p)} (${pos}): ${yearsT(y)}, ${money(s)}`, `Signed ${full(p)} (${pos}) for ${money(s)}.`, hole ? `Nobody healthy starts at ${pos}` : `${ovrT(p)} against ${ovrT(act[0])} for ${nm(act[0])}`)) continue;
       if (!hole) more = 0; const out = hole ? hurt : act[0]; if (p.res && out && !out.res && !promiseFor(out.id, 'start')) swapPlayers(out, p);
     }
   },
@@ -219,7 +219,7 @@ const Auto = {
     const c = faPool().filter(p => waveOf(p) <= w && healthy(p) && !grudge(p) && !L.offers[p.id]).map(p => { const a = askFor(p, me()), y = this.len(a.yrs); return { p, y, s: Math.min(MAX_SAL[p.pos], Math.round(priceFor(a, y) * (1 + .04 * Math.min(3, p.bids?.length || 0)) * 10) / 10) }; }).filter(x => this.fits(x.p, x.s)), v = x => { const h = have[x.p.pos]; return h.length ? this.good(x.p, x.s, h.at(-1)) : -1; };
     for (let i = 0; i < 20; i++) {
       const x = c.filter(x => !tried.has(x.p.id) && x.s <= this.room(6) - offersTotal() && canAdd(x.p) && raw(x.p) > (have[x.p.pos].at(-1) ?? 9) + .3).sort((a, b) => v(b) - v(a))[0]; if (!x || v(x) <= 0) break; tried.add(x.p.id); const low = have[x.p.pos].at(-1);
-      if (this.mv('aFA', 'offer', [x.p.id, x.s, x.y], `Offer ${full(x.p)} (${x.p.pos}) ${money(x.s)} for ${yearsT(x.y)}`, `Offered ${full(x.p)} (${x.p.pos}) ${money(x.s)} for ${yearsT(x.y)}.`, `${starT(x.p)}, ${low > 1 ? `better than the ${low.toFixed(1)}★ you have` : 'and the spot is open'}`)) have[x.p.pos].pop();
+      if (this.mv('aFA', 'offer', [x.p.id, x.s, x.y], `Offer ${full(x.p)} (${x.p.pos}) ${money(x.s)} for ${yearsT(x.y)}`, `Offered ${full(x.p)} (${x.p.pos}) ${money(x.s)} for ${yearsT(x.y)}.`, `${ovrT(x.p)}, ${low > 1 ? `better than the ${ovrOf(low)} you have` : 'and the spot is open'}`)) have[x.p.pos].pop();
     }
   },
   last() { // the last word when a rival is close: up to 8% more, if he is still worth it and it still fits
@@ -235,7 +235,7 @@ const Auto = {
   aDraft() {
     if (L.phase !== 'off' || L.stage !== 'draft') return; for (let i = 0; i < 40; i++) {
       draftToMe(); const k = onClock(); if (!k || k.own !== me()) break; if (this.on('aVis') && !this.rec) this.aVis(); const a = prospects().filter(p => !this.rec || !this.no('pick', [p.id])).sort((x, y) => this.rank(y, k.r) - this.rank(x, k.r)), p = a[0]; if (!p) break; const g = gradeRange(p);
-      this.mv('aDraft', 'pick', [p.id], `Draft ${full(p)} (${spotOf(p)})`, `Drafted ${full(p)} (${spotOf(p)}) in round ${k.r}.`, `Round ${k.r}. Could become ${g[0] === g[1] ? g[1] : `${g[0]} to ${g[1]}`}★${needAt(me(), p.pos) > .3 ? ', and you need one' : ''}`); if (this.rec) break;
+      this.mv('aDraft', 'pick', [p.id], `Draft ${full(p)} (${spotOf(p)})`, `Drafted ${full(p)} (${spotOf(p)}) in round ${k.r}.`, `Round ${k.r}. Could become ${gradeT(p)}${needAt(me(), p.pos) > .3 ? ', and you need one' : ''}`); if (this.rec) break;
     }
   },
   aUd() {

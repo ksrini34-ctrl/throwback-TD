@@ -75,7 +75,7 @@ const offerW = u => u >= 1.12 ? ['Hard to beat', 'good'] : u >= 1.02 ? ['Strong'
 function lateSigns() {
   for (const p of faPool().filter(p => stars(p) >= 2.5 && healthy(p)).slice(0, 50)) {
     const t = shuffle(L.teams.filter(t => !isMine(t.id))).map(t => { const a = roster(t.id).filter(x => x.pos === p.pos).sort((x, y) => raw(y) - raw(x)), w = a[LIMIT[p.pos] - 1], ask = askFor(p, t.id).sal * .92; return { t, ask, g: raw(p) - (w ? raw(w) : 1), ok: capRoom(t.id) + (w ? 0 : 1.5) - 2 > ask }; }).filter(x => x.ok && x.g > .4).sort((a, b) => b.g - a.g)[0];
-    if (!t) continue; signTo(p, t.t.id, Math.max(1.5, t.ask), p.age >= DECLINE[p.pos] - 1 ? 1 : 2); logDeal(p); tidyTeam(t.t.id); if (stars(p) >= 4) news(`${full(p)} (${spotOf(p)}, ${stars(p)} stars) finally finds a team: ${tname(t.t.id)}.`, { p: p.id });
+    if (!t) continue; signTo(p, t.t.id, Math.max(1.5, t.ask), p.age >= DECLINE[p.pos] - 1 ? 1 : 2); logDeal(p); tidyTeam(t.t.id); if (stars(p) >= 4) news(`${full(p)} (${spotOf(p)}, ${ovrT(p)}) finally finds a team: ${tname(t.t.id)}.`, { p: p.id });
   }
 }
 // The biggest signings of this offseason, for the market screen.

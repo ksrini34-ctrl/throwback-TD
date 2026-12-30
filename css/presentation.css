@@ -32,7 +32,7 @@
 /* Chips in the title bar match the buttons beside them. */
 :root:not([data-td-theme=retro]) .pg header .tag{border:1px solid color-mix(in srgb,var(--line),var(--ink) 18%);border-radius:5px;background:var(--deep)}
 /* The picked card in a list keeps its words readable on gold. */
-:root:not([data-td-theme=retro]) :is(.dlg,.pg) button:is(.on,.selected):not(.pc,.cxsw) :is(b,span,small,em,strong,p,i:not(.stars i)){color:var(--bg)!important}
+:root:not([data-td-theme=retro]) :is(.dlg,.pg) button:is(.on,.selected):not(.pc,.cxsw) :is(b,span,small,em,strong,p,i){color:var(--bg)!important}
 /* ---- readable text ---- */
 .v2eyebrow,.v2modecopy small,.v2tier small,.v2role small{font-size:14px}
 .v2stat small,.v2heronum small,.v2match small,.v2schedulegame small,.v2newsrow small{font-size:14px;letter-spacing:.03em}

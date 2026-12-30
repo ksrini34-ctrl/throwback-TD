@@ -34,7 +34,7 @@ const NFL252Scout={
  'Fred Warner':{cov:9.2,tkl:8.9},'Blake Cashman':{cov:8.3,tkl:8.4},'Zack Baun':{cov:8.8,tkl:8.5},
  'Will Anderson Jr.':{prs:9.3},'Boye Mafe':{prs:8.8},'Dexter Lawrence':{run:9.3},'Jeffery Simmons':{run:9.1,prs:8.9}
 };
-function nfl252Attributes(b,pos,spot){
+function nfl252Attributes(b,pos,spot,old){
  const r=nflStatsFor(b),name=nfl250Name(b),rank=nfl250Chart(b)?.rank||(b.section==='Reserves'?3:5),exp=b.exp==='R'?0:(+b.exp||0),prior=clamp(4.2+(rank===1?1.2:rank===2?.45:rank===3?0:-.45)+Math.min(.6,exp*.065)-(b.section==='Practice Squad'?.45:0),2.8,6.7),p={pos,spot,nat:spot,att:{}},evidence=NFL252_SKILLS[b.i]||{},scout=NFL252Scout[name]||{};
  for(const k of Object.keys(WEIGHT[pos]||{})){
    let q=Number.isFinite(r?.att?.[k])?r.att[k]:ABS_ATTR[k]?physMid(p,k):prior;
@@ -45,8 +45,18 @@ function nfl252Attributes(b,pos,spot){
    const ev=evidence[k];if(ev){const w=ev[1]*(scout[k]!==undefined?.45:1);q=q*(1-w)+(1+9*ev[0]/100)*w;}
    p.att[k]=Math.round(clamp(q,1,10)*10)/10;
  }
- return nfl305Anchor(b,p,r,scout);
+ const att=nfl305Anchor(b,p,r,scout);return old?att:nfl306Solve(p,NFL_OVR[b.i]);
 }
+// The skills above give a player his shape. NFL_OVR says how good he is, so everything moves up or down together until his overall is that number.
+// His arm stays as measured, and his body moves a little at first and further only when his skills alone cannot get there.
+function nfl306Solve(p,goal){
+ if(!goal)return p.att;
+ const start={...p.att},off=()=>ovrOf(raw(p),false)-goal,aim=rawAt(goal,false);
+ for(const lim of [.6,1.5,3,9]){for(let i=0;i<40&&off();i++){const d=(aim-raw(p))*1.4||-off()*.05;for(const k in WEIGHT[p.pos]){if(k==='arm')continue;p.att[k]=ABS_ATTR[k]?clamp(p.att[k]+d*.35,Math.max(1,start[k]-lim),Math.min(10,start[k]+lim)):clamp(p.att[k]+d,1,10)}}if(!off())break}
+ for(const k in p.att)if(k!=='arm')p.att[k]=Math.round(p.att[k]*100)/100;
+ return p.att;
+}
+
 // The separate skill estimates can miss badly as a whole: most established backs, receivers and tight ends came out well below their overall
 // evaluation, while players nobody has measured got an average athlete's speed and passed them. So the finished rating is pulled toward
 // the overall evaluation, or toward recent production when there is none.
@@ -66,7 +76,7 @@ function nfl305Anchor(b,p,r,scout){
 const NFL252RatingCache=new Map();
 function nfl250Grade(b){if(NFL252RatingCache.has(b.i))return NFL252RatingCache.get(b.i);const [pos,spot]=nfl250Role(b);const grade=pos?raw({pos,spot,nat:spot,att:nfl252Attributes(b,pos,spot)}):2.5;NFL252RatingCache.set(b.i,grade);return grade}
 {const old=nflApply;nflApply=function(p,b,chart){old(p,b,chart);const name=nfl250Name(b).split(' ');p.fn=name.shift();p.ln=name.join(' ');p.age=b.age;p.nflRank=chart?.rank||99;p.nflLane=chart?.pos||b.pos;const role=nfl250Role(b);if(role[1]&&NAT[p.pos]?.includes(role[1]))p.spot=p.nat=role[1];
- p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=305;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
+ p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=306;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5);setAthleticCeilings(p);
 }}
 function nfl250DepthOn(){return !!(L?.realRoster&&L.nflOverrides&&L.year===L.nflDepthYear)}
 function nfl250ByRef(ref,tid){const p=Object.values(L.pl).find(p=>p.nflRef===ref&&p.tid===tid)||L.nflDepth?.[1000000+ref];return p?.tid===tid?p:null}
@@ -88,14 +98,22 @@ function nfl250Lineup(tid){
 }
 {const old=seated;seated=function(tid,lu){return tid<32&&nfl250DepthOn()?lu:old(tid,lu)}}
 {const old=weekly;weekly=function(...a){const r=old(...a);if(nfl250DepthOn())for(const p of Object.values(L.nflDepth||{})){healWeek(p);p.cond=Math.min(100,p.cond+18)}return r}}
-{const old=updateLeague;updateLeague=function(...a){const r=old(...a);L.set.style||='realistic';if(L.realRoster&&!L.nflOverrides&&L.year===2026&&['pre','reg'].includes(L.phase)&&!L.live)nfl250SeedDepth();
- // Upgrade ratings in untouched starting saves, but never erase developed skills in established careers.
- if(L.realRoster&&L.year===2026&&L.week===1&&['pre','reg'].includes(L.phase)&&!L.live&&!L.sched?.flat().some(g=>g.hs!==undefined)){
-  for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
-   const b=nflBioFor(p);if(!b||p.nflSkillVersion===305||p.st?.gp||p.car?.length)continue;
-   p.att=nfl252Attributes(b,p.pos,p.spot);p.nflSkillVersion=305;p.pot=Math.max(raw(p),clamp(raw(p)+(p.age<26?.4:0),.5,5));setAthleticCeilings(p);
-  }
+// Careers that began on older ratings. Before the first game everybody simply gets the new ones. Once games have been played in 2026 a player moves
+// by the difference between the old and the new rating, so what he has gained or lost since stays. The user's own player and later seasons are
+// left alone. An online league moves when its commissioner sims, because every device has to agree on the ratings.
+function nfl306Rerate(){
+ if(!L.realRoster||L.college||L.year!==2026||L.live)return;
+ const fresh=L.week===1&&['pre','reg'].includes(L.phase)&&!L.sched?.flat().some(g=>g.hs!==undefined);
+ for(const p of [...Object.values(L.pl),...Object.values(L.nflDepth||{})]){
+  const b=nflBioFor(p);if(!b||p.nflSkillVersion===306||p.career||p.id===L.career?.pid)continue;
+  const now=nfl252Attributes(b,p.pos,p.spot);
+  if(fresh&&!p.st?.gp&&!p.car?.length){p.att=now;p.pot=clamp(raw(p)+(p.age<26?.4:0),.5,5)}
+  else{const was=nfl252Attributes(b,p.pos,p.spot,true),had=raw(p);for(const k in now)if(Number.isFinite(p.att[k])&&k!=='arm')p.att[k]=clamp(p.att[k]+now[k]-(was[k]??now[k]),1,10);p.pot=clamp((p.pot||had)+raw(p)-had,raw(p),5)}
+  p.nflSkillVersion=306;setAthleticCeilings(p);
  }
+}
+{const old=updateLeague;updateLeague=function(...a){const r=old(...a);L.set.style||='realistic';if(L.realRoster&&!L.nflOverrides&&L.year===2026&&['pre','reg'].includes(L.phase)&&!L.live)nfl250SeedDepth();
+ if(!L.online)nfl306Rerate();
  return r}}
 
 // Profiles are based on factual season rows, independent of in-game career progress.
@@ -107,7 +125,7 @@ function nfl250Portrait(b){const src=nfl250Head(b);return src?'<img class="nfl25
 const oldFace250=faceURL;faceURL=function(p){const b=nflBioFor(p);return b&&nfl250Head(b)||oldFace250(p)};
 function nfl252Ordinal(n){return n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'))}
 function nfl252Evidence(b){const ev=NFL252_SKILLS[b.i]||{},keys=Object.keys(ev);if(!keys.length)return '<p class="dim">Skill ratings are scouting estimates'+(NFL252Scout[nfl250Name(b)]?' informed by public scouting and performance reports':' based on available player context')+': no qualifying statistical sample for a skill proxy.</p>';return '<h3>Statistical skill evidence</h3><p class="dim">Percentile among qualified players at the same role. Production proxies are not film grades or physical testing.</p>'+keys.map(k=>polRow(ATTR[k]+' proxy',nfl252Ordinal(Math.round(ev[k][0]))+' percentile · '+ev[k][2])).join('')}
-const oldRecord250=nflRecord;nflRecord=function(b,row=line){const m=nfl250Meta(b),x=nflExtras(b),r=nflStatsFor(b),f=(k,v)=>row(k,esc(v??'Not recorded')),rating=nfl250Grade(b);return '<div class="nfl250-bio">'+nfl250Portrait(b)+'<div><b>'+esc(nfl250Name(b))+'</b><div>'+esc(nflTeam(b.team)+' · '+b.pos+' · #'+b.num)+'</div><p>Rating estimate '+rating.toFixed(1)+' / 5</p></div></div>'+f('NFL team',nflTeam(b.team))+f('Roster status',nflStatus(b))+f('Date of birth',b.dob)+f('Age at snapshot',b.age)+f('Height / weight',b.ht+' · '+b.wt+' lb')+f('College',b.college)+f('Hometown',x.town||'Not verified')+f('Draft',nflDraftText(b))+f('Experience',b.exp==='R'?'Rookie':b.exp+' seasons')+f('Original club',b.original)+f('Honors',r?.honors?.join(', ')||'Not recorded')+nfl252Evidence(b)+'<h3>Real-world statistics · regular season</h3>'+nfl250StatsTable(b)};
+const oldRecord250=nflRecord;nflRecord=function(b,row=line){const m=nfl250Meta(b),x=nflExtras(b),r=nflStatsFor(b),f=(k,v)=>row(k,esc(v??'Not recorded')),rating=nfl250Grade(b);return '<div class="nfl250-bio">'+nfl250Portrait(b)+'<div><b>'+esc(nfl250Name(b))+'</b><div>'+esc(nflTeam(b.team)+' · '+b.pos+' · #'+b.num)+'</div><p>Overall '+ovrOf(rating,false)+'</p></div></div>'+f('NFL team',nflTeam(b.team))+f('Roster status',nflStatus(b))+f('Date of birth',b.dob)+f('Age at snapshot',b.age)+f('Height / weight',b.ht+' · '+b.wt+' lb')+f('College',b.college)+f('Hometown',x.town||'Not verified')+f('Draft',nflDraftText(b))+f('Experience',b.exp==='R'?'Rookie':b.exp+' seasons')+f('Original club',b.original)+f('Honors',r?.honors?.join(', ')||'Not recorded')+nfl252Evidence(b)+'<h3>Real-world statistics · regular season</h3>'+nfl250StatsTable(b)};
 function nfl250Player(ref,tid){const p=nfl250ByRef(ref,tid);return p||Object.values(L.pl).find(p=>p.nflRef===ref)||L.nflDepth?.[1000000+ref]}
 function nfl250Set(tid,pos,i,id){if(!nfl250DepthOn()||L.live||F.on||tid!==me()||!POS.includes(pos)||i<0||i>=LIMIT[pos])return false;const p=P(+id);if(!p||p.tid!==tid||p.pos!==pos||!healthy(p)||p.nflPractice)return false;const overrides=L.nflOverrides[tid]||={};for(const key in overrides)if(overrides[key]===p.id)delete overrides[key];overrides[pos+'|'+i]=p.id;return true}
 ACT.g250depth=(pos,i,id)=>{if(nfl250Set(me(),pos,+i,+id)){save();ACT.nflsnapshot();toast('Gameday lineup updated')}else nope('Player is unavailable or cannot fill this position.')};
@@ -125,7 +143,7 @@ function nfl252Directory(team,filter){
  const groups=filter==='all'?[['Active NFL players',act],['Injured / reserve list',res],['Practice squad',ps]]:filter==='active'?[['Active NFL players',act]]:filter==='ir'?[['Injured / reserve list',res]]:[['Practice squad',ps]];
  const row=b=>{
    const p=lookup.get(b.i),x=nfl250Chart(b),status=b.section==='Active Players'?(x?x.pos+' '+x.rank:'Active'):nflStatus(b),live=p?.inj&&!p.inj.play?' · Unavailable in career':p?.nflPractice?' · Practice squad':p&&nfl250DepthOn()&&b.section==='Reserves'?' · Career recovery status: available':'';
-   return '<div class="nfl250-player"><button class="v2playerrow" data-a="nflprofile|'+b.i+'">'+nfl250Portrait(b)+'<span>'+esc(nfl250Name(b))+'<small>'+esc('#'+b.num+' · '+b.pos+' · age '+b.age+' · '+b.college)+'</small></span><strong>'+esc(status+live)+'<small>'+nfl250Grade(b).toFixed(1)+' ★</small></strong></button>'+nfl250Actions(p)+'</div>';
+   return '<div class="nfl250-player"><button class="v2playerrow" data-a="nflprofile|'+b.i+'">'+nfl250Portrait(b)+'<span>'+esc(nfl250Name(b))+'<small>'+esc('#'+b.num+' · '+b.pos+' · age '+b.age+' · '+b.college)+'</small></span><strong>'+esc(status+live)+'<small>'+ovrOf(nfl250Grade(b),false)+' OVR</small></strong></button>'+nfl250Actions(p)+'</div>';
  };
  const sort=(a,b)=>POS.indexOf(nfl250Role(a)[0])-POS.indexOf(nfl250Role(b)[0])||(nfl250Chart(a)?.rank||99)-(nfl250Chart(b)?.rank||99)||a.name.localeCompare(b.name);
  return '<div class="v2row"><select id="nfl240Team" aria-label="NFL team">'+TEAM_SETS.nfl.map(t=>'<option value="'+t[2]+'" '+(t[2]===team?'selected':'')+'>'+esc(t.slice(0,2).join(' '))+'</option>').join('')+'</select>'+polTabs(tabs,filter,'nflfilter')+'</div>'+

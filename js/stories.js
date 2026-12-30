@@ -46,7 +46,7 @@ const S = {
     o: [['Back him in public', 'Morale up', d => { mor(P(d.p), 9); P(d.p).boost = chance(.6) ? .3 : -.3; return P(d.p).boost > 0 ? 'He plays loose again.' : 'It helped his mood, not his play.'; }], ['Extra film and practice', 'Fixes it, costs energy', d => { P(d.p).cond = clamp(P(d.p).cond - 14, 30, 100); P(d.p).boost = .35; return 'He finds the flaw. He is a little worn down.'; }], ['Say nothing', 'It may drag on', d => { P(d.p).boost = -.5; return 'He has to work it out himself.'; }]],
   },
   comeback: {
-    w: .9, find: () => { const p = faPool().filter(p => p.age > 29 && healthy(p) && raw(p) > 1.5 && raw(p) <= 2.6)[0]; return p && canAdd(p) && capRoom(me()) > 1 ? { p: p.id } : null; }, t: d => `${full(P(d.p))} wants one more shot`, b: d => `The ${P(d.p).age}-year-old ${spotOf(P(d.p))} (${stars(P(d.p))} stars) will play for the minimum to prove he still has it.`,
+    w: .9, find: () => { const p = faPool().filter(p => p.age > 29 && healthy(p) && raw(p) > 1.5 && raw(p) <= 2.6)[0]; return p && canAdd(p) && capRoom(me()) > 1 ? { p: p.id } : null; }, t: d => `${full(P(d.p))} wants one more shot`, b: d => `The ${P(d.p).age}-year-old ${spotOf(P(d.p))} (${ovrT(P(d.p))}) will play for the minimum to prove he still has it.`,
     o: [['Sign him for 1.5M', 'One year', d => { const p = P(d.p); if (p.tid !== -1 || !roomFor(p)) return 'He already found a team, or you ran out of room.'; signTo(p, me(), 1.5, 1); p.boost = .6; mor(p, 25); return 'He shows up at 5 in the morning on day one.'; }], ['Pass', 'Wish him well', () => 'He thanks you for the call.']],
   },
   tour: {
@@ -96,9 +96,9 @@ const S = {
 };
 // How a player compares with the man who starts at his position for you now.
 const starterOf = pos => { const a = roster(me()).filter(p => p.pos === pos && !p.res).sort((x, y) => raw(x) - raw(y)); return a.length < LIMIT[pos] ? null : a[0]; };
-const starterLine = p => { const s = starterOf(p.pos); return s && s !== p ? `Your ${p.pos} now: ${nm(s)}, ${stars(s)} stars, ${money(s.con?.sal || 0)}.` : s ? '' : `You have an open ${p.pos} spot.`; };
+const starterLine = p => { const s = starterOf(p.pos); return s && s !== p ? `Your ${p.pos} now: ${nm(s)}, ${ovrT(s)}, ${money(s.con?.sal || 0)}.` : s ? '' : `You have an open ${p.pos} spot.`; };
 const upgrade = p => { const s = starterOf(p.pos); return !s || raw(p) > raw(s) + .4; };
-const descAsset = id => { const a = asset(id); return !a ? 'a player who has moved' : isPick(a) ? `a ${pickName(a)} pick` : `${full(a)} (${spotOf(a)}, ${stars(a)} stars, age ${a.age}, ${money(a.con?.sal || 0)})`; };
+const descAsset = id => { const a = asset(id); return !a ? 'a player who has moved' : isPick(a) ? `a ${pickName(a)} pick` : `${full(a)} (${spotOf(a)}, ${ovrT(a)}, age ${a.age}, ${money(a.con?.sal || 0)})`; };
 function cap(a, b) { const p = P(a); p.cap = L.year; mor(p, 14); mor(P(b), -7); teamMor(3); return `${full(p)} puts on the captain's patch.`; }
 function post(k, d) { if(L.mode && L.mode!=="franchise")return {done:true,k,d}; const it = { id: L.eid++, k, d, w: weekLabel(), y: L.year }; it.t = S[k].t(d); it.b = S[k].b(d); const say = x => typeof x === 'function' ? x(d) : x; it.o = S[k].o.map(o => [say(o[0]), say(o[1])]); if (d.p) it.p = d.p; L.inbox.unshift(it); if (L.inbox.length > 40) L.inbox = L.inbox.filter((x, i) => !x.done || i < 25); return it; }
 const storyLive = it => ['p', 'q'].every(k => !it.d[k] || (P(it.d[k]) && (it.k === 'comeback' || inMe(P(it.d[k])))));

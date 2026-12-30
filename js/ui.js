@@ -33,7 +33,9 @@ function modal(h) { UI.scr = null; $('#sheet').className = ''; $('#sheet').inner
 function screen(f) { UI.scr = f; $('#sheet').className = 'full'; $('#sheet').innerHTML = f(); $('#modal').hidden = false; placeScroll(); }
 const closeModal = () => { $('#modal').hidden = true; UI.scr = null; UI.from = null; UI.onClose?.(); UI.onClose = null; if (typeof scheduleMoment === 'function') scheduleMoment(); };
 const redraw = () => { if (!L) return titleScreen(); if (!$('#modal').hidden && UI.scr) screen(UI.scr); else render(); };
-const starH = (v, lo) => `<span class="stars" role="img" title="${lo === undefined ? v : lo + ' to ' + v} stars" aria-label="${lo === undefined ? v : lo + ' to ' + v} stars">${lo === undefined ? `<i style="width:${v * 20}%"></i>` : `<i class="hi" style="width:${v * 20}%"></i><i style="width:${lo * 20}%"></i>`}</span>`;
+// A rating is always an overall (KS, 2026-12-30: overalls instead of stars). v and lo are on the inner 0.5-to-5 scale; with lo it is a range.
+const ovrT = p => ovrOf(raw(p)) + ' OVR';
+const ovrH = (v, lo) => { const a = ovrOf(v), b = lo === undefined ? a : ovrOf(lo), t = a === b ? a : b + ' to ' + a; return `<span class="ovrn${a >= 90 ? ' top' : a >= 80 ? ' mid' : ''}${a === b ? '' : ' two'}" title="${t} overall" aria-label="${t} overall">${a === b ? a : b + '-' + a}</span>`; };
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const bar = (v, max = 100, c = '') => `<div class="bar ${c}"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></div>`;
 const moodW = m => m >= 80 ? 'Thrilled' : m >= 62 ? 'Happy' : m >= 45 ? 'Okay' : m >= 28 ? 'Unhappy' : 'Furious';
