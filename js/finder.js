@@ -6,15 +6,16 @@ const youth = p => p.age <= 24 && p.pot > raw(p) + .3;
 function findOffers(mine, pos = 'All') {
   if (tradeClosed()) return []; const A = mine.map(asset), gone = A.filter(a => !isPick(a)), cap = sum(A, fairOf); if (cap < 3) return [];
   const left = roster(me()).filter(p => !gone.includes(p)), top = (ps, k) => { const a = ps.filter(p => p.pos === k && healthy(p)).map(raw).sort((x, y) => y - x); let s = 0; for (let i = 0; i < LIMIT[k]; i++) s += a[i] || 1; return s; };
-  const st = {}, up = p => { const s = p.pos in st ? st[p.pos] : (st[p.pos] = starterOf(p.pos)); return !s || raw(p) > raw(s) + .4; }, base = {}, was = k => base[k] ?? (base[k] = top(left, k)), out = [];
+  const st = {}, up = p => { const s = p.pos in st ? st[p.pos] : (st[p.pos] = starterOf(p.pos)); return !s || raw(p) > raw(s) + .4; }, base = {}, was = k => base[k] ?? (base[k] = anyPos() ? Math.max(top(left, k), top(left.concat(gone), k) - .5) : top(left, k)), lone = anyPos() ? 8 : 22, out = [];
   for (const t of L.teams) {
     if (t.id === me() || L.jobs?.includes(t.id)) continue;
-    const pool = myAssets(t.id).map(asset).filter(a => isPick(a) || (a.pos !== 'K' && (a.pos !== 'QB' || gone.some(p => p.pos === 'QB') || a.res))).map(a => ({ id: a.id, a, v: valueTo(a, t.id, true), f: fairOf(a) })).filter(x => x.v >= 3 && x.f >= 2 && x.f <= cap);
+    const pool = myAssets(t.id).map(asset).filter(a => isPick(a) || (a.pos !== 'K' && (a.pos !== 'QB' || gone.some(p => p.pos === 'QB') || a.res || anyPos() && (pos === 'QB' || !v21CoreQB(a))))).map(a => ({ id: a.id, a, v: valueTo(a, t.id, true), f: fairOf(a) })).filter(x => x.v >= 3 && x.f >= 2 && x.f <= cap);
     if (!pool.length) continue; const big = pool.reduce((m, x) => x.v > m.v ? x : m), room = tradeEval(t.id, mine, [big.id]).ratio * big.v, fits = s => sum(s, x => x.v) <= room && sum(s, x => x.f) <= cap;
     const want = x => pos === 'All' || (pos === 'Picks' ? isPick(x.a) : x.a.pos === pos), sets = [], ok = pool.filter(x => x.v <= room);
     ok.forEach((x, i) => { if (want(x)) sets.push([x]); for (let j = 0; j < i; j++) { const y = ok[j]; if ((pos === 'Picks' ? want(x) && want(y) : want(x) || want(y)) && fits([x, y])) { sets.push([x, y]); for (let k = 0; k < j; k++) { const z = ok[k]; if (isPick(z.a) && isPick(y.a) && fits([x, y, z])) sets.push([x, y, z]); } } } });
-    // Close to the full price first, then help for your lineup. A backup with no upside is not worth a spot.
-    const rate = s => { const ps = s.map(x => x.a).filter(a => !isPick(a)); let g = 0; for (const k of new Set(ps.map(p => p.pos))) g += (top(left.concat(ps), k) - was(k)) * POSW[k]; return 100 * sum(s, x => x.f) / cap + 7 * g + (s.some(x => isPick(x.a)) ? 3 : 0) + 6 * ps.filter(youth).length - 9 * (s.length - 1) - 22 * ps.filter(p => !youth(p) && !up(p) && top(left.concat(p), p.pos) - was(p.pos) < .2).length; };
+    // Close to the full price first, then help for your lineup, at any position: the hole you make yourself counts for little, or every
+    // offer would be a swap at the same spot. A backup with no upside is not worth a spot.
+    const rate = s => { const ps = s.map(x => x.a).filter(a => !isPick(a)); let g = 0; for (const k of new Set(ps.map(p => p.pos))) g += (top(left.concat(ps), k) - was(k)) * POSW[k]; return 100 * sum(s, x => x.f) / cap + 7 * g + (s.some(x => isPick(x.a)) ? 3 : 0) + 6 * ps.filter(youth).length - 9 * (s.length - 1) - lone * ps.filter(p => !youth(p) && !up(p) && top(left.concat(p), p.pos) - was(p.pos) < .2).length; };
     const best = sets.map(s => ({ s, f: sum(s, x => x.f) })).filter(x => x.f >= cap * .55).sort((a, b) => b.f - a.f).slice(0, 90).map(x => ({ ...x, r: rate(x.s) })).sort((a, b) => b.r - a.r).slice(0, 30);
     for (const b of best) { const theirs = b.s.map(x => x.id); if (tradeEval(t.id, mine, theirs).ratio < 1 || tradeProblem(t.id, mine, theirs)) continue; const r = roomAfter(t.id, theirs, mine); if (r < -.01 && r < capRoom(t.id)) continue; out.push({ tid: t.id, mine: [...mine], theirs, r: b.r }); break; }
   }

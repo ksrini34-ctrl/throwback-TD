@@ -1,10 +1,11 @@
 // What a player is worth in a trade (KS, 2026-12-30): by his real overall instead of his stars, with his age and his position counting for what
 // they really do. Takes over playerValue() from value.js and tt303.js. Picks keep their prices: a first is about 20 to 35, a second 10 to 14, a third 5.
 // Online leagues replay every trade on every device, so a league keeps the old prices until its commissioner sims it in a version that has these.
-// L.tv marks a league that has moved over.
+// L.tv marks a league that has moved over: 2 has the prices, 3 also lets trades cross positions.
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 2; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 2; return old(...a); }; }
+const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 3; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 3; return old(...a); }; }
 
 // Overall to value: 97 is 85, 92 about 55, 88 about 35, 84 about 20, 80 about 11, 76 about 4.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 26, 82 about 12, 79 about 6.
@@ -23,3 +24,10 @@ function tradeWorth(p) {
 { const old = playerValue; playerValue = function (p) { return newPrices() ? tradeWorth(p) : old(p); }; }
 // A team that is starting over pays little for somebody who will be done before it is good again.
 { const old = stagePrice; stagePrice = function (a, id, giving) { const v = old(a, id, giving); if (!newPrices() || giving || isPick(a) || id === me() || a.pos === 'K') return v; const over = a.age - TV_AGE[a.pos][0]; return over > 0 && leanOf(id) < 0 ? v * (1 - Math.min(over, 4) * .06) : v; }; }
+// Any position for any position (KS, 2026-12-30). What a team needs only nudges the price now. Before, a man who would not start for them was
+// worth half and one of their starters cost up to half more, unless the same position came back, so fair deals had to be swaps at one spot.
+{ const old = fitOf; fitOf = function (a, tid, giving, ctx = NOCTX) {
+  if (!anyPos()) return old(a, tid, giving, ctx); const m = roster(tid).filter(p => p.pos === a.pos && p !== a && healthy(p)).map(raw).sort((x, y) => y - x), d = raw(a) - (m[LIMIT[a.pos] - 1] ?? 1);
+  if (giving) return d <= .1 || a.res ? 1 : 1.03 + clamp(d * .07, 0, .13) + (a.pos === 'QB' && raw(a) >= 3.75 && a.age <= 33 && stageOf(tid) !== 'reb' ? .08 : 0);
+  if (d > .2) return 1 + Math.min(.08, .02 + d * .04); return a.pos === 'QB' || a.pos === 'K' ? .75 : .93; // nobody needs a second passer that much
+}; }
