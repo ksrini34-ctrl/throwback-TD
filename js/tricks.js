@@ -6,6 +6,8 @@
 // show: who holds it while the fake runs, toss: the ball in the air between two of them, done: thrown or being run }.
 // On a halfback pass and the like the man who throws becomes F.qb, so aiming, pass rush and running with it all work for him too.
 const TRICK_MAX = 3; // a quarter
+// How a back or receiver throws on a trick play, on the 0.1 to 10 scale of the cards. College is a step lower. Anywhere else he keeps the lowest arm there is (NO_ARM in js/sim.js).
+const TRICK_THROW = { arm: 5, acc: 5.5, poi: 5 };
 const TRICKS = [
   { k: 'flea', t: 'Flea flicker', x: 'Hand off, get it back, throw deep', go: 'Wait for the pitch, then throw deep', main: 'F', b: 'out',
     r: { N: [[12, 0], [12, 9]], F: [[14, 0]], S: [[5, 0], [5, -5]], E: [[8, 0], [8, 9]] } },
@@ -109,7 +111,7 @@ Object.assign(F, {
   // The men who are fooled play the run until about this long after the snap.
   bite(t) { for (const e of this.def) if (e.fool && !e.rush) e.flt = Math.max(e.flt || 0, t + rnd(.1, .6) * clamp(this.D.react, .75, 1.2)); },
   tossTo(a, b, T, then) { this.trk.toss = { a, b, t: 0, T, x: a.x, y: a.y, then }; a.thr = .3; SND.play('throw'); },
-  // The ball is in the hands of a man who will throw it. Backs and receivers have no arm, accuracy or poise rating, so they throw with the lowest there is (NO_ARM in js/sim.js: 15 yards).
+  // The ball is in the hands of a man who will throw it. Backs and receivers have no throwing ratings, so they throw with TRICK_THROW.
   passer(e) {
     const T = this.trk; T.qb0 = T.qb0 || this.qb; const q0 = T.qb0; this.qb = this.carrier = e; e.route = null; e.wt = 0; e.tg = null; e.stalk = 0; this.res.thr = e.p; this.scram = 0;
     this.elig = this.elig.filter(o => o !== e); if (q0.route && !this.elig.includes(q0)) { this.elig.push(q0); q0.wt = Math.max(q0.wt || 0, .01); q0.cut = .8; q0.ri = q0.ri || 0; q0.tg = null; }
@@ -160,6 +162,7 @@ Object.assign(F, {
 });
 
 // ---- hooks into the field ----
+{ const old = F.thr; F.thr = function (p, a) { return this.trk?.qb0 && p.att[a] === undefined ? TRICK_THROW[a] - (L.college ? 1 : 0) : old.call(this, p, a); }; }
 { const old = F.target; F.target = function () { const T = this.trk; return !T ? old.call(this) : T.d.main ? this.man(T.d.main) : T.k === 'reverse' ? this.ws : null; }; } // whose name is gold
 { const old = F.setup; F.setup = function (...a) { this.clearTrick(); this.plain = null; const r = old.apply(this, a); this.screenOn(); return r; }; }
 { const old = F.reset; F.reset = function (...a) { this.clearTrick(); return old.apply(this, a); }; }

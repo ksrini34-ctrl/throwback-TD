@@ -73,7 +73,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 
 ## Version 3.4.0 — Arm strength, cuts with weight, a kicker's view and online trades
 
-- Arm strength on the card decides how far a man can throw: 15 yards at 0.1, 65 at 10, evenly between. It also sets ball speed and how well deep throws hold up. Whoever has no arm rating, such as a back or receiver on a trick play, throws with 0.1. Code: `armDistance`, `armEdge` and `NO_ARM` in `js/sim.js`.
+- Arm strength on the card decides how far a man can throw: 15 yards at 0.1, 65 at 10, evenly between. It also sets ball speed and how well deep throws hold up. Whoever has no arm rating throws with 0.1, except a back or receiver on a trick play: he gets an arm of 5 (about 40 yards) and an accuracy of 5.5, one less in college (`TRICK_THROW` in `js/tricks.js`). Code: `armDistance`, `armEdge` and `NO_ARM` in `js/sim.js`.
 - Cuts have weight and agility decides them, field goals and extra points are seen from behind the kicker, and trades in online leagues have the look of the Trades tab.
 - Careers made in 3.3.0 open as they are.
 
