@@ -12,7 +12,7 @@ const needSay = tid => { const n = needsOf(tid).map(k => POS_NAME[k].toLowerCase
 const nowVal = ids => sum(ids, id => { const a = asset(id); return a ? Math.max(0, isPick(a) ? pickValue(a) : playerValue(a)) : 0; });
 // Why a team puts the price it does on one piece, in a few words. giving: it is theirs, and you want it.
 function whyOf(a, tid, giving, ctx = NOCTX) {
-  const w = wantOf(a, tid), out = []; if (isPick(a)) { if (w > .3) out.push(giving ? 'they hold on to picks' : 'picks are what they want'); else if (w < -.3) out.push(giving ? 'they are happy to spend picks' : 'they would rather have players'); const g = teamRate(a.o); if (a.r === 1) out.push(pickValue(a) > (firstPay() ? 105 : youngPay() ? 45 : 34) ? 'likely an early pick' : pickValue(a) < (firstPay() ? 77 : youngPay() ? 31 : 25) ? 'likely a late pick' : 'likely in the middle'); return out; }
+  const w = wantOf(a, tid), out = []; if (isPick(a)) { if (w > .3) out.push(giving ? 'they hold on to picks' : 'picks are what they want'); else if (w < -.3) out.push(giving ? 'they are happy to spend picks' : 'they would rather have players'); const g = teamRate(a.o); if (a.r === 1) out.push(pickValue(a) > (realTrade() ? 59 : firstPay() ? 105 : youngPay() ? 45 : 34) ? 'likely an early pick' : pickValue(a) < (realTrade() ? 45 : firstPay() ? 77 : youngPay() ? 31 : 25) ? 'likely a late pick' : 'likely in the middle'); return out; }
   const y = Math.max(a.con?.yrs || 0, 0), d = market(a) - (a.con?.sal || 0), mates = roster(tid).filter(p => p.pos === a.pos && p !== a && !ctx.out.includes(p)).concat(ctx.inn.filter(p => p.pos === a.pos && p !== a)).map(raw).sort((x, z) => z - x), worst = mates[LIMIT[a.pos] - 1];
   if (!giving) out.push(worst === undefined || raw(a) > worst + .3 ? 'would start for them' : a.age > 25 ? 'would not start for them' : 'a backup for now'); else if (a.pos === 'QB' && fitOf(a, tid, true, ctx) >= 1.2) out.push('their franchise passer'); else if (!a.res && raw(a) > 2.4 && raw(a) - (worst ?? 1) >= 1) out.push('nobody good behind him');
   const pw = posW(a); if (raw(a) >= 2.8 && a.pos !== 'K') { if (pw >= 1.09) out.push('plays a prized position'); else if (pw <= .8) out.push('his position is easier to fill'); }
@@ -43,7 +43,7 @@ const pieceTxt = id => { const a = asset(id); return isPick(a) ? `a ${pickName(a
 function askTeam(lead) {
   const s = UI.tr; if (!s.theirs.length) return nope('First pick what you want from them.'); const r = tradeEval(s.tid, s.mine, s.theirs).ratio, bad = tradeProblem(s.tid, s.mine, s.theirs); if (r >= 1 && bad) return nope(bad);
   const more = r >= 1.1 && s.mine.length > 0, a = more ? sweeteners(s.tid, s.mine, s.theirs) : r >= 1 ? [] : waysToYes(s.tid, s.mine, s.theirs); if (!a.length) return nope(r >= 1 ? 'They already like this deal.' : '"You do not have what we need for that."');
-  UI.ways = { at: JSON.stringify([s.tid, s.mine, s.theirs]), a }; const txt = o => o.more ? `They add ${o.more.map(pieceTxt).join(' and ')}` : o.drop ? `Leave out ${o.drop.map(pieceTxt).join(' and ')}` : `You add ${o.add.map(pieceTxt).join(' and ')}`;
+  UI.ways = { at: JSON.stringify([s.tid, s.mine, s.theirs]), a }; const txt = o => o.txt ? o.txt : o.more ? `They add ${o.more.map(pieceTxt).join(' and ')}` : o.drop ? `Leave out ${o.drop.map(pieceTxt).join(' and ')}` : `You add ${o.add.map(pieceTxt).join(' and ')}`;
   modal(`<h2>${more ? 'They have room to add' : 'What would work'}</h2><p>${lead ? lead + ' ' : ''}${more ? `Your side is worth more, so ${esc(theT(s.tid))} would add one of these.` : `${esc(tname(s.tid))} would say yes to ${a.length > 1 ? 'any one of these' : 'this'}.`}</p><div class="opts" style="grid-auto-flow:row">${a.map((o, i) => `<button data-a="trway|${i}">${esc(txt(o))}</button>`).join('')}</div><div class="row end">${btn('close', 'Back')}</div>`);
 }
 // ---- who would help you ----
@@ -68,7 +68,7 @@ function pastTrades() {
 }
 Object.assign(ACT, {
   trwhy() { whyCard(); }, trhelp() { UI.sub.hp = needsOf(me())[0] || 'WR'; ACT.sub('ts', 'help'); }, trpast() { ACT.sub('ts', 'past'); },
-  trway(i) { const s = UI.tr, w = UI.ways, o = w?.a[+i]; closeModal(); if (!o || w.at !== JSON.stringify([s.tid, s.mine, s.theirs])) return; if (o.add) s.mine.push(...o.add); if (o.more) s.theirs.push(...o.more); if (o.drop) s.theirs = s.theirs.filter(id => !o.drop.includes(id)); render(); },
+  trway(i) { const s = UI.tr, w = UI.ways, o = w?.a[+i]; closeModal(); if (!o || w.at !== JSON.stringify([s.tid, s.mine, s.theirs])) return; if (o.add) s.mine.push(...o.add); if (o.more) s.theirs.push(...o.more); if (o.out) s.mine = s.mine.filter(id => !o.out.includes(id)); if (o.drop) s.theirs = s.theirs.filter(id => !o.drop.includes(id)); render(); },
   tgo(id, g) { const p = P(id); UI.tr = { tid: p.tid, mine: [g[0] === 'k' ? g : +g], theirs: [p.id] }; ACT.sub('ts', ''); },
 });
 // ---- the cap after a trade ----

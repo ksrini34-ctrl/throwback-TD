@@ -6,7 +6,8 @@
 // 6 lets good, great and elite players keep most of their value when they are old (KS, 2026-12-30),
 // 7 has firsts worth more than twice as much: Justin Jefferson and a mid first get Jaxon Smith-Njigba (KS, 2026-12-30),
 // 8 makes that hold in a league under way: a man you traded for this season is not marked down much, buyers want firsts too, and a team asks no
-// extra for its star when another star comes back.
+// extra for its star when another star comes back,
+// 9 is KS's trade logic (js/tradelogic.js): four team states, needs, contracts, and picks priced after real NFL trades.
 const newPrices = () => !!L && !L.college && (!L.online || L.tv >= 2);
 const anyPos = () => newPrices() && (!L.online || L.tv >= 3);
 const packages = () => newPrices() && (!L.online || L.tv >= 4);
@@ -14,8 +15,9 @@ const youngPay = () => packages() && (!L.online || L.tv >= 5);
 const oldPay = () => youngPay() && (!L.online || L.tv >= 6);
 const firstPay = () => oldPay() && (!L.online || L.tv >= 7);
 const starSwap = () => firstPay() && (!L.online || L.tv >= 8);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 8; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 8; L.rt = 312; nfl306Rerate(); return old(...a); }; }
+const realTrade = () => starSwap() && (!L.online || L.tv >= 9);
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 9; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 9; L.rt = 312; nfl306Rerate(); return old(...a); }; }
 
 // Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.
