@@ -89,3 +89,5 @@
  .plvrow{grid-template-columns:44px minmax(16px,1fr) minmax(84px,auto) minmax(16px,1fr) 44px;gap:7px}.pltx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.plask{gap:12px}:is(.plp,#_#_) .plask .fc{width:84px;height:84px}:is(.plp,#_#_) .plask h1{font-size:28px}
  .pldlg .fodh{margin:-16px -16px 12px!important}
 }
+
+.plform{font:700 .9em var(--body);text-decoration:none;color:#3fae5a}.plform.dn{color:#d2553f}

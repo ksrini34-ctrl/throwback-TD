@@ -72,7 +72,7 @@ Object.assign(ACT, {
   },
   gdrate(id) {
     const p = P(id); if (!p || p.tid < -1 || !god('rate')) return; const from = UI.from, half = v => Math.round(v * 2) / 2; UI.gd = { p: p.id, att: { ...p.att }, iq: iqOf(p), pot: p.pot };
-    modal(`<h2>${esc(full(p))}, ${spotOf(p)}</h2><div class="lsx">${line('Rating', `<span id="gds">${ovrH(raw(p))}</span>`)}</div><div class="cxsls">${Object.keys(WEIGHT[p.pos]).map(k => slideRow('gdr|' + k, ATTR[k], half(p.att[k]))).join('')}${slideRow('gdr|iq', 'Football IQ', half(iqOf(p)))}${slideRow('gdr|pot', 'Could become', half(p.pot), .5, 5, .5, v => ovrOf(v))}</div><div class="row end">${btn('p|' + p.id, 'Back')}${btn('gdrok', 'Save', 'go')}</div>`); UI.from = from;
+    modal(`<h2>${esc(full(p))}, ${spotOf(p)}</h2><div class="lsx">${line('Rating', `<span id="gds">${ovrHP(p)}</span>`)}</div><div class="cxsls">${Object.keys(WEIGHT[p.pos]).map(k => slideRow('gdr|' + k, ATTR[k], half(p.att[k]))).join('')}${slideRow('gdr|iq', 'Football IQ', half(iqOf(p)))}${slideRow('gdr|pot', 'Could become', half(p.pot), .5, 5, .5, v => ovrOf(v))}</div><div class="row end">${btn('p|' + p.id, 'Back')}${btn('gdrok', 'Save', 'go')}</div>`); UI.from = from;
   },
   gdrok() {
     const d = UI.gd, p = P(d?.p); if (!p || !god('rate')) return closeModal(); const was = raw(p); for (const k of Object.keys(WEIGHT[p.pos])) { p.att[k] = clamp(d.att[k], 1, 10); if (ABS_ATTR[k] && p.athCap) p.athCap[k] = Math.max(p.athCap[k] || 0, p.att[k]); }

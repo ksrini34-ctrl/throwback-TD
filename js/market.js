@@ -39,7 +39,7 @@ function sweeteners(tid, mine, theirs) {
   const left = nowVal(mine) - nowVal(theirs), ok = id => { const t = [...theirs, id]; return tradeEval(tid, mine, t).ratio >= 1 && !tradeProblem(tid, mine, t); }, c = tradeIds(tid).filter(id => !theirs.includes(id)).map(id => ({ id, a: asset(id), v: nowVal([id]) })).filter(x => x.v >= 2 && x.v <= left).sort((a, b) => b.v - a.v), out = [];
   for (const f of [x => isPick(x.a), x => !isPick(x.a) && upgrade(x.a), x => !isPick(x.a) && youth(x.a)]) { const x = c.filter(f).slice(0, 25).find(x => !out.some(o => o.more[0] === x.id) && ok(x.id)); if (x) out.push({ more: [x.id], v: x.v }); } return out;
 }
-const pieceTxt = id => { const a = asset(id); return isPick(a) ? `a ${pickName(a)} pick` : `${spotOf(a)} ${full(a)}, ${ovrOf(raw(a))} overall, ${a.age}, ${money(a.con?.sal || 0)}`; };
+const pieceTxt = id => { const a = asset(id); return isPick(a) ? `a ${pickName(a)} pick` : `${spotOf(a)} ${full(a)}, ${ovrNow(a)} overall, ${a.age}, ${money(a.con?.sal || 0)}`; };
 function askTeam(lead) {
   const s = UI.tr; if (!s.theirs.length) return nope('First pick what you want from them.'); const r = tradeEval(s.tid, s.mine, s.theirs).ratio, bad = tradeProblem(s.tid, s.mine, s.theirs); if (r >= 1 && bad) return nope(bad);
   const more = r >= 1.1 && s.mine.length > 0, a = more ? sweeteners(s.tid, s.mine, s.theirs) : r >= 1 ? [] : waysToYes(s.tid, s.mine, s.theirs); if (!a.length) return nope(r >= 1 ? 'They already like this deal.' : '"You do not have what we need for that."');

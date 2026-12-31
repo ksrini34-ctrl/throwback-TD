@@ -18,8 +18,8 @@ function seasonWorth(p, s = p.st) {
     case 'QB': return impact(p, s) + (passerRate(s) - 90) * .09 * Math.min(17, v('gp'));
     case 'RB': case 'WR': case 'TE': return (v('ry') + v('rcy')) * .1 + (v('rtd') + v('rctd')) * 6 + v('rc') * .25 - v('fum') * 3 - v('drp') * .7;
     case 'DL': return v('sk') * 6 + v('tfl') * 1.5 + v('prs') * .5 + v('tk') * .35 + v('ff') * 4 + v('int') * 8 + v('pbu') * 2 + v('dtd') * 8;
-    case 'LB': return v('tk') * .55 + v('sk') * 6 + v('tfl') * 1.5 + v('prs') * .5 + v('int') * 8 + v('pbu') * 1.8 + v('ff') * 4 + v('dtd') * 8 - v('mtk') * .4;
-    case 'DB': return v('int') * 7 + v('pbu') * 2 + v('tk') * .3 + v('ff') * 4 + v('sk') * 5 + v('dtd') * 8 - v('mtk') * .4 - (v('yda') - v('tga') * 5.2) * .05;
+    case 'LB': return v('tk') * .55 + v('sk') * 6 + v('tfl') * 1.5 + v('prs') * .5 + v('int') * 8 + v('pbu') * 1.8 + v('ff') * 4 + v('dtd') * 8 - v('mtk') * .4 + coverSaved('LB', s) * .06;
+    case 'DB': return v('int') * 7 + v('pbu') * 2 + v('tk') * .3 + v('ff') * 4 + v('sk') * 5 + v('dtd') * 8 - v('mtk') * .4 + coverSaved('DB', s) * .08;
     default: return impact(p, s);
   }
 }
@@ -110,6 +110,7 @@ const GROUP = { QB: ['quarterback', 'quarterbacks'], RB: ['running back', 'runni
 function reasons(k, f) {
   const a = [], p = f.p; if (k === 'Comeback player') a.push(f.out >= 17 ? 'Missed all of last season' : `Missed ${f.out} games last season`);
   if (f.rec.length) a.push(`Set the league record for ${andList(f.rec.map(l => l[1]))}`); const led = f.led.filter(l => !f.rec.includes(l)); if (led.length) a.push(`Led the league in ${andList(led.slice(0, 2).map(l => l[1]))}`); else if (f.rate) a.push('Had the best passer rating in the league');
+  if (k.startsWith('Defensive') && ['LB', 'DB'].includes(p.pos) && p.st.tga >= 30 && p.st.tda !== undefined && coverRate(p.st) < 70) a.push(`Allowed a ${coverRate(p.st).toFixed(1)} passer rating in coverage`);
   if (k.endsWith('rookie') && p.dr) a.push(p.dr.r > 3 && !p.dr.n ? 'Was never drafted' : p.dr.r === 1 ? 'First-round pick' : p.dr.r === 2 ? 'Second-round pick' : 'Round '+p.dr.r+' pick');
   if (k === 'Blocker') a.push(f.p.st.ska ? `Gave up ${plural(p.st.ska, 'sack')} on ${p.st.pbs} pass plays` : `No sacks allowed on ${p.st.pbs} pass plays`);
   const s = seedTalk(f.seed); if (s && ['MVP', 'Offensive player', 'Defensive player'].includes(k)) a.push(`${recStr(f.t)} and ${s}`); if (f.miss > 2) a.push(`Did it in ${p.st.gp} games`); if (f.won.some(x => x.slice(5).startsWith(k))) a.push('Won it last year too');

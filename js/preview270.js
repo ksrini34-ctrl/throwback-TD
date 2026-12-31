@@ -1,7 +1,7 @@
 // 2.7 preview: shared football presentation, college careers, history and local exhibition.
 // Contracts continue to be handled exclusively by the existing professional career path.
 const C270_KEYS=[['py','Passing yards'],['ptd','Passing TD'],['ry','Rushing yards'],['rtd','Rushing TD'],['rcy','Receiving yards'],['rctd','Receiving TD'],['rc','Receptions'],['tk','Tackles'],['sk','Sacks'],['int','Interceptions']];
-const c270OVR=p=>ovrOf(raw(p));
+const c270OVR=p=>ovrNow(p);
 function c270Archetype(p){
  const a=p.att||{},v=k=>a[k]||4, win=x=>x.sort((a,b)=>b[1]-a[1])[0][0];
  const by={QB:[['Pocket passer',(v('acc')+v('arm'))/2],['Dual threat',(v('spd')+v('agi'))/2],['Field general',v('poi')]],RB:[['Power back',v('pow')],['Elusive back',(v('spd')+v('agi'))/2],['Receiving back',v('hnd')]],WR:[['Deep threat',v('spd')],['Route runner',v('rte')],['Possession receiver',(v('hnd')+v('ctc'))/2]],TE:[['Receiving TE',(v('rte')+v('hnd'))/2],['Blocking TE',v('blk')]],OT:[['Pass protector',v('pbk')],['Run blocker',v('rbk')]],IOL:[['Pass protector',v('pbk')],['Run blocker',v('rbk')]],DL:[['Pass rusher',v('prs')],['Run stopper',v('run')]],LB:[['Coverage LB',v('cov')],['Run stopper',v('run')],['Blitzer',v('prs')]],DB:[['Coverage DB',v('cov')],['Ball hawk',v('hnd')],['Physical DB',v('tkl')]],K:[['Accurate kicker',v('kac')],['Power kicker',v('leg')]]};

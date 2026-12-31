@@ -12,7 +12,7 @@ const tfDeal = p => `Age ${p.age}, ${p.con?.yrs ? foYears(p.con.yrs) + ' left' :
 
 // ---- what you give ----
 function tfGive(o) {
-  const has = new Set(o.give), A = o.give.map(asset).filter(Boolean), v = sum(A, fairOf), chip = a => `<button class="tfchip" data-a="${o.tog}|${a.id}" title="Take out of the package" aria-label="Take out ${esc(giveName(a.id))}">${isPick(a) ? `<b>R${a.r}</b><span>${a.y}</span>` : `${foChip(a.pos, foSpot(a))}<span>${esc(nm(a))}</span>${ovrH(raw(a))}`}<u aria-hidden="true">✕</u></button>`;
+  const has = new Set(o.give), A = o.give.map(asset).filter(Boolean), v = sum(A, fairOf), chip = a => `<button class="tfchip" data-a="${o.tog}|${a.id}" title="Take out of the package" aria-label="Take out ${esc(giveName(a.id))}">${isPick(a) ? `<b>R${a.r}</b><span>${a.y}</span>` : `${foChip(a.pos, foSpot(a))}<span>${esc(nm(a))}</span>${ovrHP(a)}`}<u aria-hidden="true">✕</u></button>`;
   const men = o.pos === 'Picks' ? [] : roster(me()).filter(p => o.pos === 'All' || p.pos === o.pos).map(p => [p, fairOf(p)]).sort((a, b) => b[1] - a[1]).map(x => x[0]), picks = ['All', 'Picks'].includes(o.pos) ? L.picks.filter(k => k.own === me() && !usedPick(k)).sort((a, b) => a.y - b.y || a.r - b.r) : [];
   const row = p => foRow(p, { a: `${o.tog}|${p.id}`, sel: has.has(p.id), note: tfDeal(p), tag: has.has(p.id) ? 'In' : justSigned(p) ? 'Just signed' : p.inj ? outT(p) : '', tagc: has.has(p.id) ? '' : p.inj && !justSigned(p) ? 'fored' : 'foquiet' });
   return `<section class="tfgive" aria-label="What you give"><div class="fot"><h2>You give</h2>${A.length ? foBtn(o.clear, 'Clear') : ''}</div>
@@ -28,8 +28,8 @@ function tfBlockSide() { // offers for your trade block: who is listed
 function tfCard(x, i, o, hero, beats) {
   const t = T(x.tid), A = x.theirs.map(asset).filter(Boolean), ps = A.filter(a => !isPick(a)).sort((a, b) => fairOf(b) - fairOf(a)), pk = A.filter(isPick), p = ps[0], room = hero ? roomAfter(me(), x.mine, x.theirs) : 0, up = q => beats(q) ? `<em class="good">${beats(q)}</em>` : '';
   return `<button class="tfcard ${hero ? 'tfhero' : ''}" style="--tc:${t.c1};--tc2:${t.c2}" data-a="${o.open}|${i}" aria-label="Open the offer from ${esc(tname(x.tid))}"><span class="tfteam">${helmet(t, hero ? 48 : 36)}<span class="fon"><b>${esc(t.name)}</b><small>${o.block ? 'for ' + esc(giveName(x.mine[0])) : recStr(t)}</small></span>${o.tag?.(x) || foStage(x.tid)}</span>
-    ${p ? `<span class="tflead">${face(p)}<span class="fon"><b>${esc(hero ? full(p) : nm(p))}</b><small>${foChip(p.pos, foSpot(p))} ${tfDeal(p)}, ${money(p.con?.sal || 0)}</small>${up(p)}</span>${ovrH(raw(p))}</span>` : ''}
-    ${ps.length > 1 || pk.length ? `<span class="tfplus">${ps.slice(1).map(q => `<span class="tfman">${foChip(q.pos, foSpot(q))}<span class="fon"><b>${esc(nm(q))}</b><small>Age ${q.age}, ${money(q.con?.sal || 0)}</small></span>${ovrH(raw(q))}</span>`).join('')}${pk.map(k => `<span class="tfpick"><b>R${k.r}</b> ${k.y}${k.o !== k.own ? ' from ' + T(k.o).ab : ''}</span>`).join('')}</span>` : ''}
+    ${p ? `<span class="tflead">${face(p)}<span class="fon"><b>${esc(hero ? full(p) : nm(p))}</b><small>${foChip(p.pos, foSpot(p))} ${tfDeal(p)}, ${money(p.con?.sal || 0)}</small>${up(p)}</span>${ovrHP(p)}</span>` : ''}
+    ${ps.length > 1 || pk.length ? `<span class="tfplus">${ps.slice(1).map(q => `<span class="tfman">${foChip(q.pos, foSpot(q))}<span class="fon"><b>${esc(nm(q))}</b><small>Age ${q.age}, ${money(q.con?.sal || 0)}</small></span>${ovrHP(q)}</span>`).join('')}${pk.map(k => `<span class="tfpick"><b>R${k.r}</b> ${k.y}${k.o !== k.own ? ' from ' + T(k.o).ab : ''}</span>`).join('')}</span>` : ''}
     ${hero ? `<span class="tfend"><small>Cap room after: ${money(room)}</small><i class="fob fogo">Open this deal</i></span>` : ''}</button>`;
 }
 function tfGet(o) {
