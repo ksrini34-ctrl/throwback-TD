@@ -1,7 +1,3 @@
-## 3.23.0 — In-game chat
-
-A small chat box in every online game (live game) for the two players and the people from the league who watch it. Run `supabase/ingame-chat.sql` in the Supabase SQL editor before it works online. Files: `js/ingame-chat.js`, `supabase/ingame-chat.sql`. Browser test not run for this version: it needs Postgres and Chromium, so the only check so far is a syntax check.
-
 ## 3.22.0 — Player acquisition and friends
 
 Direct player trade packages, friend DMs, invite banners and an all-new free agency browser. [Release and deployment notes](docs/UPDATE-3.22.0.md).
