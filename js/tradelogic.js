@@ -24,6 +24,8 @@ const tlOvr = p => ovrLine(raw(p), OVR_PRO), tlOver = p => (p.con?.sal || 0) > 1
   outYears(p).forEach((s, i) => { if (s < now) s = now - (now - s) * (1 - (p.pos === 'RB' ? .85 : .65) * q); v += TV_OVR(s, qb, low) * YEARW[i] * (i < own ? 1 : .6); });
   // An old star keeps more of his price than an ordinary man of his age. Whoever could retire any year loses a bit.
   const f = tlLine(TL.AGE[kindOf(p)] || TL.AGE[p.pos] || TL.AGE.X, p.age); v *= (kindOf(p) === 'RB' ? .74 : kindOf(p) === 'IOL' && bigTrade() ? 1 : kindOf(p) === 'IOL' && iolTrade() ? .85 : TV_POS[kindOf(p)] ?? 1) * (f >= 1 ? f : 1 - (1 - f) * (1 - .4 * q)) * (1 - .06 * clamp(p.age - DECLINE[p.pos] - (p.pos === 'RB' ? 4 : 2), 0, 6)); v += tvYoung(p, v);
+  // Stars (general rule): a 90+ player costs more in trades at any position but runners.
+  if (bigTrade() && p.pos !== 'K' && kindOf(p) !== 'RB' && v > 0 && ovrLine(raw(p), OVR_PRO) >= 90) v *= 1.25;
   // Youth premium (KS, 2026-12-31): a 24 to 28 year old at 76 to 88 overall is worth at least 20 to 45, as he was in the real trades. His contract still counts.
   if (youthTrade() && p.age >= 24 && p.age <= 28 && p.pos !== 'K') { const o = ovrLine(raw(p), OVR_PRO); if (o >= 76 && o <= 88) v = Math.max(v, 20 + (o - 76) * 25 / 12); }
   if (v > 0 && y && !dealOver(p)) { // the longer the deal, the more it counts. A bad one on somebody who cannot play is a price of its own.
