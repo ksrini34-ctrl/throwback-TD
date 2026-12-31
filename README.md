@@ -20,6 +20,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - `js/tradelogic.js` (all numbers in `TL`): contending, buying, selling and rebuilding teams each see veterans, young players and picks their own way; needs, positions they are set at, contracts from -28% to +28%, 10% off a pick per year, draft week, division rivals, three pieces for one star, at most two picks of one round, firsts for veterans, quarterbacks of contenders in the season.
 - A first is about 38 late, 52 in the middle and 89 at the very top (it was 66, 90 and 152), a second 25, a third 12. The part of a player's price above 50 counts for about half (`TL.TOP`), because a star costs one first and a bit in real trades and the very best cost two firsts and more.
 - Every no has a reason (`tradeNo`) and a counteroffer (`waysToYes`): a pick more, a better pick, or one of their bad contracts. Trades between computer teams (`tlSell`, `dumpDeal`) follow the same rules, within 5%.
+- Buying and selling teams are more aggressive (KS, 2026-12-31): a buyer spends its picks for 15% less, a seller lets a veteran go for 15% less, buyers pay more for players, sellers want picks more.
 - Online: `L.tv` 9, "up" move v 314. At release run `league_up` from `supabase/schema.sql` once the live site serves this version, not before.
 
 ## Version 3.11.0 — Scrambling, coverage and dynamic ratings
