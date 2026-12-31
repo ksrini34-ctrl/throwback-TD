@@ -7,7 +7,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
   for (const n of ['Ann', 'Ben', 'Cal']) await S.pool.query("insert into public.players(user_id,tag,name) values($1,$2,$3) on conflict(user_id) do update set name=$3", [id(n), 'tag' + n.toLowerCase(), n]);
   const two = [id('Ann'), id('Ben')].sort(); await S.pool.query("insert into public.friends(a,b,by_user,status) values($1,$2,$1,'yes')", two);
   const play = async (p, pts) => {
-    await p.evaluate(() => { ACT.c271leaguehome(); }); await p.click('.wk-band'); await p.waitForFunction(() => WK.board); await p.click('#sheet [data-a=wkgo]'); await p.click('[data-a=bskick]'); await p.waitForFunction(() => Game.G);
+    await p.evaluate(() => { ACT.c271leaguehome(); }); await p.click('#hs [data-a=weekly]'); await p.waitForFunction(() => WK.board); await p.click('#sheet [data-a=wkgo]'); await p.click('[data-a=bskick]'); await p.waitForFunction(() => Game.G);
     const same = await p.evaluate(() => c271Hash(Object.values(L.pl).filter(p => p.tid === BS.cx.x.mine || p.tid === BS.cx.x.opp).map(p => nm(p) + raw(p).toFixed(3)).sort().join() + BS.cx.S.wx + BS.cx.S.wind)); await p.waitForFunction(() => WK.board.rows.find(r => r.me).tries > 0);
     await p.evaluate(n => { Game.G.sc[Game.mine] += n; Game.G.over = true; Game.end(); }, pts); await p.waitForFunction(() => WK.board.rows.find(r => r.me).score !== null); return same;
   };

@@ -201,7 +201,8 @@ ACT.bsocc = s231Position(id => { if (UI.r23ex) { UI.r23ex.occ = id; ACT.r23ex();
   const x = UI.r23ex, l = bsLeague(), o = bsOcc(l, x.occ); let h = old(); h = h.replace(/<div class="v2row"><button[^>]*data-a="v3tourNew"[\s\S]*?<\/div>(?=<\/main>)/, '');
   const cards = BS_OCC[l].map(k => `<button class="bs-occ ${k.id === o.id ? 'selected' : ''}" data-a="bsocc|${k.id}" aria-pressed="${k.id === o.id}" style="--a:${k.c?.[0] || '#214941'};--b:${k.c?.[1] || '#e8ba57'}">${bsEmblem({ art: k.art || 'star', c: k.c || ['#214941', '#9fb8ae'] }, 46)}<span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span></button>`).join('');
   if (o.neutral) { const re = /(?:<button[^>]*data-a="r23exset\|home\|\d"[^>]*>[^<]*<\/button>)+/; h = h.replace(re, '<span class="bs-neutral">Neutral site</span>'); }
-  return h.replace('<main class="v2body">', '<main class="v2body">' + bsTabs('play') + polPanel('The occasion', '<div class="bs-occs">' + cards + '</div>'));
+  h = h.replace('<main class="v2body">', '<main class="v2body">' + bsTabs('play') + polPanel('The occasion', '<div class="bs-occs">' + cards + '</div>'));
+  const t = typeof mcParse === 'function' && mcParse(h), ps = t && t.querySelectorAll ? [...t.querySelectorAll('.v2body>.v2panel')] : [], m = ps.find(p => p.querySelector('.r23-match,[data-r23-ex="mine"],[data-a^="c271exschool"]')); if (!m || ps[0] === m) return h; ps[0].before(m); const box = document.createElement('div'); box.append(t); return box.innerHTML; // the teams come first
 }; }
 { const old = ACT.r23exstart; ACT.r23exstart = () => { const x = UI.r23ex; if (!x) return; const o = bsOcc(bsLeague(), x.occ); return o.lvl ? bsLaunch({ x: { ...x }, occ: o.id }) : old(); }; }
 

@@ -46,6 +46,18 @@
 .hsbands .hsgo>.hm{width:76px}
 #hs .hstoday{--tc:var(--flag);--tc2:var(--flag);background:var(--deep);box-shadow:none}#hs .hstoday:hover{background:color-mix(in srgb,var(--flag) 14%,var(--deep))}#hs .hstoday b{color:var(--title)}
 #hs .hsweek{display:grid;justify-items:center;min-width:76px;font:400 48px/.8 var(--head);color:var(--flag)}#hs .hsweek small{margin-bottom:7px;color:var(--ink)!important}
+/* ---- quick games under the careers, and the four picks on the title page ---- */
+#hs.hsmodes .hsrow{flex-shrink:0}.hsmodes .hsrow{grid-auto-rows:minmax(230px,1fr)}
+.hsquick{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:14px;flex:none}
+#hs .hsquick .hstile{grid-template:78px auto/minmax(0,1fr)}#hs .hsquick .hscopy{padding:9px 12px 11px}
+#hs .hsquick .hscopy b{font-size:clamp(20px,2vw,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hs .hspicks .hstile{grid-template:minmax(72px,auto)/auto minmax(0,1fr);align-items:center;padding-left:18px}#hs .hspicks .mcicon{width:33px;height:33px;color:var(--flag)}#hs .hspicks .hscopy{align-content:center;gap:4px;padding:8px 12px}
+#hs .hspicks .hscopy em{font-size:17px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){.hspicks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:900px) and (min-height:481px){.hsquick:not(.hspicks){grid-template-columns:repeat(3,minmax(0,1fr))}#hs .hsquick .hscopy b{font-size:24px}}
+@media(max-width:700px){.hsquick{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#hs .hsquick .hstile{grid-template:56px auto/minmax(0,1fr)}#hs .hspicks .hstile{grid-template:minmax(60px,auto)/auto minmax(0,1fr);padding-left:12px}#hs .hspicks .mcicon{width:22px;height:22px}#hs .hsquick .hscopy b{font-size:23px;white-space:normal}#hs .hspicks .hscopy em{white-space:normal}}
+@media(max-width:360px){.hsquick{grid-template-columns:minmax(0,1fr)!important}}
+@media(orientation:landscape) and (max-height:480px){.hsquick{gap:10px}.hspicks{grid-template-columns:repeat(4,minmax(0,1fr))}#hs .hsquick .hstile{grid-template-rows:38px auto}#hs .hspicks .hstile{grid-template:52px/auto minmax(0,1fr);padding-left:10px}#hs .hspicks .mcicon{width:22px;height:22px}#hs .hsquick .hscopy{padding:5px 8px 6px}#hs .hsquick .hscopy b{font-size:20px}#hs .hspicks .hscopy em{font-size:15px}}
 /* ---- head and foot ---- */
 #hs>.hshead{display:flex;align-items:center;gap:8px 20px;min-height:76px;padding-block:14px 12px;border-bottom:2px solid var(--line)}
 #hs .hshead h1{margin:0;font:400 clamp(34px,4.4vw,56px)/.9 var(--head);letter-spacing:0;text-transform:uppercase;color:var(--title);text-shadow:none;min-width:0}
