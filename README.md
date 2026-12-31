@@ -2,12 +2,19 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next — Exhibitions with friends
+## Version 3.13.0 — Exhibitions with friends
 
 - An online exhibition has the setup of one on this device: NFL, fictional, college or a saved league's rosters, uniform and starters for each player, occasion, weather, time of day, style, length and difficulty. A saved league stays on the host's device.
 - Tournaments with friends (4 or 8 teams, code or invite). The computer takes the free teams. All rosters are stored once at the start. The service keeps the bracket; games between computer teams are simmed by whichever device looks first.
 - Exhibition challenges show friends' stars, best results and playoff titles. Results kept on a device go to the first account that signs in there.
 - `js/exonline.js`, `css/exonline.css`. Run `supabase/exhibition.sql` once, after `schema.sql` and `friends.sql`. It only adds. Test: `tests/exonline-browser.cjs` (`ONLY=1`, `2` or `3` for one part).
+
+## Version 3.13.0 — The lines matter more
+
+- A lineman's distance from an average starter now counts more: `TRENCH` and `trenchEdge()` in js/sim.js, used in js/field.js (each block, how fast a free rusher gets home) and in `sideUnits()` for simulated games.
+- Set so that a normal matchup plays as before on every level. Measure it with `node tests/lines.cjs field 480` and `node tests/lines.cjs sim 0 960`.
+- Ratings, prices and saves are unchanged. Online, only games simulated from now on differ; saved results are never replayed.
+
 ## Version 3.12.0 — KS's trade logic, picks priced after real NFL trades
 
 - `js/tradelogic.js` (all numbers in `TL`): contending, buying, selling and rebuilding teams each see veterans, young players and picks their own way; needs, positions they are set at, contracts from -28% to +28%, 10% off a pick per year, draft week, division rivals, three pieces for one star, at most two picks of one round, firsts for veterans, quarterbacks of contenders in the season.

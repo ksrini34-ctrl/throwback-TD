@@ -57,13 +57,21 @@ function pickBack(sd, dn, tg, yl) {
 }
 // What a 5-star player at his spot brings on a good day. Opponents are pulled toward it by DIFF.star in games you play; ratings on their cards do not change.
 const STAR_DAY = 8.8, starBody = (p, a) => physMid(p, a) + (physLimit(p, a) - physMid(p, a)) * .7;
+// How much the lines decide. trenchEdge: how far a lineman is from an average starter (about -3 to 3, 0 for anybody else), from his own rating, so the
+// difficulty lift on opponents does not count twice. TRENCH: how many times over that counts on top of the rating itself, p and r for passes and runs on
+// the field, sp and sr in simulated games. free and go: how long nobody picks up a rusher who beat his man, and how fast he gets home, by how much better
+// he is (mid takes the usual winner's edge off). lift and up (for lifted opponents) keep two average lines where they were. Measure: tests/lines.cjs.
+const TRENCH = { p: 1, r: 1.5, sp: 1, sr: .5, free: .16, go: .06, mid: 1.6, lift: .6, up: 1.3 }, trenchMid = dl => L?.college ? 6.05 : dl ? 7.2 : 7;
+const trenchEdge = (s, p, a) => p.pos === 'DL' || p.pos === 'OT' || p.pos === 'IOL' ? s.own(p, a) - trenchMid(p.pos === 'DL') : 0;
 // What the units on a side add up to. Worked out again when a halftime change moves somebody's ratings (halftime.js).
 function sideUnits(s) {
   const { lu, e } = s;
   s.pb = avg(s.ol, p => e(p, 'pbk')); s.rbk = avg(s.ol, p => e(p, 'rbk') * .8 + e(p, 'str') * .2) * .85 + e(lu.TE[0], 'blk') * .15;
+  s.pb += avg(s.ol, p => trenchEdge(s, p, 'pbk')) * TRENCH.sp; s.rbk += avg(s.ol, p => trenchEdge(s, p, 'rbk')) * TRENCH.sr;
   const wt = (p, a, b) => p.spot === 'EDGE' ? a : b;
   s.rush = sum(lu.DL, p => e(p, 'prs') * wt(p, 1.15, .85)) / 4 * .82 + avg(lu.LB, p => e(p, 'prs')) * .18;
   s.runD = sum(lu.DL, p => (e(p,'run')*.85+e(p,'str')*.15) * wt(p, .85, 1.15)) / 4 * .48 + avg(lu.LB, p => e(p, 'run')*.75 + e(p,'tkl')*.25) * .52 + (lu.DB.filter(p => p.spot === 'S').length - 2) * .12; // a third safety helps against the run, a third corner against the pass
+  s.rush += avg(lu.DL, p => trenchEdge(s, p, 'prs')) * TRENCH.sp; s.runD += avg(lu.DL, p => trenchEdge(s, p, 'run')) * TRENCH.sr;
   s.cov = avg(lu.DB, p => e(p, 'cov') * (p.spot === 'S' ? .95 : 1.05)) * .67 + avg(lu.LB, p => e(p, 'cov')) * .33;
 }
 function side(tid, extra = 0, star = 0) {
