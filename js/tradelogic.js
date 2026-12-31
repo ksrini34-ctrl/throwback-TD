@@ -5,8 +5,8 @@
 const TL = {
   BUNDLE_TAX: .92, STATE_TOLERANCE: 1, RIVAL: 1.06, EAGER: .96, VET_FIRST: 1.35, DRAFT_WEEK: .08, REB_ROOM: 15, REDUNDANT: .82, TOP: .52, // the part of a price above 50 counts this much, so stars cost one to two firsts and a bit, as in real trades
   //            contending, buying, selling, rebuilding
-  VET: { con: 1.18, buy: 1.12, sell: .88, reb: .75 }, YOUNG: { con: 1.02, buy: 1.05, sell: 1.12, reb: 1.22 },
-  PICK: [0, { con: .78, buy: .85, sell: 1.15, reb: 1.28 }, { con: .84, buy: .9, sell: 1.1, reb: 1.18 }, { con: .88, buy: .93, sell: 1.06, reb: 1.12 }],
+  VET: { con: 1.18, buy: 1.16, sell: .78, reb: .75 }, YOUNG: { con: 1.02, buy: 1.1, sell: 1.18, reb: 1.22 }, // buying and selling teams are more aggressive (KS, 2026-12-31)
+  PICK: [0, { con: .78, buy: .78, sell: 1.22, reb: 1.28 }, { con: .84, buy: .84, sell: 1.17, reb: 1.18 }, { con: .88, buy: .88, sell: 1.12, reb: 1.12 }],
   DUMP: { con: .7, buy: .8, sell: 1.05, reb: 1.1 },
   // Age to share of the price, straight lines between the points.
   AGE: { RB: [[25, 1.05], [27, .78], [29, .52], [33, .25]], QB: [[34, 1.08], [36, .9], [38, .9], [39, .7], [43, .35]], WR: [[28, 1.05], [30, .82], [35, .45]], CB: [[28, 1.05], [30, .82], [35, .45]], X: [[29, 1.04], [31, .84], [36, .5], [39, .35]] },
@@ -34,7 +34,8 @@ function tlState(a, id) {
   return k === 'reb' && a.con?.yrs === 1 ? m * .94 : m;
 }
 // What a team gives up counts at its plain price. A piece you only just traded for earns nothing extra, so passing it around does not pay.
-{ const old = stagePrice; stagePrice = function (a, id, giving) { if (!realTrade()) return old(a, id, giving); if (giving || id === me()) return 1; const m = tlState(a, id); return a.fl > clockNow() ? Math.min(1, m) * .97 : m; }; }
+{ const old = stagePrice; stagePrice = function (a, id, giving) { if (!realTrade()) return old(a, id, giving); if (id === me()) return 1; const k = stageOf(id); // a buying team spends picks easily, a selling team lets go of veterans for less (KS, 2026-12-31)
+  if (giving) return isPick(a) ? (k === 'buy' ? .85 : 1) : k === 'sell' && a.age >= 27 ? .85 : 1; const m = tlState(a, id); return a.fl > clockNow() ? Math.min(1, m) * .97 : m; }; }
 // How badly a team needs a position: 0 is fine, 1 is a hole. From .6 on it pays extra.
 const tlMates = (tid, pos, a, ctx = NOCTX) => roster(tid).filter(p => p.pos === pos && p !== a && healthy(p) && !ctx.out.includes(p)).concat(ctx.inn.filter(p => p.pos === pos && p !== a && a && raw(p) >= raw(a))).map(raw).sort((x, y) => y - x)[LIMIT[pos] - 1] ?? 1;
 const needLvl = (tid, pos, a, ctx) => clamp((3.5 - tlMates(tid, pos, a, ctx)) / 1.5, 0, 1);
