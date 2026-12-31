@@ -8,6 +8,10 @@ const injOf = p => p.inj && INJ.find(x => x[0] === p.inj.n);
 const durab = p => .7 + compHash('body' + p.id) * .65 + Math.min(3, (p.hi || []).length) * .1;
 const durW = p => { const d = durab(p); return d < .85 ? 'Iron man' : d < 1.1 ? 'Sturdy' : d < 1.35 ? 'Average' : 'Fragile'; };
 const injRisk = p => (L?.olset?.inj === 0 ? 0 : 1) * (p.pos === 'K' ? .15 : 1) * durab(p) * (p.sore ? 1.6 : 1) * (p.inj?.play ? 2.5 : 1) * (1 + (100 - p.cond) * .02); // 1 is an average, rested player
+// Keep the durability/risk label meaningful; scale the actual probability instead.
+const injuryRate = () => L?.online && (L.tv || 0) < 15 ? 1 : .40;
+const injuryOdds = (p, base) => clamp(base * injRisk(p) * injuryRate(), 0, 1);
+const injuryWeight = j => injuryRate() === 1 || j[2] < 10 ? j[4] : j[4] * .5;
 const riskW = p => { const r = injRisk(p); return r < .95 ? 'Low' : r < 1.6 ? 'Medium' : r < 2.4 ? 'High' : 'Very high'; };
 // What an injury takes off his ratings: while he plays with one, and for a while after a long one.
 function hurtCost(p, a) { let v = 0; if (p.inj?.play) v += .4 + .7 * Math.min(1, p.inj.w / Math.max(1, p.inj.t || p.inj.w)); if (p.lag > 0 && PHYS[a]) v += .55; return v; }
@@ -15,7 +19,7 @@ const wks = n => `${n} week${n > 1 ? 's' : ''}`;
 function injure(p, live) {
   const old = p.inj, last = (p.hi || [])[0], part = last && L.year - last[0] <= 1 ? INJ[last[1]]?.[1] : '';
   if (old) { old.w += ri(1, 3); old.t = Math.max(old.t || 0, old.w); old.play = 0; old.fresh = 1; if (inMe(p)) news(`${full(p)} made his ${old.n} worse by playing on it. He is out ${wks(old.w)}.`, { p: p.id, bad: 1 }); return; }
-  const j = wpick(INJ, x => x[4] * (x[1] === part ? 2 : 1)), w = ri(j[2], j[3]); p.inj = { n: j[0], w, t: w, r: 1, fresh: 1 }; p.sore = 0;
+  const j = wpick(INJ, x => injuryWeight(x) * (x[1] === part ? 2 : 1)), w = ri(j[2], j[3]); p.inj = { n: j[0], w, t: w, r: 1, fresh: 1 }; p.sore = 0;
   p.hi = [[L.year, INJ.indexOf(j), w], ...(p.hi || [])].slice(0, 4);
   if (inMe(p)) news(`${full(p)} ${live ? 'left the game and' : ''} is out ${wks(w)} with ${/(ribs|spasms)$/.test(j[0]) ? '' : /^[aeiou]/i.test(j[0]) ? 'an ' : 'a '}${j[0]}.`.replace('  ', ' '), { p: p.id, bad: 1 }); else if (stars(p) >= 4.5) news(`${T(p.tid)?.name || 'Free agent'} star ${full(p)} is out ${wks(w)} (${j[0]}).`, { p: p.id });
 }
@@ -23,7 +27,7 @@ function injure(p, live) {
 function hurtPlay(G, r) {
   if (allStarTeam(G.h) || G.tut) return; const q = r.k === 'sack' ? G.tm[G.poss].lu.QB[0] : null, c = r.car || (r.k === 'pass' && r.tgt), o = G.tm[G.poss], D = G.tm[1 - G.poss];
   for (const [p, x, i] of [[q, .0035, G.poss], [r.td ? null : c, .0026, G.poss], [r.tack, .001, 1 - G.poss], [pick(o.ol), .0009, G.poss], [pick([...D.lu.DL, ...D.lu.LB, ...D.lu.DB]), .0009, 1 - G.poss]]) {
-    if (!p || p.rand || p.inj && !p.inj.play || !chance(x * injRisk(p))) continue; injure(p, 1); (G.out || (G.out = [])).push(p.id); subOut(G, i);
+    if (!p || p.rand || p.inj && !p.inj.play || !chance(injuryOdds(p, x))) continue; injure(p, 1); (G.out || (G.out = [])).push(p.id); subOut(G, i);
     if (G.played) (G.told || (G.told = [])).push(`${nm(p)} is hurt: ${p.inj.n}, ${wks(p.inj.w)}`);
   }
 }
@@ -33,7 +37,7 @@ function wear(G) {
   for (const sd of G.tm) for (const pos of POS) for (const p of sd.lu[pos]) {
     if (p.rand) continue; const b = G.box[p.id] || {}, touches = (b.ra || 0) + (b.rc || 0);
     p.cond = clamp(p.cond - (p.pos === 'K' ? 1 : p.pos === 'RB' ? 4 + touches * .55 * (1.5 - p.att.sta * .08) : rnd(5, 10) * (1.4 - (p.att.sta ?? 5) * .07)), 30, 100);
-    if (chance(.0065 * injRisk(p))) injure(p);
+    if (chance(injuryOdds(p, .0065))) injure(p);
   }
 }
 // One week of rest. The week he was hurt does not count.

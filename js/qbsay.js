@@ -23,7 +23,7 @@ function leaveGame(G, i, why) {
 function backIn(G, i) { G.you = null; G.stay = 1; playQB(yourQB()); subOut(G, i); }
 {
   const old = hurtPlay; hurtPlay = function (G, r) {
-    const i = yourSide(G); if (i < 0) return old(G, r); const p = yourQB(), was = G.tm[i].lu.QB[0].id; old(G, r); if (was === p.id && G.poss === i && healthy(p) && ['pass', 'inc', 'int'].includes(r.k) && chance(.0004 * injRisk(p))) injure(p, 1); // now and then he is hit as he throws
+    const i = yourSide(G); if (i < 0) return old(G, r); const p = yourQB(), was = G.tm[i].lu.QB[0].id; old(G, r); if (was === p.id && G.poss === i && healthy(p) && ['pass', 'inc', 'int'].includes(r.k) && chance(injuryOdds(p, .0004))) injure(p, 1); // now and then he is hit as he throws
     if (was === p.id && !healthy(p)) { G.told = (G.told || []).filter(x => !x.startsWith(nm(p) + ' is hurt')); leaveGame(G, i, 'hurt'); } else if (G.you && G.tm[i].lu.QB[0].id !== G.you.b) seatQB(G, i);
   };
 }

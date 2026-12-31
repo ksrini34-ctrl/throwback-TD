@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.19.0'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.22.0'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const RANDOM_COST = 1.5, MAX_RESERVE = 5;
 Object.defineProperty(globalThis, 'CAP', { get: () => L?.online && L.scap || 185 }); // the salary cap; an online league has its own (js/olcap.js)
@@ -172,7 +172,8 @@ const avgAtt = p => {
   for (const s of STYLE[p.pos]) { let v = 0; for (const k in s) v += lv[k] * s[k]; if (v > best) best = v; } for (const k of MUST[p.pos] || []) hole = Math.max(hole, all - lv[k] - 1);
   return all + (best - all) * .6 - hole * .38 - (EVEN[p.pos] || 0);
 };
-const raw = p => clamp(1+(avgAtt(p)-4)/1.3,.5,5);
+let tradeRawMemo = null;
+const raw = p => { if (!tradeRawMemo) return clamp(1+(avgAtt(p)-4)/1.3,.5,5); if (!tradeRawMemo.has(p)) tradeRawMemo.set(p, clamp(1+(avgAtt(p)-4)/1.3,.5,5)); return tradeRawMemo.get(p); };
 // Overall, the number people see. KS's scale: 1 star is about 65, 2 stars 74, 3 stars 80, 4 stars 88, 5 stars 97 and up. The game itself runs on raw().
 // College players are rated against college players, so the same scale starts lower there. Pairs of [raw, overall].
 const OVR_PRO = [[.5, 60], [1, 65], [2, 74], [3, 80], [4, 88], [4.75, 97], [5, 99]], OVR_COL = [[.5, 50], [1.5, 60], [2, 65], [2.5, 74], [3.05, 80], [3.65, 88], [4.25, 97], [5, 99]];

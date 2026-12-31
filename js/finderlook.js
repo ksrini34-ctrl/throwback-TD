@@ -1,7 +1,7 @@
 // The trade finder screen (KS, 2026-12-30), the same alone and in online leagues: what you give on the left, what every team would send on the
 // right. Offers follow by themselves when the package changes. On a phone the two sides take turns. Only the drawing and the buttons live here:
 // offers come from findOffers() (js/finder.js, js/tradevalue.js), and otFind() in js/oltrade.js holds them to the rules of an online league.
-const TF = { side: 'give', job: 0, wait: 350 };
+const TF = { side: 'give', job: 0, wait: 70 };
 const tfPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches, tfDraw = () => OL.open() ? olDraw() : redraw();
 const tfOnline = () => { const u = olUI(); return u.page === 'trades' && u.ts === 'find'; }, tfOpen = () => !!L && (OL.open() ? tfOnline() && !OL.busy : UI.view === 'trade' && UI.sub.ts === 'find');
 // Asking 31 teams takes a moment, so the page is drawn first and the offers come in after the last change.

@@ -1,3 +1,15 @@
+## 3.22.0 — Player acquisition and friends
+
+Direct player trade packages, friend DMs, invite banners and an all-new free agency browser. [Release and deployment notes](docs/UPDATE-3.22.0.md).
+
+## 3.21.0 — Trade Finder
+
+Faster trade searches and target-player package builder. See [3.21.0 notes](docs/UPDATE-3.21.0.md).
+
+## 3.20.0 — Management update
+
+Dynamic trade valuation, reduced injuries, and cleaner management screens. See [3.20.0 notes](docs/UPDATE-3.20.0.md) for the formula, balancing and compatibility details.
+
 # Throwback TD
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.

@@ -12,7 +12,8 @@ const tname = t => solo(t) ? tm0(t).city : tm0(t).city + ' ' + tm0(t).name, theT
 const does = (t, v) => !solo(t) ? v : { are: 'is', have: 'has', miss: 'misses', try: 'tries' }[v] || v + 's';
 // The letters a team started with. Real players, the cold cities and the real 2026 season are looked up by them, whatever the team is called now.
 const realAb = t => t.ab0 || t.ab;
-const roster = tid => L.college ? (L.teams[tid]?.ids || []).map(P).filter(Boolean) : Object.values(L.pl).filter(p => p.tid === tid);
+let tradeRosterMemo = null; // read-only snapshot during a synchronous trade search
+const roster = tid => tradeRosterMemo ? (tradeRosterMemo.get(tid) || []).slice() : L.college ? (L.teams[tid]?.ids || []).map(P).filter(Boolean) : Object.values(L.pl).filter(p => p.tid === tid);
 const healthy = p => (!p.inj || p.inj.play) && !p.susp && !p.rest && (p.irg === undefined || !onIR(p)); // onIR: js/nflout.js, js/ir.js
 const RAND_CACHE = {};
 function randomGuy(pos, i) {
