@@ -86,7 +86,7 @@ const AUDIBLES = {
 };
 // How the defense studies you, by difficulty. ADAPT: how strongly it lines up against what you keep doing. SHOW: how often a
 // blitzing linebacker gives it away by creeping up before the snap.
-const HOLD = 1.15; // seconds a pass block lasts before luck and ratings, about a second longer on average
+const HOLD = 1.7; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
 const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
@@ -145,7 +145,7 @@ const F = {
     const ks = this.kit[G.poss], kd = this.kit[1 - G.poss], big = p => ['OT', 'IOL', 'DL'].includes(p.pos);
     const E = (p, sd, x, y, o) => { const e = { p, sd, x, y, vx: 0, vy: 0, fx: rnd(0, 8), spr: manSprites(sd ? kd : ks, p.sk || 0, big(p), p.v3Look), face: sd ? -1 : 1, hx: x, hy: y, stun: 0, spd: fieldSpeed((sd ? D : O).e(p,'spd')), ag: (sd ? D : O).e(p, 'agi'), sta: (sd ? D : O).e(p, 'sta'), ...o }; this.ents.push(e); return e; };
     const [LT, LG, C, RG, RT] = O.ol, gun = play.gun, sd = play.side, form = formationOf(play), str = form.trips ? -sd : sd; // str: the side with the slot man
-    this.ol = [LT, LG, C, RG, RT].map((p, i) => E(p, 0, L0 - [1.5, 1.2, 1, 1.2, 1.5][i], MID + (i - 2) * 1.8, { r: 'OL', pb: O.e(p, 'pbk'), rb: O.e(p, 'rbk') * .75 + O.e(p, 'str') * .25 }));
+    this.ol = [LT, LG, C, RG, RT].map((p, i) => E(p, 0, L0 - [1.5, 1.2, 1, 1.2, 1.5][i], MID + (i - 2) * 1.8, { r: 'OL', te: trenchEdge(O, p, 'pbk'), pb: O.e(p, 'pbk') + trenchEdge(O, p, 'pbk') * TRENCH.p + TRENCH.up * Math.sqrt(D.star || 0), rb: O.e(p, 'rbk') * .75 + O.e(p, 'str') * .25 + trenchEdge(O, p, 'rbk') * TRENCH.r + TRENCH.lift + TRENCH.up * Math.sqrt(D.star || 0) }));
     this.qb = E(O.lu.QB[0], 0, L0 - (gun ? 5 : 2.3), MID, { r: 'QB' });
     const back = pickBack(O, two ? 1 : G.dn, this.togo, two ? 98 : G.yl);
     this.rb = E(back, 0, L0 - (gun ? 5.8 : 6.4), MID + sd * 2.7, { r: 'R', pb: 2 + O.e(back, 'pow') * .35, rb: 2 + O.e(back, 'pow') * .35 });
@@ -158,7 +158,7 @@ const F = {
     const ds=D.c.ds,call=this.defCall=defensiveCall(G,O,D,{two,live:true}),long=call.long,hab={tight:call.tight},box=this.box=call.box;this.light=0;
     const cov=this.covn=call.type,deep2=cov==='c2'||cov==='2man',press=cov==='man'||cov==='blitz'||cov==='2man',nick=cov==='blitz'&&chance(.23);
     if(call.shell){this.stack=0;this.ease=0;}
-    const dl = [...D.lu.DL].sort((a, b) => (a.spot === 'EDGE') - (b.spot === 'EDGE')), mk = (p, x, y, o) => E(p, 1, Math.min(x, 118), y, { spd: fieldSpeed(D.e(p,'spd')) * this.D.spd, tk: D.e(p, 'tkl'), cv: D.e(p, 'cov'), rn: p.pos==='DL'?D.e(p,'run')*.85+D.e(p,'str')*.15:D.e(p,'run'), pr: D.e(p, 'prs'), ...o });
+    const dl = [...D.lu.DL].sort((a, b) => (a.spot === 'EDGE') - (b.spot === 'EDGE')), mk = (p, x, y, o) => E(p, 1, Math.min(x, 118), y, { spd: fieldSpeed(D.e(p,'spd')) * this.D.spd, tk: D.e(p, 'tkl'), cv: D.e(p, 'cov'), rn: p.pos==='DL'?D.e(p,'run')*.85+D.e(p,'str')*.15+trenchEdge(D,p,'run')*TRENCH.r:D.e(p,'run'), te: trenchEdge(D,p,'prs'), pr: D.e(p, 'prs')+trenchEdge(D,p,'prs')*TRENCH.p, ...o });
     [-.85, .95, -4.5, 4.6].forEach((y, i) => { const p = dl[i], ed = i > 1 ? p.spot === 'EDGE' : p.spot === 'IDL'; const e = mk(p, L0 + 1, MID + y, { r: 'DL', rush: 1 }); if (!ed) { e.pr -= .6; e.rn -= .6; } if (p.spot === 'EDGE') e.pr += .5; else e.rn += .5; });
     const gl = L0 > 101, lbx = L0 + (gl ? 2.6 - .5 * this.stack + .9 * this.ease : box ? 3.7 : 5), lb = D.lu.LB.map((p, i) => mk(p, lbx, MID + [-5.6, 0, 5.8][i] * (1 - .3 * this.stack), { r: 'LB' })), db = [...D.lu.DB].sort((a,b)=>Number(a.spot==='S')-Number(b.spot==='S')); const [c1, c2] = [db[0], db[1]], deep = v => Math.min(L0 + v, 114.5);
     const cb1 = mk(c1, deep((press ? 3.1 : call.prevent?10.5:call.shell?7.8:6.8) - hab.tight), this.wa.y + .2, { r: 'DB', cb:1 }), cb2 = mk(c2, deep((press ? 3.1 : call.prevent?10.5:call.shell?7.8:6.8) - hab.tight), this.wb.y - .2, { r: 'DB', cb:1 });
@@ -308,7 +308,7 @@ const F = {
     for (const d of this.def) {
       if (d.eng) { const o = d.eng; d.et -= dt * (o.dbl ? .7 : 1); const push = running && !this.passing ? clamp((o.rb - d.rn) * (.22 + .1 * this.jam) + 1.05 - (JAM.push - .72 * this.ease + this.surge) * this.jam, -1, 2.6) + (d.drv || 0) : clamp((o.pb - d.pr) * .16 - (d.mv === 'power' ? 1.15 : .5) + (o.dbl ? .45 : 0), -2.2, .1); d.x += push * dt; o.x += push * dt; const h = this.hole, dir = (h != null && !this.passing && Math.abs(d.y - h) < 4 ? (d.y < h ? -1 : 1) * clamp(1.5 + (o.rb - d.rn) * .15, .6, 2.4) : this.passing && d.mv === 'speed' && Math.abs(d.y - MID) > 2.4 && d.x > this.los - 3 ? Math.sign(d.y - MID) * .45 : Math.sign((this.carrier || this.qb).y - d.y) * .35) * dt; // on a handoff blockers turn their man away from the hole
         d.y += dir; o.y += dir; d.ttFight=(d.ttFight||0)+dt; o.ttFight=d.ttFight; o.x += ((d.x - .85) - o.x) * .07; o.y += (d.y - o.y) * .07; d.vx = d.vy = o.vx = o.vy = 0;
-        const passed = running && this.carrier.x > d.x + 1.2; if (d.et <= 0 || d.stun > 0 || passed || this.dist(d, o) > 2.2) { d.eng = null; o.eng = null; d.free = this.pt; o.stun = passed ? 0 : .75; d.imm = .7; if (!running && this.passing && !this.presser) { this.presser = d; this.beat = o; } d.blk = null; } continue; }
+        const passed = running && this.carrier.x > d.x + 1.2; if (d.et <= 0 || d.stun > 0 || passed || this.dist(d, o) > 2.2) { d.eng = null; o.eng = null; d.free = this.pt; o.stun = passed ? 0 : .75; d.imm = running || !this.passing ? .7 : clamp(.7 + (d.won = (d.te || 0) - (o.te || 0) - TRENCH.mid) * TRENCH.free, .35, 1.3); if (!running && this.passing && !this.presser) { this.presser = d; this.beat = o; } d.blk = null; } continue; }
       if (d.imm > 0) { d.imm -= dt; continue; } if (d.stun > 0) continue;
       for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6); if (run) d.et = this.runBlock(o, d, d.et); break; } }
     }
@@ -334,7 +334,7 @@ const F = {
     if (e.rush) {
       if (e.wait > 0) { e.wait -= dt; e.vx *= .8; e.vy *= .8; return; }
       if (e.lane !== undefined) { if (e.x > this.los + .1 && Math.abs(e.y - e.lane) > .7) return this.go(e, this.los + .5, e.lane, dt, e.spd * .85, 16); e.lane = undefined; }
-      const nearOL = this.ol.some(o => !o.eng && !o.stun && this.dist(o, e) < 2.2); return this.go(e, this.qb.x, this.qb.y, dt, e.spd * (nearOL ? .7 : e.r === 'DL' ? .95 : 1.02), 14); }
+      const nearOL = this.ol.some(o => !o.eng && !o.stun && this.dist(o, e) < 2.2); return this.go(e, this.qb.x, this.qb.y, dt, e.spd * (nearOL ? .7 + clamp((e.won || 0) * TRENCH.go, -.15, .22) : e.r === 'DL' ? .95 : 1.02), 14); }
     if (!this.passing) {if(e.r==='LB'&&this.rb){const y=clamp(this.rb.y+(this.hole-this.rb.y)*.45,e.hy-5,e.hy+5);return this.go(e,this.los+.8,y,dt,e.spd*.76,22);}return this.go(e,e.hx-.8,e.y,dt,2);} this.cover(e, dt);
   },
   iq() { return this.G.tut || this.two ? 0 : this.D.iq || 0; },

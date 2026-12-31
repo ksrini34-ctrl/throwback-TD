@@ -8,7 +8,7 @@
 //  - L.cm says that every device in the league knows these moves: a league made in 3.7.0 or later, or brought up to date by it (olOld below).
 const CM = { LOG: 500, ROOM: 80, PAY: 60, YRS: 10, last: null };
 const cmTeam = t => Number.isInteger(t) && t >= 0 && t < 32, cmNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, cmMan = id => { const p = Number.isInteger(id) && L.pl[id]; return p && p.tid >= -1 && !p.nflExtra && !p.nflPractice ? p : null; };
-const cmWho = p => `${full(p)} (${scmPot(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
+const cmWho = p => `${full(p)} (${spotOf(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
 { const old = ttDeadCap; ttDeadCap = function (tid) { return old(tid) - (L?.online ? cmExtra(tid) : 0); }; }
 function cmGive(tid, v) { const y = thisYear(), all = L.olcap ||= {}; for (const k in all) if (+k < y) delete all[k]; const r = all[y] ||= {}; v = Math.round(v * 10) / 10; if (v) r[tid] = v; else delete r[tid]; }
 
@@ -90,8 +90,8 @@ function cmMove(m) {
 // ---- a league from an older version ----
 // Nobody waits for a sim: whoever opens the league first in this version puts one "up" move in it (league_up). Every device replays it at the same place
 // among the other moves, so what was done before it still counts by the old rules, and older versions are told to reload.
-const ol37 = () => !!(L.over && L.tv >= 4 && L.olmg && L.cm), olOld = () => !(ol37() && L.irl && L.rt >= 312 && L.tv >= 9 && L.scap);
-{ const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); const ir = m.get.v >= 308 && !(L.irl && L.rt), tv = m.get.v >= 314 ? 9 : m.get.v >= 313 ? 8 : m.get.v >= 312 ? 7 : m.get.v >= 310 ? 6 : m.get.v >= 309 ? 5 : 0, set = m.get.v >= 311 ? 312 : m.get.v >= 310 ? 311 : m.get.v >= 309 ? 310 : 0, pay = tv > (L.tv || 0), rt = set > (L.rt || 0); if (ol37() && !ir && !pay && !rt) return false; if (ir) { L.irl = 1; L.rt = 308; } if (rt) L.rt = set; NEED.key = ''; if (ol37()) { if (ir || rt) nfl306Rerate(); if (pay) L.tv = tv; NEED.key = ''; return true; } L.over = 1; L.tv = Math.max(L.tv || 0, 4); nfl306Rerate(); L.olmg = 1; L.cm = 1; if (pay) L.tv = tv; NEED.key = ''; olTidy(); return true; }; }
+const ol37 = () => !!(L.over && L.tv >= 4 && L.olmg && L.cm), olOld = () => !(ol37() && L.irl && L.rt >= 312 && L.tv >= 10 && L.scap);
+{ const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); const ir = m.get.v >= 308 && !(L.irl && L.rt), tv = m.get.v >= 315 ? 10 : m.get.v >= 314 ? 9 : m.get.v >= 313 ? 8 : m.get.v >= 312 ? 7 : m.get.v >= 310 ? 6 : m.get.v >= 309 ? 5 : 0, set = m.get.v >= 311 ? 312 : m.get.v >= 310 ? 311 : m.get.v >= 309 ? 310 : 0, pay = tv > (L.tv || 0), rt = set > (L.rt || 0); if (ol37() && !ir && !pay && !rt) return false; if (ir) { L.irl = 1; L.rt = 308; } if (rt) L.rt = set; NEED.key = ''; if (ol37()) { if (ir || rt) nfl306Rerate(); if (pay) L.tv = tv; NEED.key = ''; return true; } L.over = 1; L.tv = Math.max(L.tv || 0, 4); nfl306Rerate(); L.olmg = 1; L.cm = 1; if (pay) L.tv = tv; NEED.key = ''; olTidy(); return true; }; }
 { const old = OL.pull; OL.pull = async function (...a) {
   const out = await old.apply(this, a), id = this.id; if (!this.open() || !olOld() || this.upAt?.id === id && Date.now() - this.upAt.at < 60000) return out; this.upAt = { id, at: Date.now() };
   try { for (let n = 0; n < 4 && this.open() && this.id === id && olOld(); n++) { const r = await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }), d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; if (r?.ok === false && !r.stale) break; } }

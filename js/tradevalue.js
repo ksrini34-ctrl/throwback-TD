@@ -16,8 +16,8 @@ const oldPay = () => youngPay() && (!L.online || L.tv >= 6);
 const firstPay = () => oldPay() && (!L.online || L.tv >= 7);
 const starSwap = () => firstPay() && (!L.online || L.tv >= 8);
 const realTrade = () => starSwap() && (!L.online || L.tv >= 9);
-{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 9; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 9; L.rt = 312; nfl306Rerate(); return old(...a); }; }
+{ const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 10; return r; }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 10; L.rt = 312; nfl306Rerate(); return old(...a); }; }
 
 // Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.
