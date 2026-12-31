@@ -1,3 +1,4 @@
+for(const k of ['IOLW'])if(process.env[k])globalThis[k]=+process.env[k];
 // How much the two lines decide: the same teams with bad, average and great lines, on the field and simulated. node tests/lines.cjs [field|sim|all] [plays] [games]
 // Levels are the worst, middle and best line of the 32 real 2026 teams.
 require('./load.cjs')(`{
@@ -6,7 +7,7 @@ let seed=1;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^
 const what=process.argv[2]||'all',N=+process.argv[3]||360,M=+process.argv[4]||320,OLV=[5.8,6.9,7.9,null],DLV=[6.2,7.3,8.6,null],OK=['pbk','rbk'],DK=['prs','run'];
 const boot=(d,s)=>{seed=s;UI.nw={tid:0,diff:d,gd:1,start:1,real:true};R23.seedReal=true;createLeague(0,1,1);R23.seedReal=false;L.mode='franchise';L.phase='reg';L.diff=d;L.seen=20;L.set={...L.set,q:120,style:'realistic',kr:0,rep:0,pu:0,assist:1,sound:0,crowd:0}};
 // Shift every lineman by the same amount, so that the unit averages lv. The men keep their differences.
-const set=(S,pos,keys,lv)=>{if(lv===null)return;const men=pos==='OL'?S.ol:S.lu.DL,by={},own=S.own,e=S.e;for(const k of keys)by[k]=lv-avg(men,p=>own(p,k));const sh=f=>(p,a)=>men.includes(p)&&by[a]!==undefined?clamp(f(p,a)+by[a]*(f===e?1-(S.star||0):1),1,10.5):f(p,a);S.own=sh(own);S.e=sh(e);sideUnits(S)};
+const set=(S,pos,keys,lv)=>{if(lv===null)return;const men=pos==='IOL'||(pos==='OL'&&process.env.IOLS)?S.lu.IOL:pos==='OL'?S.ol:S.lu.DL,by={},own=S.own,e=S.e;for(const k of keys)by[k]=lv-avg(men,p=>own(p,k));const sh=f=>(p,a)=>men.includes(p)&&by[a]!==undefined?clamp(f(p,a)+by[a]*(f===e?1-(S.star||0):1),1,10.5):f(p,a);S.own=sh(own);S.e=sh(e);sideUnits(S)};
 let G,OFF=0;const line=(i,ol,dl)=>{if(i%15===0){F.stop();F.reset0();const t=ol===null?(OFF+++i/15)*5%32:0,a=(t+1+i/15*7%30)%32;L.me=t;G=newGame(t,a,{Q:120,spp:11,play:true});G.my=0;G.first=0;set(G.tm[0],'OL',OK,ol);set(G.tm[1],'DL',DK,dl);Game.bound=true;Game.start({h:t,a},G);document.querySelector('#modal').hidden=true}Object.assign(G,{poss:0,yl:30,dn:1,tg:10,q:1,t:300,phase:'play',over:false,toss:0,newQ:false,drive:{n:0,y:30}});G.defHab=G.jmpSides=null;for(const s of G.tm)for(const id in s.tr)s.tr[id]=0;Game.mine=F.mine=0;F.reset0();F.setup(F.autoPlay());for(let k=0;k<99&&!F.ready();k++)F.update(1/60)};
 const live=()=>['live','air'].includes(F.st),each=(d,ol,dl,f)=>{for(let i=0;i<N;i++){if(i%120===0)boot(d,99+i);line(i%120,ol,dl);f();F.st='idle'}};
 const pct=x=>Math.round(x*100)+'%',med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
