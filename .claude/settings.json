@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push * main*)",
+      "Bash(git push *:main*)",
+      "PowerShell(git push * main*)",
+      "PowerShell(git push *:main*)",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__apply_migration"
+    ],
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
+  }
+}
