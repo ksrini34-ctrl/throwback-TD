@@ -16,7 +16,7 @@ const oldPay = () => youngPay() && (!L.online || L.tv >= 6);
 const firstPay = () => oldPay() && (!L.online || L.tv >= 7);
 const starSwap = () => firstPay() && (!L.online || L.tv >= 8);
 const realTrade = () => starSwap() && (!L.online || L.tv >= 9);
-const youthTrade = () => realTrade() && (!L.online || L.tv >= 11); // the youth premium (tradelogic.js): its own step, so leagues on 3.15.0 and older keep their prices
+const youthTrade = () => realTrade() && (!L.online || L.tv >= 11); // the youth premium (tradelogic.js): its own step, so leagues on 3.16.0 and older keep their prices
 { const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 11; return r; }; }
 { const old = olSim; olSim = async function (...a) { L.tv = 11; L.rt = 312; nfl306Rerate(); return old(...a); }; }
 
