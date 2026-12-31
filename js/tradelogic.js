@@ -13,6 +13,9 @@ const TL = {
   // How far under (+) or over (-) the market he plays, to what it does to his price.
   DEAL: [[-1, .72], [-.3, .88], [-.1, .97], [.1, 1.03], [.3, 1.15], [.8, 1.28]],
 };
+// Online leagues from 3.14.0 and older (L.tv under 10) keep the prices they were played with, so trades made before still replay the same.
+const TL_V9 = { ...TL, VET: { con: 1.18, buy: 1.12, sell: .88, reb: .75 }, YOUNG: { con: 1.02, buy: 1.05, sell: 1.12, reb: 1.22 }, PICK: [0, { con: .78, buy: .85, sell: 1.15, reb: 1.28 }, { con: .84, buy: .9, sell: 1.1, reb: 1.18 }, { con: .88, buy: .93, sell: 1.06, reb: 1.12 }] };
+const tlv = () => !L?.online || L.tv >= 10 ? TL : TL_V9;
 const tlLine = (a, x) => { if (x <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (x <= a[i][0]) return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (x - a[i - 1][0]) / (a[i][0] - a[i - 1][0]); return a[a.length - 1][1]; };
 const tlOvr = p => ovrLine(raw(p), OVR_PRO), tlOver = p => (p.con?.sal || 0) > 1.3 * market(p) && p.con.sal > 3, tlDump = p => tlOver(p) && tlOvr(p) < 78;
 // ---- what a player is worth ----
@@ -28,13 +31,13 @@ const tlOvr = p => ovrLine(raw(p), OVR_PRO), tlOver = p => (p.con?.sal || 0) > 1
 }; }
 // ---- how a team in each state sees it ----
 function tlState(a, id) {
-  const k = stageOf(id); if (isPick(a)) return (TL.PICK[a.r]?.[k] ?? 1) + (L.phase === 'off' && L.stage === 'draft' ? TL.DRAFT_WEEK : 0); if (a.pos === 'K') return 1; if (tlDump(a)) return k === 'con' && capRoom(id) > 25 ? .9 : TL.DUMP[k];
+  const k = stageOf(id); if (isPick(a)) return (tlv().PICK[a.r]?.[k] ?? 1) + (L.phase === 'off' && L.stage === 'draft' ? TL.DRAFT_WEEK : 0); if (a.pos === 'K') return 1; if (tlDump(a)) return k === 'con' && capRoom(id) > 25 ? .9 : TL.DUMP[k];
   const good = clamp((tlOvr(a) - 76) / 10, 0, 1), up = clamp((ovrLine(a.pot || 0, OVR_PRO) - 78) / 10, 0, 1); let m = 1;
-  if (a.age >= 27) { m = 1 + (TL.VET[k] - 1) * good; if (m < 1) m = 1 - (1 - m) * (1 - .5 * tvStill(a)); } else if (a.age <= 25) m = 1 + (TL.YOUNG[k] - 1) * Math.max(good, up);
+  if (a.age >= 27) { m = 1 + (tlv().VET[k] - 1) * good; if (m < 1) m = 1 - (1 - m) * (1 - .5 * tvStill(a)); } else if (a.age <= 25) m = 1 + (tlv().YOUNG[k] - 1) * Math.max(good, up);
   return k === 'reb' && a.con?.yrs === 1 ? m * .94 : m;
 }
 // What a team gives up counts at its plain price. A piece you only just traded for earns nothing extra, so passing it around does not pay.
-{ const old = stagePrice; stagePrice = function (a, id, giving) { if (!realTrade()) return old(a, id, giving); if (id === me()) return 1; const k = stageOf(id); // a buying team spends picks easily, a selling team lets go of veterans for less (KS, 2026-12-31)
+{ const old = stagePrice; stagePrice = function (a, id, giving) { if (!realTrade()) return old(a, id, giving); if (tlv() === TL_V9) { if (giving || id === me()) return 1; const m = tlState(a, id); return a.fl > clockNow() ? Math.min(1, m) * .97 : m; } if (id === me()) return 1; const k = stageOf(id); // a buying team spends picks easily, a selling team lets go of veterans for less (KS, 2026-12-31)
   if (giving) return isPick(a) ? (k === 'buy' ? .85 : 1) : k === 'sell' && a.age >= 27 ? .85 : 1; const m = tlState(a, id); return a.fl > clockNow() ? Math.min(1, m) * .97 : m; }; }
 // How badly a team needs a position: 0 is fine, 1 is a hole. From .6 on it pays extra.
 const tlMates = (tid, pos, a, ctx = NOCTX) => roster(tid).filter(p => p.pos === pos && p !== a && healthy(p) && !ctx.out.includes(p)).concat(ctx.inn.filter(p => p.pos === pos && p !== a && a && raw(p) >= raw(a))).map(raw).sort((x, y) => y - x)[LIMIT[pos] - 1] ?? 1;
@@ -75,7 +78,7 @@ function tradeNo(tid, mine, theirs) {
     if (!isPick(x.a)) { const f = fitOf(x.a, tid, false, ctx); if (f < 1) out.push([x.base * (1 - f), 'POSITION_REDUNDANT', `We are set at ${POS_NAME[x.a.pos].toLowerCase()}, so ${n} is worth less to us.`]); }
   }
   const o = out.sort((a, b) => b[0] - a[0])[0]; if (o && o[0] >= gap * .4 && o[0] > 2) return { tag: o[1], say: o[2] };
-  const p = [3, 2, 1].find(n => pickAt(n)(.5) * (TL.PICK[n][k]) >= gap); return { tag: 'NEEDS_MORE_PICK_VALUE', say: p ? `We need more. ${r.ratio >= .85 ? 'It is close, about' : 'You are about'} a ${['', 'first', 'second', 'third'][p]}-round pick short.` : 'We are a long way apart. That takes more than another first.' };
+  const p = [3, 2, 1].find(n => pickAt(n)(.5) * (tlv().PICK[n][k]) >= gap); return { tag: 'NEEDS_MORE_PICK_VALUE', say: p ? `We need more. ${r.ratio >= .85 ? 'It is close, about' : 'You are about'} a ${['', 'first', 'second', 'third'][p]}-round pick short.` : 'We are a long way apart. That takes more than another first.' };
 }
 // ---- counteroffers ----
 // One pick more, one pick swapped for a better one, or one of their bad contracts for you to take. Then the ways there were before.

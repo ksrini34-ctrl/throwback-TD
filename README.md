@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.14.0 — Buying and selling teams more aggressive in trades
+
+- Buying teams pay more for veterans and young players and spend picks more easily; selling teams let go of veterans aged 27 and up for less, and sell their picks for more (`TL` in js/tradelogic.js, KS 2026-12-31).
+- Online: `L.tv` 10, "up" move v 315. Online leagues from 3.13.0 and older keep the old prices (`TL_V9`), so trades made before replay the same. Run `league_up` from `supabase/schema.sql` once the live site serves this version.
+
 ## Version 3.13.0 — Exhibitions with friends
 
 - An online exhibition has the setup of one on this device: NFL, fictional, college or a saved league's rosters, uniform and starters for each player, occasion, weather, time of day, style, length and difficulty. A saved league stays on the host's device.
