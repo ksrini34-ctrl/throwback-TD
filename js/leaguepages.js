@@ -41,10 +41,13 @@ function lpStar(w, g, i) { // the man of the game
 
 // ---- scores ----
 function lpGameCard(w, g, i, o) { // o: rank (place of every team that week), rec, big, tag
-  const done = lpPlayed(g), row = s => { const t = T(s ? g.a : g.h), pt = s ? g.as : g.hs, ot = s ? g.hs : g.as, r = o.rank[t.id]; return `<span class="lpside ${done && pt > ot ? 'lpwin' : ''} ${done && pt < ot ? 'lplose' : ''}" style="--tc:${t.c1}">${helmet(t, o.big ? 56 : 32)}<span class="slpname"><b>${r && L.college && r <= 25 ? `<i>${r}</i> ` : ''}${o.big ? lpFlat(t.id) : slName(t)}</b><small>${o.rec[t.id]}${o.big && !L.college ? `, ${lpN(r)} in the rankings` : ''}</small></span>${done ? `<strong>${pt}</strong>` : ''}</span>`; };
+  const done = lpPlayed(g), lv = !done && lpNow(w) && lpOnline() && OL.open() ? lpLive(g) : null, row = s => { const t = T(s ? g.a : g.h), pt = lv ? lv.sc[s ? 1 : 0] : s ? g.as : g.hs, ot = s ? g.hs : g.as, r = o.rank[t.id]; return `<span class="lpside ${done && pt > ot ? 'lpwin' : ''} ${done && pt < ot ? 'lplose' : ''}" style="--tc:${t.c1}">${helmet(t, o.big ? 56 : 32)}<span class="slpname"><b>${r && L.college && r <= 25 ? `<i>${r}</i> ` : ''}${o.big ? lpFlat(t.id) : slName(t)}</b><small>${o.rec[t.id]}${o.big && !L.college ? `, ${lpN(r)} in the rankings` : ''}</small></span>${done || lv ? `<strong>${+pt || 0}</strong>` : ''}</span>`; };
   const star = lpStar(w, g, i), up = done && lpUpset(g, o.rank);
-  return `<button class="plain lpcard ${o.big ? 'lpbig' : ''} ${lpMine(g) ? 'slown' : ''}" data-a="lpg|${w.k}:${i}"><span class="lphead"><span>${o.tag || (done ? g.ot ? 'Final, overtime' : 'Final' : lpNow(w) ? 'This week' : 'To come')}</span>${up ? '<em>Upset</em>' : ''}</span>${row(1)}${row(0)}<span class="lpfoot">${star || (done ? 'Final score' : 'Compare the teams')}</span></button>`;
+  return `<button class="plain lpcard ${o.big ? 'lpbig' : ''} ${lpMine(g) ? 'slown' : ''}" data-a="lpg|${w.k}:${i}"><span class="lphead"><span>${o.tag || (done ? g.ot ? 'Final, overtime' : 'Final' : lv ? lpLiveTag(lv) : lpNow(w) ? 'This week' : 'To come')}</span>${up ? '<em>Upset</em>' : ''}</span>${row(1)}${row(0)}<span class="lpfoot">${star || (done ? 'Final score' : lv ? 'Live score, updates by itself' : 'Compare the teams')}</span></button>`;
 }
+// The score of a league game being played now, from the league's live games (OL.info, refreshed every few seconds). Null when none.
+function lpLive(g) { const x = OL.info?.games?.find(x => x.slot === olSlot(g) && x.status === 'live' && x.brief?.sc); return x ? x.brief : null; }
+function lpLiveTag(b) { const t = Math.max(0, +b.t || 0); return `Live · ${b.q > 4 ? 'overtime' : 'Q' + (+b.q || 1)} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
 function lpUpset(g, rank) { const a = rank[g.hs > g.as ? g.h : g.a], b = rank[g.hs > g.as ? g.a : g.h]; return g.hs !== g.as && a && (L.college ? b <= 25 && a - b >= 15 : a - b >= 12); }
 function lpScores() {
   const all = lpWeeks(); if (!all.length) return `<section class="slk">${slTop('Scores', '')}<p class="slnote">The schedule is not out yet.</p></section>`;

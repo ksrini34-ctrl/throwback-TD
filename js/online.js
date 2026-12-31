@@ -149,7 +149,7 @@ Object.assign(OL, {
   },
   async check() { // every few seconds while the league is on screen
     if (!this.open() || this.busy || document.hidden || !Cloud.signedIn()) return;
-    try { const id = this.id, d = await this.turn(() => this.busy || this.id !== id ? {} : this.pull()); if (d.any && this.open()) { const t = this.tell(d); if (t) toast(t); olDraw(); } else if (this.err0 && this.open()) olDraw(); this.err0 = ''; }
+    try { const id = this.id, d = await this.turn(() => this.busy || this.id !== id ? {} : this.pull()); if (d.any && this.open()) { const t = this.tell(d); if (t) toast(t); olDraw(); } else if (this.err0 && this.open()) olDraw(); else if (this.open() && UI.polLeague === 'scores' && this.info?.games?.some(g => g.status === 'live')) olDraw(); this.err0 = ''; }
     catch (e) { this.trouble(e); }
   },
   trouble(e) { if (e.gone) { this.close(); return nope(olWhy(e)); } const t = olWhy(e); if (t === this.err) return; this.err = this.err0 = t; if (this.open()) olDraw(); },
