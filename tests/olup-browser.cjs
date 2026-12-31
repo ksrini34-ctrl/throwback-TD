@@ -11,7 +11,7 @@ await ev(A,()=>OL.sim('week'));
 const old=await ev(A,async()=>{const men=roster(5).filter(p=>!p.res);for(let t=0;t<32;t++)if(t!==5&&t!==9)for(const q of roster(t))for(const p of men)if(p.pos===q.pos&&!olProblem(5,t,[p.id],[q.id])&&!olAsk(5,t,[p.id],[q.id])){await OL.rpc('league_cpu',{p_id:OL.id,p_to:t,p_give:[p.id],p_get:[q.id],p_rev:OL.info.rev,p_move:OL.last});await OL.pull();return{p:p.id,q:q.id,ok:P(q.id).tid===5,over:L.over,mg:L.olmg,cm:L.cm,tv:L.tv,wk:L.week}}});assert.ok(old?.ok,'old trade');console.log('    made in',was.v,JSON.stringify(old));
 // the new version: Bo, who is not the commissioner, opens it first
 db.root='';const open=async p=>{await p.goto(url);await ev(p,async id=>{await OL.enter(id)},id);await p.waitForFunction(()=>OL.open()&&!OL.busy)};
-await open(B);assert.deepEqual(await ev(B,()=>[L.over,L.tv,L.olmg,L.cm,L.week]),[1,11,1,1,old.wk]);
+await open(B);assert.deepEqual(await ev(B,()=>[L.over,L.tv,L.olmg,L.cm,L.week]),[1,12,1,1,old.wk]);
 // the new ratings are there at once, and nobody is still on an older set
 assert.deepEqual(await ev(B,()=>[L.irl,L.rt,Object.values(L.pl).filter(p=>nflBioFor(p)&&p.nflSkillVersion!==312).length]),[1,312,0]);
 // the cap goes to 200M at once, and what was done before still counts by the old one

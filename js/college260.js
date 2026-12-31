@@ -164,4 +164,4 @@ ACT.c260ex=()=>{ACT.v2mode('exhibition');UI.r23ex.src='college';UI.r23ex.mine=0;
  if(R23.ex){if(L.college)collegeResolveTie(G);boxCard({h:G.h,a:G.a,sc:G.sc,line:G.line,x:'Exhibition final',exhibition:true,...boxLines(G)},2);UI.onClose=r23ExExit;return}
  L.live=null;collegeBook(this.g,G);const result=L.last;save();render();boxCard(result,2);UI.onClose=()=>{UI.onClose=null;collegeAdvance()}
 }}
-R23.version='3.16.0';render();
+R23.version='3.17.0';render();

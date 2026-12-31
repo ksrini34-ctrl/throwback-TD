@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.16.0'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.17.0'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const RANDOM_COST = 1.5, MAX_RESERVE = 5;
 Object.defineProperty(globalThis, 'CAP', { get: () => L?.online && L.scap || 185 }); // the salary cap; an online league has its own (js/olcap.js)
