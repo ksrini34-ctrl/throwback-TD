@@ -29,7 +29,9 @@ const PICKV = [0, s => 20 + 14 * s + 22 * s ** 5, s => 10 + 6 * s, s => 4.5 + 3 
 // Worth more since 3.9.0 (youngPay in tradevalue.js): a first is about 27 late, 36 in the middle and 75 at the very top.
 const PICKV5 = [0, s => 27 + 16 * s + 32 * s ** 5, s => 14 + 9 * s, s => 6.5 + 4 * s];
 // And way more since 3.9.7 (firstPay): a first is about 66 late, 90 in the middle and 150 at the very top. Seconds and thirds only follow a little.
-const PICKV7 = [0, s => 66 + 46 * s + 40 * s ** 5, s => 20 + 16 * s, s => 9 + 6 * s], pickAt = r => (firstPay() ? PICKV7 : youngPay() ? PICKV5 : PICKV)[r];
+const PICKV7 = [0, s => 66 + 46 * s + 40 * s ** 5, s => 20 + 16 * s, s => 9 + 6 * s], 
+// Since KS's trade logic (js/tradelogic.js): a first, a second and a third stand 650 : 310 : 155, on a scale where real NFL trades of 2025 and 2026 come out.
+  PICKV9 = [0, s => 52 * (1 + (s - .5) * .56) + 22 * s ** 8, s => 24.8 * (1 + (s - .5) * .48), s => 12.4 * (1 + (s - .5) * .52)], pickAt = r => (realTrade() ? PICKV9 : firstPay() ? PICKV7 : youngPay() ? PICKV5 : PICKV)[r];
 // While one search looks at hundreds of packages nothing about the teams changes, so each pick is only judged once.
 let slotMemo = null;
 const withPicksPriced = f => { if (slotMemo) return f(); slotMemo = new Map(); try { return f(); } finally { slotMemo = null; } };
@@ -46,7 +48,7 @@ function judgeSlot(k) {
   const t = T(k.o), g = t.w + t.l + (t.t || 0), look = packages() ? lookOf(k.o) : clamp((teamRate(k.o) - 2.4) / 1.3, .1, .9), good = (look * 6 + winPct(t) * g) / (6 + g), far = clamp(k.y - L.year - 1, 0, 3);
   return clamp(.5 + (.5 - good) * (far ? .5 / far : 1.15), 0, 1);
 }
-const pickValue = k => pickAt(k.r)(pickSlot(k)) * Math.pow(.88, clamp(k.y - L.year - 1, 0, 3));
+const pickValue = k => pickAt(k.r)(pickSlot(k)) * Math.pow(realTrade() ? .9 : .88, clamp(k.y - L.year - 1, 0, 3));
 // ---- how one team sees it ----
 // ctx: the whole deal from that team's side, { inn, out } as players, so two passers for one job or a replacement coming back both count.
 const NOCTX = { inn: [], out: [] };

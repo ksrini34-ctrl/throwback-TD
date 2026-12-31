@@ -5,7 +5,7 @@
 const RUSH = [['ry', 3.82, .11, .1, 'ra'], ['ryc', .394, .01, .08, 'ry'], ['rtd', .0062, .1, .4, 'ry'], ['r10s', .0142, .07, .2, 'ry'], ['brk', .153, .17, .12, 'ra'], ['fum', .0078, -.1, .5, 'ra']];
 const CATCH = (tg, b, rc, ypc, yac, td, big, drp) => [['tg', tg, b, .15], ['rc', rc, .06, .05, 'tg'], ['rcy', ypc, .03, .07, 'rc'], ['yac', yac, .04, .12, 'rcy'], ['rctd', td, 0, .4, 'rcy'], ['r20s', big, .05, .2, 'rcy'], ['drp', drp, -.35, .6, 'tg']];
 const LINE = [['pbs', 40.1, 0, .06], ['rbs', 32.7, .01, .08], ['pra', .048, -.26, .22, 'pbs'], ['ska', .247, 0, .3, 'pra'], ['pan', .0505, .14, .22, 'rbs']];
-const COVER = (tga, sd, cma, ypc) => [['tga', tga, .1, sd], ['cma', cma, -.05, .06, 'tga'], ['yda', ypc, 0, .1, 'cma']];
+const COVER = (tga, sd, cma, ypc) => [['tga', tga, .1, sd], ['cma', cma, -.05, .06, 'tga'], ['yda', ypc, 0, .1, 'cma'], ['tda', .085, -.05, .3, 'cma']];
 const SEASON = {
   QB: [['pa', 37.7, .02, .08], ['pc', .671, .04, .03, 'pa'], ['py', 9.09, .01, .05, 'pc'], ['ptd', .0051, .12, .2, 'py'], ['pin', .0195, -.24, .16, 'pa'], ['psk', 2.44, -.25, .22], ['p20s', .0105, .02, .12, 'py'], ['ra', 3.17, .6, .45], ['ry', 5.3, .15, .2, 'ra'], ['ryc', .167, 0, .2, 'ry'], ['rtd', .006, .1, .4, 'ry'], ['r10s', .0225, .2, .25, 'ry'], ['brk', .079, 0, .3, 'ra'], ['fum', .08, 0, .8]],
   RB1: [['ra', 16, .14, .14], ...RUSH, ...CATCH(4.33, .17, .71, 5.1, .67, .0037, .0036, .021)], RB2: [['ra', 13.3, .1, .17], ...RUSH, ...CATCH(4.13, .19, .72, 5, .67, .004, .0036, .017)],
@@ -17,7 +17,7 @@ const SEASON = {
   S: [['tk', 6.8, .14, .15], ['mtk', .126, 0, .25, 'tk'], ...COVER(5.1, .15, .667, 10.3), ['pbu', .106, .1, .25, 'tga'], ['int', .0215, .11, .35, 'tga'], ['tfl', .15, .2, .5], ['ff', .022, .14, 1], ['dtd', .013, .2, 1]],
   K: [['fga', 2.32, .03, .13], ['fgm', .806, .03, .04, 'fga'], ['xpa', 1.97, 0, .2], ['xpm', .965, .01, .02, 'xpa'], ['pn', 6.6, 0, .11], ['pny', 44.4, .03, .02, 'pn'], ['p20', .323, .03, .1, 'pn']],
 };
-const LONG = { QB: { plg: 52, rlg: 16 }, RB: { rlg: 46, rclg: 27 }, WR: { rclg: 37 }, TE: { rclg: 35 }, K: { fgl: 52 } }, NEVER_OVER = { pc: 'pa', rc: 'tg', fgm: 'fga', xpm: 'xpa', cma: 'tga', rctd: 'rc', yac: 'rcy' };
+const LONG = { QB: { plg: 52, rlg: 16 }, RB: { rlg: 46, rclg: 27 }, WR: { rclg: 37 }, TE: { rclg: 35 }, K: { fgl: 52 } }, NEVER_OVER = { pc: 'pa', rc: 'tg', fgm: 'fga', xpm: 'xpa', cma: 'tga', tda: 'cma', rctd: 'rc', yac: 'rcy' };
 const fewOf = m => { let n = 0, p = Math.random(); const e = Math.exp(-m); while (p > e) { n++; p *= Math.random(); } return n; };
 const swing = sd => Math.exp(gauss(0, sd) - sd * sd / 2);
 // One season at a given star level.

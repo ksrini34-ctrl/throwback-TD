@@ -8,6 +8,19 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Tournaments with friends (4 or 8 teams, code or invite). The computer takes the free teams. All rosters are stored once at the start. The service keeps the bracket; games between computer teams are simmed by whichever device looks first.
 - Exhibition challenges show friends' stars, best results and playoff titles. Results kept on a device go to the first account that signs in there.
 - `js/exonline.js`, `css/exonline.css`. Run `supabase/exhibition.sql` once, after `schema.sql` and `friends.sql`. It only adds. Test: `tests/exonline-browser.cjs` (`ONLY=1`, `2` or `3` for one part).
+## Version 3.12.0 — KS's trade logic, picks priced after real NFL trades
+
+- `js/tradelogic.js` (all numbers in `TL`): contending, buying, selling and rebuilding teams each see veterans, young players and picks their own way; needs, positions they are set at, contracts from -28% to +28%, 10% off a pick per year, draft week, division rivals, three pieces for one star, at most two picks of one round, firsts for veterans, quarterbacks of contenders in the season.
+- A first is about 38 late, 52 in the middle and 89 at the very top (it was 66, 90 and 152), a second 25, a third 12. The part of a player's price above 50 counts for about half (`TL.TOP`), because a star costs one first and a bit in real trades and the very best cost two firsts and more.
+- Every no has a reason (`tradeNo`) and a counteroffer (`waysToYes`): a pick more, a better pick, or one of their bad contracts. Trades between computer teams (`tlSell`, `dumpDeal`) follow the same rules, within 5%.
+- Online: `L.tv` 9, "up" move v 314. At release run `league_up` from `supabase/schema.sql` once the live site serves this version, not before.
+
+## Version 3.11.0 — Scrambling, coverage and dynamic ratings
+
+- Scrambles: the quarterback looks for the way out again and again while he is behind the line and runs to it at full speed, and he can spin off the first man who reaches him back there, more often with good agility (`SCR`, `escape`, `breakOut` in `js/field.js`). Down the field he no longer runs faster than his rating. Test: `node tests/scramble.cjs`.
+- Coverage: touchdowns allowed (`tda`) and the passer rating allowed (`coverRate`) are new columns in the coverage stats. Yards saved against an average defender (`coverSaved` in `js/sim.js`) count in the game score of defensive backs and linebackers and in the defensive awards.
+- Dynamic ratings: a player's overall moves up to 3 points by how he has played lately, against what is normal for a player of his level (`js/form.js`, `hotPts` and `ovrNow` in `js/data.js`). It counts in games. Contracts, trades, depth charts and growth go by `raw()`, without it, so online trades replay as before. It starts from zero every season. Test: `node tests/form.cjs`.
+- Online: every league has it with the next games played. No database step.
 
 ## Version 3.10.1 — No more sack and crash at the snap
 

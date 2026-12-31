@@ -86,7 +86,7 @@ function side(tid, extra = 0, star = 0) {
     }
     v=skillPerformance(v)-fatigue;
     if(p.rand)return clamp(v+extra+bench-collegeSkill,3.5-collegeSkill,10.5);
-    v+=(p.morale-60)/80+(p.cond-90)/45+(o[p.pos]||d[p.pos]||0)+((DEF_POS.includes(p.pos)?c.def:c.off)-6)*.07+staff[p.pos]+(lift[p.id]||0)+(edge.lift[p.id]||0)+(p.boost||0)+extra;
+    v+=(p.morale-60)/80+(p.cond-90)/45+(o[p.pos]||d[p.pos]||0)+((DEF_POS.includes(p.pos)?c.def:c.off)-6)*.07+staff[p.pos]+(lift[p.id]||0)+(edge.lift[p.id]||0)+(p.boost||0)+hotPts(p)*.12+extra;
     if(p.inj||p.lag)v-=hurtCost(p,a);if(p.nat&&p.spot!==p.nat)v-=p.pos==='DL'?.5:.35;
     if(p.con&&p.con.yrs===1&&p.exp>3)v+=.15;
     return clamp(v-collegeSkill,3.5-collegeSkill,10.5);
@@ -215,7 +215,7 @@ function statPlay(G, d) {
     if (d.k === 'int') { rec(G, q, 'pin'); rec(G, d.by, 'int'); if (d.dtd) rec(G, d.by, 'dtd'); return; }
     rec(G, q, 'pc'); rec(G, q, 'py', y); rec(G, q, 'plg', y); rec(G, d.tgt, 'rc'); rec(G, d.tgt, 'rcy', y); rec(G, d.tgt, 'rclg', y); rec(G, d.tgt, 'yac', Math.round(d.yac || 0));
     if (y >= 20) { rec(G, q, 'p20s'); rec(G, d.tgt, 'r20s'); }
-    if (d.cov) { rec(G, d.cov, 'cma'); rec(G, d.cov, 'yda', y); }
+    if (d.cov) { rec(G, d.cov, 'cma'); rec(G, d.cov, 'yda', y); if (d.td) rec(G, d.cov, 'tda'); }
     if (d.td) { rec(G, q, 'ptd'); rec(G, d.tgt, 'rctd'); }
   }
   if (d.k === 'run' || d.k === 'fum') {
@@ -362,6 +362,11 @@ function bankStats(G) {
   for (const id in G.box) { const p = P(id); if (!p) continue; const s = G.po ? (p.po || (p.po = {})) : p.st; for (const k in G.box[id]) { const v = G.box[id][k]; if (k.endsWith('lg') || k === 'fgl') s[k] = Math.max(s[k] || 0, v); else s[k] = (s[k] || 0) + v; } }
 }
 const passerRate = s => { if (!s.pa) return 0; const c = v => clamp(v, 0, 2.375); return (c((s.pc || 0) / s.pa * 5 - 1.5) + c((s.py || 0) / s.pa * .25 - .75) + c((s.ptd || 0) / s.pa * 20) + c(2.375 - (s.pin || 0) / s.pa * 25)) / 6 * 100; };
+// Coverage. coverRate: the passer rating of quarterbacks who threw at him. coverSaved: yards he saved against an average defender on the same number of
+// throws, a touchdown given up or prevented counting 20. COVER_AVG: yards and touchdowns a throw, for linebackers and defensive backs.
+const coverRate = s => passerRate({ pa: s.tga, pc: s.cma, py: s.yda, ptd: s.tda, pin: Math.min(s.int || 0, s.tga || 0) });
+const COVER_AVG = { LB: [5.6, .03], DB: [7.25, .055] };
+const coverSaved = (pos, s) => { const [y, t] = COVER_AVG[pos === 'LB' ? 'LB' : 'DB']; return s.tga ? s.tga * y - (s.yda || 0) + 20 * (s.tga * t - (s.tda ?? s.tga * t)) : 0; };
 // one number for "how good was this stat line", used for awards, game grades and contract talks
 function impact(p, s) {
   const v = k => s[k] || 0;
@@ -386,7 +391,7 @@ function gamePoints(pos, s) {
   const v = k => s[k] || 0, ball = (v('ry') + v('rcy')) * .1 + (v('rtd') + v('rctd')) * 6 - v('fum') * 3 - v('drp') * .7; if (pos === 'QB') return v('py') * .04 + v('ptd') * 4 - v('pin') * 2.5 - v('psk') * .6 + ball + (v('pa') > 5 ? (v('pc') / v('pa') - .64) * 10 : 0);
   if (pos === 'RB' || pos === 'WR' || pos === 'TE') return ball; if (pos === 'OT' || pos === 'IOL') return v('pan') * .8 + (v('pbs') + v('rbs')) * .025 - v('ska') * 2 - v('pra') * .8;
   if (pos === 'K') return v('fgm') * 1.6 - (v('fga') - v('fgm')) * 2 + (v('fgl') >= 50 ? 1 : 0) + v('xpm') * .2 - (v('xpa') - v('xpm')) * 1.5 + v('p20') * .4;
-  return v('tk') * (pos === 'DL' ? .55 : .4) + v('tfl') * .6 + v('sk') * 2 + v('prs') * .3 + v('int') * 3.5 + v('pbu') * 1.1 + v('ff') * 2 + v('dtd') * 4 - v('mtk') * .4 - (pos === 'DB' ? v('yda') * .02 : 0);
+  return v('tk') * (pos === 'DL' ? .55 : .4) + v('tfl') * .6 + v('sk') * 2 + v('prs') * .3 + v('int') * 3.5 + v('pbu') * 1.1 + v('ff') * 2 + v('dtd') * 4 - v('mtk') * .4 + (pos === 'DL' ? 0 : clamp(coverSaved(pos, s), -160, 110) * .025);
 }
 function gameScore(pos, s) {
   const a = SCORE[SCORE[pos] ? pos : pos === 'TE' ? 'WR' : pos === 'OT' || pos === 'IOL' ? 'OL' : 'DEF'], x = gamePoints(pos, s); if (x <= a[0][0]) return a[0][1]; const i = a.findIndex(q => q[0] >= x); if (i < 0) return 10;

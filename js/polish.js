@@ -6,7 +6,7 @@ function polTheme(){const r=document.documentElement;r.setAttribute('data-td-the
 {const old=theme;theme=function(){old();polTheme()}}
 const polBtn=(a,t,cl='')=>v2Button(a,t,cl), polRow=(a,b)=>'<div class="pol-row"><span>'+a+'</span><strong>'+b+'</strong></div>', polPanel=(t,b)=>v2Panel(t,b,'pol-panel');
 const polDate=t=>t?new Date(t).toLocaleDateString():'Unknown · older save';
-const polOverall=p=>ovrOf(raw(p));
+const polOverall=p=>ovrNow(p);
 const polData=()=>L.polish||(L.polish={});
 function polSettings(){const p=POL.prefs,sel=(k,opts)=>'<div class="v2row">'+opts.map(([v,n])=>polBtn('polset|'+k+'|'+v,n,p[k]===v?'selected':'')).join('')+'</div>',vol=k=>sel(k,[[0,'Off'],[35,'Low'],[70,'Medium'],[100,'High']]);return polPanel('Presentation & complexity',
  cxRow('Menu theme','Applies to every career.',sel('theme',[['dark','Dark'],['light','Light'],['retro','Classic retro']]))+

@@ -34,7 +34,7 @@ const LEAD = [
   ['Receiving yards','Receiving','rcy'], ['Receptions','Receiving','rc'], ['Receiving touchdowns','Receiving','rctd'], ['Yards after catch','Receiving','yac'], ['Catch %','Receiving',s=>100*(s.rc||0)/s.tg,1,'tg',3],
   ['Scrimmage yards','Rushing',s=>(s.ry||0)+(s.rcy||0)], ['Total TD (rush + rec)','Rushing',s=>(s.rtd||0)+(s.rctd||0)],
   ['Sacks','Defense','sk'], ['Tackles','Defense','tk'], ['Tackles for loss','Defense','tfl'], ['Forced fumbles','Defense','ff'], ['Pressures','Defense','prs'], ['Defensive touchdowns','Defense','dtd'],
-  ['Interceptions','Coverage','int'], ['Pass breakups','Coverage','pbu'], ['Lowest yards / target','Coverage',s=>(s.yda||0)/s.tga,1,'tga',2.5,1],
+  ['Interceptions','Coverage','int'], ['Pass breakups','Coverage','pbu'], ['Lowest yards / target','Coverage',s=>(s.yda||0)/s.tga,1,'tga',2.5,1], ['Lowest passer rating allowed','Coverage',coverRate,1,'tga',2.5,1],
   ['Pancake blocks','Blocking','pan'], ['Pass block win %','Blocking',s=>100*(1-(s.pra||0)/s.pbs),1,'pbs',15], ['Fewest sacks allowed / 100 snaps','Blocking',s=>100*(s.ska||0)/s.pbs,1,'pbs',15,1],
   ['Field goals made','Kicking','fgm'], ['Field goal %','Kicking',s=>100*(s.fgm||0)/s.fga,1,'fga',.8], ['Longest field goal','Kicking','fgl'], ['Punt average','Kicking',s=>(s.pny||0)/s.pn,1,'pn',1], ['Kick return yards','Kicking','kry']
 ];
@@ -70,7 +70,7 @@ ACT.leadmetric = i => { UI.sub.leadmetric=i; UI.pg.lead=0; redraw(); };
 CHG.leadpick = v => { UI.sub.leadmetric=v; UI.pg.lead=0; redraw(); };
 CHG.leadrows = v => { UI.sub.leadrows=v; UI.pg.lead=0; redraw(); };
 // ---- every player ----
-const NMIN = { Passing: 14, Rushing: 6, Receiving: 3, Blocking: 10, Defense: 0, Coverage: 2.5, Kicking: .8 }, NLOW = { Coverage: ['Yds/tgt', 'Catch %', 'Allowed', 'Yds'], Blocking: ['Pressures', 'Sacks'] };
+const NMIN = { Passing: 14, Rushing: 6, Receiving: 3, Blocking: 10, Defense: 0, Coverage: 2.5, Kicking: .8 }, NLOW = { Coverage: ['Yds/tgt', 'Catch %', 'Allowed', 'Yds', 'TD', 'Rate'], Blocking: ['Pressures', 'Sacks'] };
 function playersPage(k, w, h, port) {
   const [base, cols, def] = STAT[k], si = UI.sub['s_' + k] ?? def, c0 = cols[si], low = NLOW[k]?.includes(c0[0]), rate = typeof c0[1] === 'function', wk = spanWks(nSpan()), val = s => rate ? c0[1](s) || 0 : s[c0[1]] || 0;
   const a = numPool().filter(([, s]) => (s[base] || 0) > 0 && (nWho() === 'me' || !(rate || low) || s[base] >= NMIN[k] * wk)).sort((x, y) => (val(y[1]) - val(x[1])) * (low ? -1 : 1) || (y[1][base] || 0) - (x[1][base] || 0)).slice(0, 100); if (!a.length) return `<p class="none">${noNum()}</p>`; UI.list = a.map(x => x[0].id);
@@ -110,7 +110,7 @@ function logGame(g, G) {
     p.gl.g.push([G.po ? ['WC', 'Div', 'Conf', 'Title'][L.round] : L.week, i ? g.h : g.a, i ? 0 : 1, gameScore(pos, b), dayLine(pos, b), G.sc[i], G.sc[1 - i]]);
   }
 }
-const RANKLOW = ['pin', 'psk', 'fum', 'drp', 'pra', 'ska', 'mtk', 'cma', 'yda', 'tga'];
+const RANKLOW = ['pin', 'psk', 'fum', 'drp', 'pra', 'ska', 'mtk', 'cma', 'yda', 'tga', 'tda'];
 function statRank(p, c) { // where this number puts him in the league, if it is in the top ten
   const k = c[1]; if (typeof k === 'function' || RANKLOW.includes(k) || !(p.st[k] > 0)) return ''; let n = 1; for (const q of Object.values(L.pl)) if (q.st && q.st[k] > p.st[k] && ++n > 10) return ''; return `<sup class="rk1">${n}${sfx(n)}</sup>`;
 }

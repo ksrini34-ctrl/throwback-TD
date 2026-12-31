@@ -107,10 +107,10 @@ function askWhatWorks(tid, mine, theirs) {
 function makeCall(force) {
   if (tradeClosed()) return null; if (chance(.25)) { const c = sellerCall(); if (c) return c; } const pool = roster(me()).filter(p => p.pos !== 'K' && !justSigned(p) && !noTrade(p) && playerValue(p) > 6); if (!pool.length) return null;
   const w = p => (p.blk ? 60 : 1) * (p.res ? 1.6 : 1);
-  for (let i = 0; i < (force ? 40 : 14); i++) {
-    const p = wpick(pool, w), t = wpick(L.teams, x => 1 + 2.5 * Math.max(0, wantOf(p, x.id))); if (t.id === me() || L.rel[t.id] < -6 || (!p.blk && wantOf(p, t.id) < -.25)) continue; const mates = roster(t.id).filter(x => x.pos === p.pos).sort((a, b) => raw(b) - raw(a)), worst = mates[LIMIT[p.pos] - 1]; if (worst && raw(p) < raw(worst) + .25 && p.age > 24) continue;
-    const goal = valueTo(p, t.id) * rnd(.82, 1.02) * (1.03 / DIFF[L.gd].trade), give = []; let v = 0; for (const id of shuffle(tradeIds(t.id)).map(id => [id, wantOf(asset(id), t.id) + rnd(0, 1.2)]).sort((a, b) => a[1] - b[1]).map(z => z[0])) { const a = asset(id), x = valueTo(a, t.id, true); if (x < 3 || (!isPick(a) && (raw(a) > 4.2 || v21CoreQB(a)))) continue; if (!isPick(a) && (anyPos() ? raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) - .3 : a.pos !== p.pos && raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) + .2) && a.age > 24) continue; if (v + x <= goal * 1.03) { give.push(id); v += x; } if (give.length === 3 || v > goal * .85) break; }
-    if (v < goal * .75 || !give.length || tradeProblem(t.id, [p.id], give)) continue; return { tid: t.id, mine: [p.id], theirs: give };
+  for (let i = 0, real = realTrade(); i < (force ? 40 : 14) * (real ? 2 : 1); i++) {
+    const p = wpick(pool, w), t = wpick(L.teams, x => 1 + 2.5 * Math.max(0, wantOf(p, x.id)) + (real ? 3 * needLvl(x.id, p.pos) : 0)); if (t.id === me() || L.rel[t.id] < -6 || (!p.blk && wantOf(p, t.id) < -.25)) continue; const mates = roster(t.id).filter(x => x.pos === p.pos).sort((a, b) => raw(b) - raw(a)), worst = mates[LIMIT[p.pos] - 1]; if (worst && raw(p) < raw(worst) + .25 && p.age > 24) continue;
+    const goal = valueTo(p, t.id) * (real ? rnd(.95, 1.05) : rnd(.82, 1.02) * 1.03) * (1 / DIFF[L.gd].trade), give = []; let v = 0; for (const id of shuffle(tradeIds(t.id)).map(id => [id, wantOf(asset(id), t.id) + rnd(0, 1.2)]).sort((a, b) => a[1] - b[1]).map(z => z[0])) { const a = asset(id), x = valueTo(a, t.id, true); if (x < 3 || (!isPick(a) && (raw(a) > 4.2 || v21CoreQB(a)))) continue; if (!isPick(a) && (anyPos() ? raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) - .3 : a.pos !== p.pos && raw(a) < Math.min(...lineup(me())[a.pos].map(raw)) + .2) && a.age > 24) continue; if (v + x <= goal * 1.03) { give.push(id); v += x; } if (give.length === 3 || v > goal * .85) break; }
+    if (v < goal * (real ? .92 : .75) || !give.length || tradeProblem(t.id, [p.id], give)) continue; return { tid: t.id, mine: [p.id], theirs: give };
   } return null;
 }
 // ---- offseason ----
