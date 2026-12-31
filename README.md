@@ -2,6 +2,12 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Not released — The lines matter more
+
+- A lineman's distance from an average starter now counts more: `TRENCH` and `trenchEdge()` in js/sim.js, used in js/field.js (each block, how fast a free rusher gets home) and in `sideUnits()` for simulated games.
+- Set so that a normal matchup plays as before on every level. Measure it with `node tests/lines.cjs field 480` and `node tests/lines.cjs sim 0 960`.
+- Ratings, prices and saves are unchanged. Online, only games simulated from now on differ; saved results are never replayed.
+
 ## Version 3.9.9 — A star and a first for a better star, in every league
 
 - The deal above also goes through in a league under way (`starSwap` in `js/tradevalue.js`): a player you traded for this season is marked down 3% instead of 7%, buying and contending teams take firsts at nearly full price, and a team asks nothing extra for its star when another star comes back.
