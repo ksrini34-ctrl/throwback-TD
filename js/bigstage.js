@@ -1,6 +1,6 @@
 // 3.1: exhibitions as big occasions, exhibition challenges and the playoff run.
 // Everything here lives inside an exhibition. It reads rosters and the engine but never writes a career; progress has its own small storage key.
-const BS = { key: 'td31-exhibition', cx: null, last: null, res: null, toss: null, rank: null, store: { c: {}, me: {}, diff: 1, run: {}, titles: {}, day: {} } };
+const BS = { key: 'td31-exhibition', cx: null, last: null, res: null, toss: null, rank: null, store: { c: {}, me: {}, diff: 1, run: {}, titles: {}, day: {}, own: '' } };
 try { const d = JSON.parse(localStorage.getItem(BS.key) || 'null'); if (d && typeof d === 'object') for (const k in BS.store) if (typeof d[k] === typeof BS.store[k] && d[k] !== null) BS.store[k] = d[k]; } catch { }
 BS.store.diff = clamp(Math.round(BS.store.diff) || 0, 0, DIFF.length - 1);
 function bsKeep() { try { localStorage.setItem(BS.key, JSON.stringify(BS.store)); } catch { } }
@@ -73,6 +73,9 @@ function bsFacts(G, m) {
 }
 // Goals after the first only count when the first one is met.
 function bsScore(ch, f) { const ok = ch.goals.map(g => !!g[1](f)); return { ok, bits: ok[0] ? 1 | (ok[1] ? 2 : 0) | (ok[2] ? 4 : 0) : 0 }; }
+
+// Your best final score on a challenge: more stars first, then the bigger win.
+const exBestOf = (k, bits, f) => { const b = [f.us, f.them, (bits & 1) + (bits >> 1 & 1) + (bits >> 2 & 1)], w = k?.b; return { b: w && (w[2] > b[2] || w[2] === b[2] && w[0] - w[1] >= b[0] - b[1]) ? w : b }; };
 
 // ---- during the game ----
 { const old = Game.next; Game.next = function () { const c = BS.cx, G = this.G; if (c?.ch?.one && G && !Tut.on && R23.ex && !G.over && (G.poss !== this.mine || G.q > c.q0)) G.over = true; return old.call(this); }; }
@@ -179,7 +182,7 @@ const BS_MVP = { QB: 1.25, RB: 1.1, WR: 1, TE: 1, DL: .9, LB: .85, DB: .9 };
   const c = BS.cx; if (!c || !R23.ex || R23.ex.tournament) return old.call(this); clearTimeout(this.tm); F.stop(); $('#toast').classList?.remove('show'); $('#game').hidden = true; document.body.style.overflow = ''; const G = this.G, m = c.m ?? this.mine;
   if (!c.ch?.one && G.sc[0] === G.sc[1] && G.po) { if (L.college) collegeResolveTie(G); else v3Overtime(G); } G.over = true;
   const f = bsFacts(G, m), tie = G.sc[0] === G.sc[1], w = tie ? -1 : G.sc[0] > G.sc[1] ? 0 : 1, star = w < 0 ? null : Object.keys(G.box).map(id => P(id)).filter(p => p && p.tid === G.tm[w].tid && !p.rand && BS_MVP[p.pos]).map(p => [p, gameScore(p.pos, G.box[p.id]) * BS_MVP[p.pos]]).sort((a, b) => b[1] - a[1])[0]?.[0], r = BS.res = { S: c.S, G, w, m, f, star, line: star && dayLine(star.pos, G.box[star.id]), local: !!R23.ex.local, box: { h: G.h, a: G.a, sc: [...G.sc], line: G.line, x: c.S.big + ' final', ...boxLines(G) } };
-  if (c.ch) { const s = bsScore(c.ch, f), k = c.ch.id === 'day' ? null : BS.store.c[c.ch.id], was = c.ch.id === 'day' ? BS.store.day[c.ch.l]?.d === bsToday() ? BS.store.day[c.ch.l].s || 0 : 0 : k?.s || 0; Object.assign(r, { ch: c.ch, ok: s.ok, bits: s.bits, fresh: s.bits & ~was }); if (c.ch.id === 'day') { if (s.bits) BS.store.day[c.ch.l] = { d: bsToday(), s: was | s.bits }; } else BS.store.c[c.ch.id] = { s: was | s.bits, d: s.bits ? Math.max(k?.d ?? -1, L.diff) : k?.d ?? -1, n: (k?.n || 0) + 1 }; bsKeep(); }
+  if (c.ch) { const s = bsScore(c.ch, f), k = c.ch.id === 'day' ? null : BS.store.c[c.ch.id], was = c.ch.id === 'day' ? BS.store.day[c.ch.l]?.d === bsToday() ? BS.store.day[c.ch.l].s || 0 : 0 : k?.s || 0; Object.assign(r, { ch: c.ch, ok: s.ok, bits: s.bits, fresh: s.bits & ~was }); if (c.ch.id === 'day') { if (s.bits) BS.store.day[c.ch.l] = { d: bsToday(), s: was | s.bits }; } else BS.store.c[c.ch.id] = { s: was | s.bits, d: s.bits ? Math.max(k?.d ?? -1, L.diff) : k?.d ?? -1, n: (k?.n || 0) + 1, ...exBestOf(k, s.bits, f) }; bsKeep(); }
   if (c.run) { const run = c.run; run.res.push([f.us, f.them]); if (!f.won) run.end = -1; else if (++run.round >= bsPath(run.l).length) { run.end = 1; const k = run.l + ':' + T(me()).ab; BS.store.titles[k] = (BS.store.titles[k] || 0) + 1; } r.run = run; bsKeep(); }
   const good = r.local || (c.ch ? r.bits : f.won); SND.play(good ? c.S.title || c.ch ? 'champ' : 'win' : tie ? 'quarter' : 'lose'); UI.onClose = null; screen(bsFinale);
 }; }

@@ -10,13 +10,13 @@ const FR = {
   async load() {
     const id = Cloud.who()?.id; if (!this.on()) return; if (this.user !== id) { this.clear(); this.user = id; } if (this.busy) return this.busy; this.tried = Date.now();
     this.busy = (async () => {
-      try { const d = await OL.rpc('fr_get'); if (Cloud.who()?.id !== id) return; for (const k of ['friends', 'asks', 'sent', 'invites', 'out']) this[k] = d[k] || []; this.me = d.me; this.at = Date.now(); this.off = false; this.err = ''; this.news(); }
+      try { const [d, tours] = await Promise.all([OL.rpc('fr_get'), typeof ET === 'undefined' ? [] : ET.look()]); if (Cloud.who()?.id !== id) return; d.invites = [...tours, ...d.invites || []]; for (const k of ['friends', 'asks', 'sent', 'invites', 'out']) this[k] = d[k] || []; this.me = d.me; this.at = Date.now(); this.off = false; this.err = ''; this.news(); }
       catch (e) { if (/does not exist|schema cache|Could not find/i.test(e.message)) this.off = true; else this.err = olWhy(e); }
     })().finally(() => { this.busy = null; this.draw(); }); return this.busy;
   },
   // Say it once when something new comes in while another page is open. The home screen has its own note.
   news() {
-    const now = [...this.asks.map(a => ['a' + a.id, `${a.name} wants to be your friend.`]), ...this.invites.map(i => ['i' + i.id, `${i.from} invites you to ${i.kind === 'game' ? 'a game' : i.name}.`])], fresh = this.known && now.filter(x => !this.known.has(x[0]));
+    const now = [...this.asks.map(a => ['a' + a.id, `${a.name} wants to be your friend.`]), ...this.invites.map(i => ['i' + i.id, `${i.from} invites you to ${i.kind === 'game' ? 'a game' : i.kind === 'tour' ? 'a tournament' : i.name}.`])], fresh = this.known && now.filter(x => !this.known.has(x[0]));
     this.known = new Set(now.map(x => x[0])); if (fresh?.length && $('#game').hidden && !frHere() && !document.querySelector('#hs:is(.hstitle,.hsmodes)')) toast(fresh[0][1] + (L || LV.id ? ' You find it on the home screen.' : ''));
   },
   // Every so often while the game is on screen, but never during a game. More often where an answer is expected.
@@ -29,17 +29,17 @@ const FR = {
   // The note on the home screen, under the one of the leagues.
   note() {
     const body = !L && document.querySelector('#hs:is(.hstitle,.hsmodes)>.v2body'); if (!body) return; for (const e of document.querySelectorAll('#hs .hsfoot [data-a=friends] span')) e.textContent = frLabel();
-    const row = (a, i, s, t) => `<button class="octurn" data-a="${a}">${i}<span><small>${s}</small><b>${t}</b></span>${hsIcon('go')}</button>`, ic = `<span class="fric">${hsIcon('people')}</span>`, a = this.on() ? [...this.invites.slice(0, 2).map(i => row('frjoin|' + esc(i.id), i.kind === 'game' && frTeam(i) ? helmet(frTeam(i), 44) : ic, i.kind === 'game' ? 'Game invite' : 'League invite', esc(frSay(i)))), ...(this.asks.length ? [row('friends', ic, 'Friend request', this.asks.length === 1 ? esc(this.asks[0].name) + ' wants to be your friend.' : this.asks.length + ' people want to be your friend.')] : [])] : [];
-    const h = a.join(''), was = body.querySelector(':scope>.frturns'); if ((was?.dataset.k || '') !== h) { was?.remove(); if (h) { const d = document.createElement('div'); d.className = 'frturns'; d.dataset.k = h; d.innerHTML = h; body.prepend(d); } HS.paint(); }
+    const row = (a, i, s, t) => `<button class="octurn" data-a="${a}">${i}<span><small>${s}</small><b>${t}</b></span>${hsIcon('go')}</button>`, ic = `<span class="fric">${hsIcon('people')}</span>`, a = this.on() ? [...this.invites.slice(0, 2).map(i => row('frjoin|' + esc(i.id), i.kind === 'game' && frTeam(i) ? helmet(frTeam(i), 44) : ic, i.kind === 'game' ? 'Game invite' : i.kind === 'tour' ? 'Tournament invite' : 'League invite', esc(frSay(i)))), ...(this.asks.length ? [row('friends', ic, 'Friend request', this.asks.length === 1 ? esc(this.asks[0].name) + ' wants to be your friend.' : this.asks.length + ' people want to be your friend.')] : [])] : [];
+    if (this.on() && typeof ET !== 'undefined') for (const x of ET.list.filter(x => x.wait).slice(0, 1)) a.unshift(row('extopen|' + esc(x.id), helmet(exTeam(x.meta, x.tid), 44), 'Tournament', esc(x.wait) + ' is waiting to play you.')); const h = a.join(''), was = body.querySelector(':scope>.frturns'); if ((was?.dataset.k || '') !== h) { was?.remove(); if (h) { const d = document.createElement('div'); d.className = 'frturns'; d.dataset.k = h; d.innerHTML = h; body.prepend(d); } HS.paint(); }
   },
 };
 const frHere = () => !L && UI.step === 'online' && ['fr', 'list', 'ex'].includes(UI.ol?.page), frLabel = () => 'Friends' + (FR.waits() ? ` (${FR.waits()})` : '');
-const frTeam = i => TEAM_SETS.nfl[i.meta?.mine] ? olData({ names: 'nfl' }, i.meta.mine) : null;
-const frSay = i => i.kind === 'game' ? `${i.from} wants to play you${i.here ? ' and is waiting now' : ''}.` : `${i.from} invites you to ${i.name}.`;
+const frTeam = i => i.meta?.mine != null ? exTeam(i.meta, i.meta.mine) || null : null;
+const frSay = i => i.kind === 'tour' ? `${i.from} invites you to a tournament.` : i.kind === 'game' ? `${i.from} wants to play you${i.here ? ' and is waiting now' : ''}.` : `${i.from} invites you to ${i.name}.`;
 const frFace = f => `<span class="frface ${f.on ? 'on' : ''}" aria-hidden="true">${esc([...f.name][0].toUpperCase())}</span>`;
 const frRow = (f, small, acts) => `<div class="ol-person">${frFace(f)}<span><b>${esc(f.name)}</b><small>${small}</small></span>${acts}</div>`, frTag = f => f.tag === f.name.toLowerCase() ? '' : esc(f.tag);
 // Invites, on the friends page and on the page they are for.
-const frInvites = kind => { const a = FR.on() ? FR.invites.filter(i => !kind || i.kind === kind) : []; return a.length ? polPanel('Invites', a.map(i => `<div class="ol-person">${i.kind === 'game' && frTeam(i) ? helmet(frTeam(i), 44) : `<span class="frface">${hsIcon('people')}</span>`}<span><b>${esc(frSay(i))}</b><small>${i.kind === 'game' ? `${i.meta.src === 'fiction' ? 'Fictional players' : 'NFL rosters'}, ${(+i.meta.q || 180) / 60} minute quarters` : `${esc(olWhen(i.meta).replace(' · ', ', '))}, ${+i.people} ${+i.people === 1 ? 'manager' : 'managers'}`}</small></span>${polBtn('frjoin|' + esc(i.id), i.kind === 'game' ? 'Play' : 'Pick a team', 'v2primary')}${polBtn('frno|' + esc(i.id), 'No thanks')}</div>`).join('')) : ''; };
+const frInvites = kind => { const a = FR.on() ? FR.invites.filter(i => !kind || i.kind === kind || kind === 'game' && i.kind === 'tour') : []; return a.length ? polPanel('Invites', a.map(i => `<div class="ol-person">${i.kind === 'game' && frTeam(i) ? helmet(frTeam(i), 44) : `<span class="frface">${hsIcon('people')}</span>`}<span><b>${esc(frSay(i))}</b><small>${i.kind === 'tour' ? `${+i.size} teams, ${esc(exSay(i.meta))}` : i.kind === 'game' ? esc(exSay(i.meta)) : `${esc(olWhen(i.meta).replace(' · ', ', '))}, ${+i.people} ${+i.people === 1 ? 'manager' : 'managers'}`}</small></span>${polBtn('frjoin|' + esc(i.id), i.kind === 'game' ? 'Play' : 'Pick a team', 'v2primary')}${polBtn('frno|' + esc(i.id), 'No thanks')}</div>`).join('')) : ''; };
 function frPage() {
   const S = b => v2Shell('Friends', 'Play against people you know, in a league or a single game.', b, polBtn('olback', 'Back'), 'ONLINE') + olBusy(), u = olUI();
   if (!Cloud.signedIn()) return S(polPanel('Sign in first', '<p>Friends find you through your account.</p><div class="v2row">' + polBtn('cldform|', 'Sign in', 'v2primary') + polBtn('cldform|up', 'Create account') + '</div>'));
@@ -110,9 +110,9 @@ Object.assign(ACT, {
   },
   frto(id, to) { closeModal(); return ACT.frinv(id, to); }, frnew() { closeModal(); ACT.olgo('new'); }, frhome() { ACT.oltab('people'); FR.load(); },
   // ---- answering ----
-  async frno(id) { FR.invites = FR.invites.filter(i => i.id !== id); FR.draw(); return ACT.frback(id); },
+  async frno(id) { FR.invites = FR.invites.filter(i => i.id !== id); FR.draw(); const t = typeof ET !== 'undefined' && ET.invites.some(i => i.id === id); if (t) { ET.invites = ET.invites.filter(i => i.id !== id); try { await OL.rpc('ex_tour_no', { p_id: id }); } catch (e) { nope(olWhy(e)); } return; } return ACT.frback(id); },
   async frjoin(id) {
-    const i = FR.invites.find(x => x.id === id); if (!i || L || LV.id || OL.busy) return; const game = i.kind === 'game'; UI.modePick = null; UI.step = 'online'; UI.ol = { page: game ? 'ex' : 'list' }; closeModal();
+    const i = FR.invites.find(x => x.id === id); if (!i || L || LV.id || OL.busy) return; const game = i.kind !== 'league'; UI.modePick = null; UI.step = 'online'; UI.ol = { page: game ? 'ex' : 'list' }; closeModal();
     if (game) ACT.lvgo('excode'); else ACT.olgo('join'); const u = UI.ol; u.code = i.code; titleScreen(); await ACT[game ? 'lvfind' : 'olfind'](); if (UI.ol === u && ['excode', 'join'].includes(u.page) && !LV.id && !L) { UI.ol = { page: 'fr' }; titleScreen(); FR.load(); }
   },
 });
