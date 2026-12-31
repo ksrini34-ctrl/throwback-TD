@@ -439,7 +439,7 @@ begin
 end $$;
 -- A league from an older version of the game gets the newest rules. Whoever opens it first in the new version calls this, once per league; the version it asks for is fixed here.
 create or replace function public.league_up(p_id uuid, p_rev integer, p_move bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare m public.league_members := public.lg_me(p_id); l record; n bigint; v constant text := '3.17.0';
+declare m public.league_members := public.lg_me(p_id); l record; n bigint; v constant text := '3.18.0';
 begin
   select rev, meta ->> 'build' as b into l from public.leagues where id = p_id;
   if l.b ~ '^[0-9]{1,4}(\.[0-9]{1,4}){2}$' and string_to_array(l.b, '.')::int[] >= string_to_array(v, '.')::int[] then return jsonb_build_object('ok', false); end if;
