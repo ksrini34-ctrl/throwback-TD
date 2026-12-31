@@ -88,6 +88,7 @@ const AUDIBLES = {
 // blitzing linebacker gives it away by creeping up before the snap.
 const HOLD = 1.7; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
+const RB_LEAK = 3; // extra zone reach for a running back leaking into a zone
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
 const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
 // Scrambles. go and lat: how fast he gets moving and slides along the line, from agility 1 to 10. look: seconds between looks for a better way out.
@@ -343,7 +344,7 @@ const F = {
   // Who takes whom in the short zones. The closest pairs go first and nobody is covered twice while another man in reach is open.
   claims() {
     if (this.clAt === this.pt && this.cl) return this.cl; const m = new Map(), a = []; this.clAt = this.pt; this.cl = m;
-    for (const e of this.def) if (e.zone && !e.rush && e.zone.x <= this.los + 13) for (const o of this.elig) { const q = Math.hypot(o.x + o.vx * .25 - e.zone.x, o.y - e.zone.y); if (q < e.zone.r) a.push([q + Math.hypot(o.x - e.x, o.y - e.y) * .3 - (e.last === o ? 1.2 : 0), e, o]); }
+    for (const e of this.def) if (e.zone && !e.rush && e.zone.x <= this.los + 13) for (const o of this.elig) { const q = Math.hypot(o.x + o.vx * .25 - e.zone.x, o.y - e.zone.y); if (q < e.zone.r + (o === this.rb ? RB_LEAK : 0)) a.push([q + Math.hypot(o.x - e.x, o.y - e.y) * .3 - (e.last === o ? 1.2 : 0), e, o]); }
     a.sort((x, y) => x[0] - y[0]); const took = new Set(); for (const [, e, o] of a) if (!m.has(e) && !took.has(o)) { m.set(e, o); took.add(o); e.last = o; } return m;
   },
   // On a long ball there is time to recover, so a poor cover man costs less there and throwing deep every play stays a bad idea.
