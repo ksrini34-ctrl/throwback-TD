@@ -2,6 +2,13 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Next — Exhibitions with friends
+
+- An online exhibition has the setup of one on this device: NFL, fictional, college or a saved league's rosters, uniform and starters for each player, occasion, weather, time of day, style, length and difficulty. A saved league stays on the host's device.
+- Tournaments with friends (4 or 8 teams, code or invite). The computer takes the free teams. All rosters are stored once at the start. The service keeps the bracket; games between computer teams are simmed by whichever device looks first.
+- Exhibition challenges show friends' stars, best results and playoff titles. Results kept on a device go to the first account that signs in there.
+- `js/exonline.js`, `css/exonline.css`. Run `supabase/exhibition.sql` once, after `schema.sql` and `friends.sql`. It only adds. Test: `tests/exonline-browser.cjs` (`ONLY=1`, `2` or `3` for one part).
+
 ## Version 3.10.1 — No more sack and crash at the snap
 
 - Some browsers round the time of a frame, so two frames can have the same time. The field divided by that zero, nobody had a place any more, and the quarterback was sacked at the snap before the game broke. `F.update` in `js/field.js` now skips such a frame. Test: `tests/sameframe-browser.cjs`.

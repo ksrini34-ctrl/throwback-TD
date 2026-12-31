@@ -2,7 +2,7 @@
 const assert=require('assert'),ok=n=>console.log('ok  '+n);let bye=async()=>{};
 (async()=>{
 const {pool,call,refused,shot,person,errs,uid,bye:end}=await require('./online-service.cjs')('friends');bye=end;
-const ev=(p,f,x)=>p.evaluate(f,x),fits=async p=>assert.ok(await ev(p,()=>document.documentElement.scrollWidth<=innerWidth),'too wide'),home=p=>ev(p,()=>{OL.open()&&OL.close();UI.step='';UI.ol=null;titleScreen()}),load=p=>ev(p,()=>FR.load());
+const ev=(p,f,x)=>p.evaluate(f,x),fits=async p=>assert.ok(await ev(p,()=>document.documentElement.scrollWidth<=innerWidth),'too wide'),home=p=>ev(p,()=>{OL.open()&&OL.close();UI.step='';UI.c271League='';UI.ol=null;titleScreen()}),load=p=>ev(p,()=>FR.load());
 const A=await person('Ann'),B=await person("Bo <b>'x",{width:390,height:844}),ua=uid('Ann'),ub=uid("Bo <b>'x");
 // 1. ask, accept
 await home(A);await A.waitForSelector('.hsfoot [data-a=friends]');await shot(A,'fr-home');await A.click('.hsfoot [data-a=friends]');await A.waitForSelector('#fr-tag');await A.fill('#fr-tag','nobody-here');await A.click('[data-a=fradd]');await A.waitForFunction(()=>/Nobody has that username/.test($('#toast').textContent));

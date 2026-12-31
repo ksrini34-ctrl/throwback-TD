@@ -145,14 +145,15 @@ begin
   perform public.ext_mine(p_id); perform public.ext_sync(p_id); return public.ext_say(p_id);
 end $$;
 -- The host starts it: the teams in bracket order, everybody who joined among them, and all the rosters.
-create or replace function public.ex_tour_start(p_id uuid, p_seeds integer[], p_setup text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare t public.ex_tours := public.ext_mine(p_id); a jsonb := '[]';
+create or replace function public.ex_tour_start(p_id uuid, p_teams jsonb, p_setup text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare t public.ex_tours := public.ext_mine(p_id); a jsonb := '[]'; seeds integer[];
 begin
+  if jsonb_typeof(p_teams) = 'array' then select array_agg(x::integer order by o) into seeds from jsonb_array_elements_text(p_teams) with ordinality q(x, o); end if;
   if t.host <> auth.uid() then raise exception 'host_only' using errcode = 'P0001'; end if;
   if t.status <> 'open' then return public.ext_say(p_id); end if;
-  if cardinality(p_seeds) is distinct from t.size::integer or (select count(distinct x) from unnest(p_seeds) x where x between 0 and 199) <> t.size or p_setup is null then raise exception 'bad_game' using errcode = 'P0001'; end if;
-  if exists (select 1 from public.ex_tour_people where tour_id = p_id and tid <> all (p_seeds)) then return public.ext_say(p_id) || '{"again":true}'::jsonb; end if; -- somebody joined or changed teams a moment ago
-  for k in 1 .. t.size / 2 loop a := a || jsonb_build_array(jsonb_build_object('r', 0, 'i', k - 1, 'h', p_seeds[k], 'a', p_seeds[t.size + 1 - k])); end loop;
+  if cardinality(seeds) is distinct from t.size::integer or (select count(distinct x) from unnest(seeds) x where x between 0 and 199) <> t.size or p_setup is null then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.ex_tour_people where tour_id = p_id and tid <> all (seeds)) then return public.ext_say(p_id) || '{"again":true}'::jsonb; end if; -- somebody joined or changed teams a moment ago
+  for k in 1 .. t.size / 2 loop a := a || jsonb_build_array(jsonb_build_object('r', 0, 'i', k - 1, 'h', seeds[k], 'a', seeds[t.size + 1 - k])); end loop;
   update public.ex_tours set status = 'live', games = a, setup = decode(p_setup, 'base64'), updated_at = now() where id = p_id; delete from public.ex_tour_invites where tour_id = p_id;
   return public.ext_say(p_id);
 end $$;
@@ -182,13 +183,14 @@ begin
   return jsonb_build_object('ok', true, 'id', p_game);
 end $$;
 -- The computer plays a game: two computer teams for anybody, a game with people in it only for the host, and not while somebody is in it.
-create or replace function public.ex_tour_sim(p_id uuid, p_r integer, p_i integer, p_sc integer[]) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare t public.ex_tours := public.ext_mine(p_id); x jsonb; k integer; n integer; g public.live_games;
+create or replace function public.ex_tour_sim(p_id uuid, p_r integer, p_i integer, p_score jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare t public.ex_tours := public.ext_mine(p_id); x jsonb; k integer; n integer; g public.live_games; sc integer[];
 begin
+  if jsonb_typeof(p_score) = 'array' then sc := array[(p_score ->> 0)::integer, (p_score ->> 1)::integer]; end if;
   perform public.ext_sync(p_id); select * into t from public.ex_tours where id = p_id;
   select e, o - 1 into x, k from jsonb_array_elements(t.games) with ordinality q(e, o) where (e ->> 'r')::integer = p_r and (e ->> 'i')::integer = p_i;
   if x is null or x ->> 'w' is not null then return public.ext_say(p_id); end if;
-  if cardinality(p_sc) is distinct from 2 or p_sc[1] is null or p_sc[2] is null or p_sc[1] = p_sc[2] or least(p_sc[1], p_sc[2]) < 0 or greatest(p_sc[1], p_sc[2]) > 200 then raise exception 'bad_game' using errcode = 'P0001'; end if;
+  if cardinality(sc) is distinct from 2 or sc[1] is null or sc[2] is null or sc[1] = sc[2] or least(sc[1], sc[2]) < 0 or greatest(sc[1], sc[2]) > 200 then raise exception 'bad_game' using errcode = 'P0001'; end if;
   select count(*) into n from public.ex_tour_people where tour_id = p_id and tid in ((x ->> 'h')::integer, (x ->> 'a')::integer);
   if n > 0 and t.host <> auth.uid() then raise exception 'host_only' using errcode = 'P0001'; end if;
   if x ->> 'g' is not null then
@@ -196,7 +198,7 @@ begin
     if g.home is distinct from auth.uid() and public.lv_here(g.home, g.home_seen) or g.away is distinct from auth.uid() and public.lv_here(g.away, g.away_seen) then raise exception 'tour_busy' using errcode = 'P0001'; end if;
     delete from public.live_games where id = g.id; x := x - 'g';
   end if;
-  update public.ex_tours set games = jsonb_set(games, array[k::text], x || jsonb_build_object('sc', to_jsonb(p_sc), 'w', case when p_sc[1] > p_sc[2] then x -> 'h' else x -> 'a' end, 'sim', 1)), updated_at = now() where id = p_id;
+  update public.ex_tours set games = jsonb_set(games, array[k::text], x || jsonb_build_object('sc', to_jsonb(sc), 'w', case when sc[1] > sc[2] then x -> 'h' else x -> 'a' end, 'sim', 1)), updated_at = now() where id = p_id;
   perform public.ext_sync(p_id); return public.ext_say(p_id);
 end $$;
 -- Out of a tournament. The computer takes the team over, the longest member becomes the host, and it goes away with the last one.

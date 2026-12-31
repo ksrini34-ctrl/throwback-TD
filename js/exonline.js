@@ -121,7 +121,7 @@ const ET = {
   async sim(g) {
     const id = this.d.id, x = await this.rosters(id); if (L || LV.id || R23.ex) return;
     const sc = exIn(() => { L = x.L; NEXT_ID = x.next; slot = ''; L.me = L.teams.find(t => t.id !== g.h && t.id !== g.a).id; const G = simOut(newGame(g.h, g.a, { Q: L.set.q, spp: 11, po: true })); if (G.sc[0] === G.sc[1]) L.college ? collegeResolveTie(G) : v3Overtime(G); return G.sc; });
-    if (sc[0] === sc[1]) sc[0]++; const d = await OL.rpc('ex_tour_sim', { p_id: id, p_r: g.r, p_i: g.i, p_sc: sc }); if (this.d?.id === id) this.take(d);
+    if (sc[0] === sc[1]) sc[0]++; const d = await OL.rpc('ex_tour_sim', { p_id: id, p_r: g.r, p_i: g.i, p_score: sc }); if (this.d?.id === id) this.take(d);
   },
   async game(i, set) { const m = i.meta, x = await this.rosters(m.tour), h = i.seat ? m.guest : m.mine, a = i.seat ? m.mine : m.guest; return exIn(() => { L = x.L; NEXT_ID = x.next; const stage = exStage(exLg(m), this.stage(m), m, T(h).ab); return { ...lvLeague(h, a, set, m.diff), po: true, live: i.live, stage }; }); },
   // The teams nobody took: the host's picks, or good ones drawn at random.
@@ -159,7 +159,7 @@ Object.assign(ACT, {
       OL.busy = 'Drawing the bracket…'; titleScreen(); await new Promise(r => setTimeout(r, 30)); try {
         const now = await OL.rpc('ex_tour_get', { p_id: d.id }); ET.d = now; const m = now.meta, ids = [...now.people.map(p => p.tid), ...ET.fills()];
         const x = exIn(() => { r23ExBuild({ src: m.src === 'save' ? m.key : m.src, mine: ids[0], opp: ids[1], home: 1, q: m.q, diff: m.diff, kit: 'home', style: m.style, depth: {}, v3Teams: ids }); return lvLeague(ids[0], ids[1], { q: m.q, style: m.style }, m.diff, ids); });
-        const r = await OL.rpc('ex_tour_start', { p_id: d.id, p_seeds: ids, p_setup: await Cloud.pack(JSON.stringify(x, trim)) }); OL.busy = ''; ET.key = ''; ET.take(r); if (r.again) nope('Somebody joined just now. Look at the teams and start again.');
+        const r = await OL.rpc('ex_tour_start', { p_id: d.id, p_teams: ids, p_setup: await Cloud.pack(JSON.stringify(x, trim)) }); OL.busy = ''; ET.key = ''; ET.take(r); if (r.again) nope('Somebody joined just now. Look at the teams and start again.');
       } finally { OL.busy = ''; if (ET.here()) titleScreen(); }
       ET.load();
     });
