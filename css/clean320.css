@@ -1,0 +1,68 @@
+/* 3.20 management UI: calm surfaces, a single accent, clear hierarchy.
+   Keep the original layouts and safe-area behavior in short landscape views. */
+:root {
+  --quiet-divider: color-mix(in srgb, var(--ink) 13%, transparent);
+  --quiet-surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
+}
+#hs .hstile { border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--quiet-divider); }
+#hs .hstile:hover { box-shadow: 0 0 0 2px var(--flag); }
+#hs .hscopy { gap: 6px; }
+#hs .hspicks .hstile { box-shadow: 0 0 0 1px var(--quiet-divider); }
+#hs .hscopy em { color: var(--dim); line-height: 1.25; }
+#mc .mcnav .v2btn, .fo .fonav>button { border-radius: 0; font-weight: 500; }
+#mc .mcnav .v2btn.selected, .fo .fonav>button.foon { background: color-mix(in srgb, var(--flag) 9%, var(--bg)); }
+#mc.gp .gph .clstage, #mc .clstage, .fowith, .tmband {
+  background: var(--quiet-surface); border-top-width: 3px; box-shadow: none; border-radius: 8px;
+}
+#mc.gp .gph .clstage { border-top-width: 3px; }
+#mc.gp .gph .strip2 { border-radius: 8px; overflow: hidden; background: var(--quiet-surface); }
+#mc.gp .gph .nd { border-top-width: 3px; }
+#mc.gp .gpfacts { border: 1px solid var(--quiet-divider); border-radius: 8px; background: var(--quiet-surface); }
+#mc.gp .gpfacts>* { padding: 12px 14px; }
+#mc.gp .gpfacts>:first-child { padding-left: 14px; }
+#mc.gp .gpfacts b { font-variant-numeric: tabular-nums; }
+#mc.gp .gph .pn>h3, .clhd, .fot { border-bottom: 1px solid var(--quiet-divider); }
+#mc.gp .gpsecondary { border: 1px solid var(--quiet-divider); border-radius: 8px; padding: 12px 16px; background: var(--quiet-surface); }
+#mc.gp .gpsecondary summary { cursor: pointer; font: 600 18px/1.3 var(--body); }
+#mc.gp .gpsecondary[open] summary { margin-bottom: 12px; }
+.fo .foid { border-top-width: 3px; box-shadow: none; }
+.fo .foswap { background: transparent; border: 1px solid var(--quiet-divider); }
+.fo .foswap b { font: 600 var(--f1)/1.25 var(--body); }
+.fo .fohead h1 { line-height: 1.05; }
+.fo .fohead p { line-height: 1.25; }
+.fo .fofoot { border-top: 1px solid var(--quiet-divider); }
+.fo .fowith { gap: 10px; }
+.fo .fosay p { font: 500 var(--f2)/1.35 var(--body); }
+.fo .foside { padding: 0; border: 1px solid var(--quiet-divider); border-radius: 8px; overflow: hidden; background: var(--quiet-surface); }
+.fo .foside>header { background: var(--quiet-surface); border-left-width: 3px; border-bottom: 1px solid var(--quiet-divider); }
+.fo .foside>header .fon b { font-size: 25px; }
+.fo .foside>.forow { padding-inline: 10px; }
+.fo .foside .fopicks { padding: 10px 12px; }
+.fo .foside .foadd { padding: 12px; }
+.fo .foadd button, .fo .foadd.foempty button { min-height: 48px; border: 1px solid var(--quiet-divider); background: var(--bg); }
+.fo .foadd button:hover { border-color: var(--flag); }
+.tradepoints { display: flex; justify-content: space-between; gap: 8px; padding: 9px 14px; color: var(--dim); border-bottom: 1px solid var(--quiet-divider); font: 500 var(--f1)/1.25 var(--body); }
+.tradepoints b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fo .forow { border-bottom-color: var(--quiet-divider); }
+.fo .tfcard { border-left-width: 3px; border-radius: 8px; overflow: hidden; }
+.fo .tfteam { background: var(--quiet-surface); border-bottom: 1px solid var(--quiet-divider); }
+.fo .tftray { border-radius: 8px; background: var(--quiet-surface); }
+@media (min-width: 701px) and (min-height: 481px) {
+  #mc.gp .gph, #mc .clf { gap: 24px; }
+  #mc.gp .gph .cltwo { gap: 24px 32px; }
+  #mc.gp .gph .clstack { gap: 24px; }
+  .fo .fosides { gap: 18px; }
+  .fo .fomain>*+* { margin-top: 20px; }
+}
+@media (max-width: 700px) {
+  #mc.gp .gpfacts>* { padding: 9px 9px; }
+  #mc.gp .gpfacts>:first-child, #mc.gp .gpfacts>:nth-child(4) { padding-left: 9px; }
+  .fo .foside>.forow { padding-inline: 6px; }
+  .fo .fowith { gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #mc.gp .gpfacts>* { padding: 4px 8px; }
+  #mc.gp .gpfacts>:first-child { padding-left: 8px; }
+  .fo .foside .foadd { padding: 6px; }
+  .tradepoints { padding: 6px 9px; }
+}

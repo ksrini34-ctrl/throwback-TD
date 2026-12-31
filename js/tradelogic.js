@@ -13,11 +13,45 @@ const TL = {
   // How far under (+) or over (-) the market he plays, to what it does to his price.
   DEAL: [[-1, .72], [-.3, .88], [-.1, .97], [.1, 1.03], [.3, 1.15], [.8, 1.28]],
 };
-// Online leagues from 3.19.0 and older (L.tv under 10) keep the prices they were played with, so trades made before still replay the same.
+// Online leagues on old rules (L.tv under 10) keep the prices they were played with, so trades made before still replay the same.
 const TL_V9 = { ...TL, VET: { con: 1.18, buy: 1.12, sell: .88, reb: .75 }, YOUNG: { con: 1.02, buy: 1.05, sell: 1.12, reb: 1.22 }, PICK: [0, { con: .78, buy: .85, sell: 1.15, reb: 1.28 }, { con: .84, buy: .9, sell: 1.1, reb: 1.18 }, { con: .88, buy: .93, sell: 1.06, reb: 1.12 }] };
 const tlv = () => !L?.online || L.tv >= 10 ? TL : TL_V9;
 const tlLine = (a, x) => { if (x <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (x <= a[i][0]) return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (x - a[i - 1][0]) / (a[i][0] - a[i - 1][0]); return a[a.length - 1][1]; };
 const tlOvr = p => ovrLine(raw(p), OVR_PRO), tlOver = p => (p.con?.sal || 0) > 1.3 * market(p) && p.con.sal > 3, tlDump = p => tlOver(p) && tlOvr(p) < 78;
+// 3.20: a single, identity-independent valuation. All inputs are live game data;
+// no player/name/ID lookup, manual price, overall threshold bonus or age bracket floor.
+function formulaTrade() { return !!L && (!L.online || L.tv >= 15); }
+const FV_POS = { QB: 1.95, EDGE: 1.22, OT: 1.16, WR: 1.10, CB: 1.10, DL: 1.05, IDL: .98, DB: .94, IOL: .84, S: .80, LB: .76, TE: .76, RB: .57, K: .06 };
+const FV_PRIME = { QB: 32, RB: 25, WR: 28, TE: 29, OT: 30, IOL: 30, DL: 29, LB: 28, DB: 28, K: 36 };
+function formulaValue(p) {
+  const college = !!L.college, scale = college ? OVR_COL : OVR_PRO, skill = raw(p), potential = clamp(Math.max(skill, Number.isFinite(p.pot) ? p.pot : skill), .5, 5);
+  const age = Number.isFinite(p.age) ? p.age : 27, pos = kindOf(p), prime = college ? 22 : FV_PRIME[p.pos] ?? 28;
+  const years = college ? Math.max(1, 23 - age) : dealOver(p) ? 0 : Math.max(0, p.con?.yrs ?? 0);
+  const floor = p.pos === 'QB' ? 72 : 67, position = FV_POS[pos] ?? 1, decay = p.pos === 'RB' ? .18 : p.pos === 'QB' ? .075 : .105;
+  let production = 0, projected = skill;
+  for (let i = 0; i < YEARW.length; i++) {
+    const ovr = ovrLine(projected, scale), quality = Math.pow(clamp((ovr - floor) / (97 - floor), 0, 1.12), 2.65);
+    const ageFactor = Math.exp(-decay * (1 - .32 * clamp((ovr - 76) / 21, 0, 1)) * Math.pow(Math.max(0, age + i - prime), 1.18));
+    const control = i < years ? 1 : .55;
+    production += 95 * quality * YEARW[i] * position * ageFactor * control;
+    const growth = clamp((prime - age - i) / 7, 0, 1) * .33;
+    projected = clamp(projected + (potential - projected) * growth, .5, 5);
+  }
+  // The modest youth premium is smooth and tied to actual ability, not a minimum price.
+  const youth = 1 + .025 * clamp((college ? 22 : 27) - age, 0, 7);
+  const football = production * youth;
+  const marketPay = Math.max(1, market(p)), salary = Number.isFinite(p.con?.sal) ? p.con.sal : marketPay;
+  const term = clamp(years / 4, 0, 1), surplus = clamp((marketPay - salary) / marketPay, -2, 1);
+  const discount = football * .36 * term * surplus;
+  // A materially overpriced, multi-year contract can have negative trade value.
+  const burden = Math.max(0, salary - marketPay) * Math.min(years, 4) * .36;
+  const contract = college || !p.con ? 0 : discount - burden;
+  const health = p.inj?.w ? 1 - .30 * clamp(p.inj.w / 16, 0, 1) : 1;
+  const total = Math.max(-30, (football + contract) * (football + contract > 0 ? health : 1));
+  return { football, contract, health, total };
+}
+{ const previous = playerValue; playerValue = function (p) { return formulaTrade() ? formulaValue(p).total : previous(p); }; }
+
 // ---- what a player is worth ----
 { const old = youngWorth; youngWorth = function (p) {
   if (!realTrade() || p.pos === 'K') return old(p); const y = p.con ? Math.max(p.con.yrs, 0) : 0, own = dealOver(p) ? 0 : tlOver(p) ? 1 : Math.max(y, 1), qb = p.pos === 'QB', low = qb ? 72 - clamp(26 - p.age, 0, 3) * 2 : 66, q = tvStill(p), now = raw(p); let v = 0;
