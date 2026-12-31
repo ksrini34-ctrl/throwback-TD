@@ -61,8 +61,9 @@ const STAR_DAY = 8.8, starBody = (p, a) => physMid(p, a) + (physLimit(p, a) - ph
 // difficulty lift on opponents does not count twice. TRENCH: how many times over that counts on top of the rating itself, p and r for passes and runs on
 // the field, sp and sr in simulated games. free and go: how long nobody picks up a rusher who beat his man, and how fast he gets home, by how much better
 // he is (mid takes the usual winner's edge off). lift and up (for lifted opponents) keep two average lines where they were. Measure: tests/lines.cjs.
-const TRENCH = { p: 1, r: 1.5, sp: 1, sr: .5, free: .16, go: .06, mid: 1.6, lift: .6, up: 1.3 }, trenchMid = dl => L?.college ? 6.05 : dl ? 7.2 : 7;
-const trenchEdge = (s, p, a) => p.pos === 'DL' || p.pos === 'OT' || p.pos === 'IOL' ? s.own(p, a) - trenchMid(p.pos === 'DL') : 0;
+const TRENCH = { p: 1, r: 1.5, sp: 1, sr: .5, free: .16, go: .06, mid: 1.6, lift: .6, up: 1.3, iol: +(globalThis.IOLW ?? 1.6) }, trenchMid = dl => L?.college ? 6.05 : dl ? 7.2 : 7;
+// Interior linemen (guards and center) count more than tackles: their deviation from the average is scaled by TRENCH.iol.
+const trenchEdge = (s, p, a) => p.pos === 'DL' || p.pos === 'OT' || p.pos === 'IOL' ? (s.own(p, a) - trenchMid(p.pos === 'DL')) * (p.pos === 'IOL' ? TRENCH.iol : 1) : 0;
 // What the units on a side add up to. Worked out again when a halftime change moves somebody's ratings (halftime.js).
 function sideUnits(s) {
   const { lu, e } = s;
