@@ -5,3 +5,4 @@
 .frme{margin:12px 0 0;font:500 18px/1.3 var(--body);color:var(--dim)}#mc.hsset .frme b{color:var(--flag);user-select:all}
 #hs .frturns{display:grid;gap:10px;flex:none}#hs .fric{display:grid;place-items:center;width:44px;height:44px}
 @media(max-width:560px){.fradd{grid-template-columns:minmax(0,1fr)}.ol-person:has(.frface)>span:not(.frface){flex-basis:calc(100% - 60px)}}
+button.frstate:disabled{opacity:1;cursor:default;color:var(--dim)!important}

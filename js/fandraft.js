@@ -40,10 +40,11 @@ function fdChoices(tid, S = fdState()) {
   const ok = S.pool.filter(p => !fdBlock(p, tid, S)); if (ok.length) return { ok, cut: 0 };
   const max = fdMax(S, tid); return { ok: S.pool.filter(p => { const was = p.con; p.con = { ...was, sal: 0 }; const no = fdBlock(p, tid, S); p.con = was; return !no; }).sort((a, b) => a.con.sal - b.con.sal).slice(0, 5), cut: max };
 }
-// The same score ranks the list for you and picks for everyone else: starters first, then depth.
+// The same score ranks the list for you and picks for everyone else: starters first, then a bench that covers every position.
 function fdScore(p, tid, S) {
-  const h = S.have[tid], v = S.v[p.id]; if (h[p.pos] < LIMIT[p.pos]) return v - (p.pos === 'K' && S.n[tid] < L.fd.r * .6 ? 40 : 0);
-  return (v > 0 ? v * (p.pos === 'QB' || p.pos === 'K' ? .12 : .4) : v) - 9;
+  const h = S.have[tid], v = S.v[p.id], over = h[p.pos] - LIMIT[p.pos]; if (over < 0) return v - (p.pos === 'K' && S.n[tid] < L.fd.r * .6 ? 40 : 0);
+  if (p.pos === 'K' || p.pos === 'QB' && over) return v - 200; // nobody needs a second kicker or a third passer
+  return (v > 0 ? v * (p.pos === 'QB' ? .12 : .4) : v) - 9 * (over + 1);
 }
 
 // ---- the picks ----
@@ -66,12 +67,15 @@ function fdRun(mine = 0) { // everyone picks until you are up again, after makin
 
 // ---- start and finish ----
 function fdStart(spot) {
-  const all = Object.values(L.pl).filter(p => p.tid >= 0), pool = L.realRoster ? all : [...all, ...faPool()], ids = shuffle(L.teams.map(t => t.id).filter(id => id !== me())), at = spot >= 0 ? clamp(spot, 0, 31) : ri(0, 31);
-  ids.splice(at, 0, me());
+  const ids = shuffle(L.teams.map(t => t.id).filter(id => id !== me())), at = spot >= 0 ? clamp(spot, 0, 31) : ri(0, 31);
+  ids.splice(at, 0, me()); fdEmpty(ids); fdRun();
+}
+function fdEmpty(ids) { // every roster goes into the pool; ids: the order of round 1
+  const all = Object.values(L.pl).filter(p => p.tid >= 0), pool = L.realRoster ? all : [...all, ...faPool()];
   for (const p of pool) { if (p.ir) { delete p.ir; delete p.irg; p.inj = null; } p.con ||= { sal: FD_MIN, yrs: 1 }; p.con.sal = Math.min(p.con.sal, MAX_SAL[p.pos] * 1.5); p.lastTid = p.tid; p.tid = FD_POOL; p.res = false; p.neg = null; p.nt = p.sg = p.sy = 0; p.blk = false; }
   for (const k of L.picks) k.own = k.o; delete L.ttPickSnapshot; delete L.ttConditional2027; // a fresh start for draft picks too
   L.links = []; L.inbox = []; L.promises = []; L.news = []; for (const t of L.teams) { delete t.ord; t.rb = { split: 65 }; }
-  L.fd = { order: ids, i: 0, r: Math.min(ROSTER, Math.floor(pool.length / 32)), log: [] }; FDS = null; fdRun();
+  L.fd = { order: ids, i: 0, r: Math.min(ROSTER, Math.floor(pool.length / 32)), log: [] }; FDS = null;
 }
 function fdClose() { // all picks are in: undrafted players become free agents and every roster is set up for Week 1
   L.fd.done = 1; FDS = null;
@@ -119,11 +123,12 @@ const fdDeal = p => `${money(p.con.sal)} · ${p.con.yrs} yr`, fdPos = p => `<b c
 function fdRow(p, o = {}) {
   return `<div class="fd-row ${o.no ? 'off' : ''}"><button class="fd-id" data-a="fdcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${o.was ? ' · ' + o.was : ''}${o.need ? ' <i class="fd-need">Need</i>' : ''}</small></span></button><strong>${polOverall(p)}<small>${o.at || (p.age > 27 ? 'At peak' : upside(p) + ' upside')}</small></strong>${o.act ? polBtn('fdpick|' + p.id, 'Draft', o.no ? '' : 'v2primary') : ''}</div>`;
 }
+const fdTurn = () => !L.online || olfUp(); // online you only pick when you are up
 function fdList() {
   const u = fdUI(), S = fdState(), tid = me(), c = fdChoices(tid, S), q = u.q.trim().toLowerCase(), h = S.have[tid], can = new Set(c.ok);
   let a = S.pool.filter(p => (u.pos === 'All' || (u.pos === 'Need' ? h[p.pos] < LIMIT[p.pos] : p.pos === u.pos)) && (!q || full(p).toLowerCase().includes(q)));
   const by = FD_SORTS[u.sort][1]; if (by) a.sort(by); else { const v = new Map(a.map(p => [p, fdScore(p, tid, S) - (can.has(p) ? 0 : 500)])); a.sort((x, y) => v.get(y) - v.get(x)); }
-  return a.slice(0, u.n).map(p => fdRow(p, { act: 1, no: !can.has(p), need: h[p.pos] < LIMIT[p.pos], was: p.lastTid >= 0 ? T(p.lastTid).ab : '' })).join('') + (a.length > u.n ? polBtn('fdmore', `Show more (${a.length - u.n} left)`) : '') || '<p>No players match.</p>';
+  return a.slice(0, u.n).map(p => fdRow(p, { act: fdTurn(), no: !can.has(p), need: h[p.pos] < LIMIT[p.pos], was: p.lastTid >= 0 ? T(p.lastTid).ab : '' })).join('') + (a.length > u.n ? polBtn('fdmore', `Show more (${a.length - u.n} left)`) : '') || '<p>No players match.</p>';
 }
 function fdSquad(tid) { // a roster in lineup order, open spots included
   const at = Object.fromEntries(L.fd.log.map((id, i) => [id, i])), ps = roster(tid);
@@ -156,7 +161,7 @@ function fdResults() {
   return v2Shell('The draft is over', `${L.fd.i} picks are in. Undrafted players are free agents now.`, body, polBtn('fdgo', 'Start the season', 'v2primary'), 'FRANCHISE · FANTASY DRAFT');
 }
 function fdCard(p) {
-  const S = L.fd.done ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(me(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, me(), S) : '', line = seasonLine(p, careerOf(p));
+  const S = L.fd.done || !fdTurn() ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(me(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, me(), S) : '', line = seasonLine(p, careerOf(p));
   modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Overall', polOverall(p)) + polRow('Upside', upside(p)) + (p.con ? polRow('Contract', `${money(c?.cut && ok ? Math.min(c.cut, p.con.sal) : p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs > 1 ? 's' : ''} left`) : '') + polRow(p.tid >= 0 ? 'Drafted by' : 'Last team', p.tid >= 0 ? esc(tname(p.tid)) : p.lastTid >= 0 ? esc(tname(p.lastTid)) : 'None')
     + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (line && p.car?.length ? `<p class="dim">Career: ${esc(line)}</p>` : '') + (why ? `<p class="fd-why">${esc(why)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${ok ? btn('fdpick|' + p.id, 'Draft him', 'go') : ''}</div>`);
 }

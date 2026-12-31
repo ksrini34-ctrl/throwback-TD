@@ -27,7 +27,7 @@ const oaOn = () => OL.open() && OA.id === OL.id && !!OA.d?.on, oaNow = () => Dat
 const oaEvery = h => h % 24 ? 'every ' + oaMany(h, 'hour') : 'every ' + oaMany(h / 24, 'day');
 const oaTime = t => { const d = new Date(t - OA.skew), days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), h = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return (days === 0 ? 'today' : days === 1 ? 'tomorrow' : days > 1 && days < 7 ? d.toLocaleDateString([], { weekday: 'long' }) : d.toLocaleDateString([], { month: 'long', day: 'numeric' })) + ' at ' + h; };
 const oaLeft = () => { const m = Math.ceil((OA.d.next - oaNow()) / 60000), h = Math.floor(m / 60), n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`; return m <= 0 ? 'any moment now' : 'in ' + (h >= 48 ? n(Math.round(h / 24), 'day') : h ? n(h, 'hour') + (h < 6 && m % 60 ? ' ' + n(m % 60, 'minute') : '') : n(m, 'minute')); };
-const oaWhat = () => { // the next step, in words
+let oaWhat = () => { // the next step, in words
   if (L.phase !== 'off') return L.phase === 'post' ? `The ${ROUND[L.round].toLowerCase()} will be simmed` : `Week ${L.phase === 'pre' ? 1 : L.week} will be simmed`;
   if (L.stage === 'draft') return olDrafting() ? 'The draft ends' : L.oldraft !== L.year && olHands().some(t => OL.who(t)) ? 'The draft starts' : 'The league moves on from the draft';
   const n = STAGES[STAGES.indexOf(L.stage) + 1]; return n ? `The next step, ${STAGE_NAME[n].toLowerCase()}, comes` : `The ${L.year + 1} season starts`;

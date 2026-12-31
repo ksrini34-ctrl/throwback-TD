@@ -1,0 +1,16 @@
+/* Fantasy draft of an online league (js/olfan.js), on top of css/fandraft.css */
+.olflobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;align-items:start}.olflobby>div{display:grid;gap:22px;min-width:0}
+.olforder{display:grid}.olfteam{display:grid;grid-template-columns:30px 32px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:4px 8px;border-bottom:1px solid var(--line);font:500 18px/1.2 var(--body);color:var(--dim)}
+.olfteam em{font-style:normal;text-align:right}.olfteam b{display:block;font-weight:600}.olfteam small{font-size:16px}.olfteam img{width:30px;height:auto}
+.olfteam.man{color:var(--ink);background:color-mix(in srgb,var(--flag),transparent 90%)}.olfteam.me{box-shadow:inset 4px 0 var(--flag)}
+.olfmove{display:flex;gap:6px;align-items:center}.v2shell .olfmove select{width:66px;min-height:42px;margin:0;padding:4px 6px;font:500 18px/1.2 var(--body)}.v2shell .olfmove .v2btn{min-width:42px;min-height:42px;margin:0;padding:4px}
+.olfhow{margin:0;padding-left:20px;font:500 18px/1.4 var(--body)}.olfhow li{margin:5px 0}.olfabout{max-width:900px;margin:0 0 14px;font:500 18px/1.4 var(--body)}
+.olfhero{margin-bottom:16px;padding:12px 16px;background:var(--deep);box-shadow:inset 6px 0 var(--tc),0 0 0 2px var(--line)}.olfhero.me{box-shadow:inset 6px 0 var(--tc),0 0 0 3px var(--flag)}
+.olfup{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}.olfup img{width:64px;height:auto}.olfup small,.olfup p{margin:0;font:500 17px/1.3 var(--body);color:var(--dim)}.olfup h2{margin:2px 0}.olfhero.me h2{color:var(--flag)}
+#olf-clock{font:600 40px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}#olf-clock.late{color:var(--flag)}
+.olfnext{display:flex;gap:6px;margin:10px 0;overflow-x:auto}.olfnext span{flex:none;display:grid;justify-items:center;min-width:44px;padding:4px;border-bottom:3px solid transparent;color:var(--dim)}.olfnext span.man{border-color:var(--line)}.olfnext span.me{border-color:var(--flag);color:var(--flag)}.olfnext img{width:30px;height:auto}.olfnext small{font:500 15px/1.2 var(--body)}
+@media(max-width:900px){.olflobby{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#olf-clock{font-size:30px}.olfup img{width:44px}.olfup h2{font-size:20px}.olfhero{padding:10px}}
+/* a phone: the players come first, your team after them */
+@media(max-width:900px){.olfpage .fd-side{order:2}.olfpage .fd-main{order:1}}
+@media(max-height:480px){.olfnext{display:none}.olfhero{margin-bottom:10px;padding:8px 14px}.olfup img{width:44px}.olfhero .v2row{margin-top:6px}}

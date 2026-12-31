@@ -2,7 +2,33 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
-## Next — Watching live games
+## Version 3.9.9 — A star and a first for a better star, in every league
+
+- The deal above also goes through in a league under way (`starSwap` in `js/tradevalue.js`): a player you traded for this season is marked down 3% instead of 7%, buying and contending teams take firsts at nearly full price, and a team asks nothing extra for its star when another star comes back.
+- Online: `L.tv` 8, the "up" move now has `v: 313`. Run `league_up` from `supabase/schema.sql` when this goes live.
+
+## Version 3.9.8 — Friend requests in online leagues
+
+- Another manager's team page and the managers page have a button that sends that manager a friend request. It says so when you are friends already, when your request is on its way, and when they asked you (`FL` in `js/friends.js`). Nothing on computer teams or your own.
+- A league does not tell the device which account a manager is, so the service finds it: run `supabase/friends-league.sql` once, after `friends.sql`. It only adds two functions; until then the button does not show.
+
+## Version 3.9.7 — First-round picks worth way more
+
+- A first is worth about 2.5 times as much as before (`PICKV7` in `js/value.js`): about 66 late, 90 in the middle, 150 at the very top. A mid first is about a 90 overall receiver of 25. Seconds and thirds go up by about half to keep the order sensible.
+- The very best players are less far apart (`tvBase` and the end of `youngWorth` in `js/tradevalue.js`), so a star and a first get a better star. KS's example: Justin Jefferson and a first for Jaxon Smith-Njigba.
+- Online: `L.tv` 7. Older leagues get it when the first person opens them (`league_up`, the "up" move now has `v: 312`); trades made before stay as they were. When this goes live, run `league_up` from `supabase/schema.sql`, only at the moment the version goes live.
+
+## Version 3.9.6 — Fantasy drafts in online leagues
+
+- Asked by KS (2026-12-30). Create a league, turn Fantasy draft on, share the code. Friends join and pick a team, the commissioner shuffles the order or sets it by hand, then starts. 27 to 29 rounds in snake order.
+- Computer teams pick at once. People have 30 seconds to 2 minutes (1 minute unless changed). Time up: the computer picks. Twice in a row: it goes on until they press "Pick myself again". Anybody can turn auto-draft on and off, the commissioner can pause, or finish the draft. "Rounds you pick yourselves" lets people pick the first 10, 15 or 20 rounds only.
+- Joining while the draft is on: the new person takes over a computer team with the players it has, and is on the clock from the next pick on.
+- Players keep their contracts under the league's cap. The picks follow `js/fandraft.js`: always room for a full lineup. The automatic picks (also in a franchise you play alone) no longer take a third quarterback or a second kicker.
+- Nothing else can happen while the draft waits or runs: no sims, trades or signings, and automatic progress waits.
+- How it works: every action is a move of kind `gm`, `t: 'fan'`, sent through `league_fan` in `supabase/fantasy.sql` (run it once, it only adds) and stamped with the time of the service. The commissioner's device saves the league after 200 moves and at the end.
+- Code: `js/olfan.js`, `css/olfan.css`. Tests: `node tests/olfan.cjs real` and `fiction`, `tests/olfan-browser.cjs` (three people, needs a local Postgres).
+
+## Version 3.9.6 — Watching live games
 
 - The side without the ball: play is drawn about half a second behind (more on an uneven connection) along curves, so nobody jumps or turns in corners. Names on the field (receivers before the snap, who has the ball, who covers or chases him, who made the tackle), one line under the score with the last play and the drive, a slow replay of big plays while the next one is being picked, and Watch again for any play. A replay ends by itself at the snap. Stops and takeaways show as good news.
 - Anybody in an online league can watch a game that is being played: a Live line on the league home page and a button under This week. Also games against the computer, whose device only sends pictures while somebody watches. The players see how many are watching.
