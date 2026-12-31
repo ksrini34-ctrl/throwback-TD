@@ -1,6 +1,6 @@
 // What players are worth in a trade: overall, age, position, and online leagues that have not moved to these prices yet.
 require('./load.cjs')(`
-olMake(true);check(L.tv===13&&bigTrade()&&youthTrade()&&iolTrade()&&realTrade()&&starSwap()&&firstPay()&&oldPay()&&youngPay()&&anyPos()&&packages(),'a new league has the new prices');
+olMake(true);check(L.tv===14&&bigTrade()&&starTrade()&&youthTrade()&&iolTrade()&&realTrade()&&starSwap()&&firstPay()&&oldPay()&&youngPay()&&anyPos()&&packages(),'a new league has the new prices');
 const all=Object.values(L.pl).filter(p=>p.tid>=0&&p.con),v=(pos,o,age,nat)=>{const p=JSON.parse(JSON.stringify(all.find(p=>p.pos===pos&&(!nat||p.nat===nat)&&!(p.inj?.w>6))));p.age=age;p.pot=0;p.con={yrs:3,sal:0};const r=rawAt(o),was=raw;for(let i=0;i<200;i++){const d=r-raw(p);if(Math.abs(d)<.01)break;for(const k in p.att)p.att[k]=clamp(p.att[k]+d*.6,.1,10)}p.con.sal=market(p);return playerValue(p)};
 const third=Math.max(...L.picks.filter(k=>k.r===3).map(pickValue)),first=avg(L.picks.filter(k=>k.r===1&&k.y===L.year+1),pickValue);
 for(const p of all)if(p.pos==='K')check(playerValue(p)<third,'a kicker is worth less than a good third: '+full(p)+' '+playerValue(p));
