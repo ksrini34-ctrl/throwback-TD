@@ -8,7 +8,7 @@
 //  - L.cm says that every device in the league knows these moves: a league made in 3.7.0 or later, or brought up to date by it (olOld below).
 const CM = { LOG: 500, ROOM: 80, PAY: 60, YRS: 10, last: null };
 const cmTeam = t => Number.isInteger(t) && t >= 0 && t < 32, cmNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, cmMan = id => { const p = Number.isInteger(id) && L.pl[id]; return p && p.tid >= -1 && !p.nflExtra && !p.nflPractice ? p : null; };
-const cmWho = p => `${full(p)} (${scmPot(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
+const cmWho = p => `${full(p)} (${spotOf(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
 { const old = ttDeadCap; ttDeadCap = function (tid) { return old(tid) - (L?.online ? cmExtra(tid) : 0); }; }
 function cmGive(tid, v) { const y = thisYear(), all = L.olcap ||= {}; for (const k in all) if (+k < y) delete all[k]; const r = all[y] ||= {}; v = Math.round(v * 10) / 10; if (v) r[tid] = v; else delete r[tid]; }
 
