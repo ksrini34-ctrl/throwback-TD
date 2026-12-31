@@ -235,6 +235,7 @@ const F = {
   meet(e, c, sp, top) { const dx = c.x - e.x, dy = c.y - e.y, A = c.vx * c.vx + c.vy * c.vy - sp * sp, B = dx * c.vx + dy * c.vy, C = dx * dx + dy * dy, R = B * B - A * C; if (R < 0) return top; const r = Math.sqrt(R), t = Math.abs(A) < 1e-6 ? (B < 0 ? -C / (2 * B) : top) : Math.min(...[(-B - r) / A, (-B + r) / A].filter(x => x > 0), top); return clamp(t, 0, top); },
   dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   update(dt) {
+    if (!(dt > 0)) return; // some browsers give two frames the same time. Speeds are worked out by dividing by it, and 0 / 0 put everybody nowhere: a sack at the snap, then an error
     if (this.rp) return this.replayTick(dt); if (this.st === 'live' || this.st === 'air' || this.st === 'dead') this.film(dt);
     this.t += dt; this.shake = this.shake > .3 ? this.shake * Math.pow(.002, dt) : 0; this.parts = this.parts.filter(p => (p.l -= dt) > 0); for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; }
     if (this.st === 'kick') { this.kickUpdate(dt); this.pan(dt); return; }

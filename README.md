@@ -2,6 +2,10 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.10.1 — No more sack and crash at the snap
+
+- Some browsers round the time of a frame, so two frames can have the same time. The field divided by that zero, nobody had a place any more, and the quarterback was sacked at the snap before the game broke. `F.update` in `js/field.js` now skips such a frame. Test: `tests/sameframe-browser.cjs`.
+
 ## Version 3.10.0 — Online leagues move on at set times
 
 - League settings, Automatic progress, Days: every X days at one or more times of the day (up to 8), from a first day. One step at each time. Hours works as before, and so do schedules made before.
