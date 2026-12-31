@@ -445,7 +445,7 @@ begin
   if l.b ~ '^[0-9]{1,4}(\.[0-9]{1,4}){2}$' and string_to_array(l.b, '.')::int[] >= string_to_array(v, '.')::int[] then return jsonb_build_object('ok', false); end if;
   if public.lg_last(p_id) is distinct from p_move or l.rev is distinct from p_rev then return jsonb_build_object('ok', false, 'stale', true); end if;
   update public.leagues set meta = meta || jsonb_build_object('build', v) where id = p_id;
-  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', '{"t": "up", "v": 315}') returning id into n;
+  insert into public.league_moves (league_id, kind, a, b, give, get) values (p_id, 'gm', m.tid, 0, '[]', '{"t": "up", "v": 316}') returning id into n;
   return jsonb_build_object('ok', true, 'move', n);
 end $$;
 -- An offer to a free agent. Without a salary it is taken back.
