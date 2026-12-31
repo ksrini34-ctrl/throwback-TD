@@ -19,7 +19,7 @@ function saves() { // every franchise on this device, last played first
 }
 const freeSlot = () => { try { return SLOTS.find(k => !localStorage.getItem(k)); } catch (e) { return SAVE_KEY; } };
 function openGame() { Object.assign(UI, { view: 'home', sub: {}, pg: {}, tr: null, edit: null, deal: null, ci: 0, step: '' }); closeModal(); render(); if (L.live) Game.resume(); }
-const save = () => { if(typeof R23!=='undefined'&&R23.ex||L?.online)return true; if (typeof Web !== 'undefined' && Web.off) return true; try { L.build='3.10.1';L.r23BackupYear??=L.year;const old=ttSavePrior(slot),raw=JSON.stringify({ L, NEXT_ID }, trim);ttSaveWrite(slot,raw);if(typeof r23AfterSave==='function')r23AfterSave(slot,old); setInfo(slot, describe({ L })); warn(0); return true; } catch (e) { warn(1); return false; } };
+const save = () => { if(typeof R23!=='undefined'&&R23.ex||L?.online)return true; if (typeof Web !== 'undefined' && Web.off) return true; try { L.build='3.11.0';L.r23BackupYear??=L.year;const old=ttSavePrior(slot),raw=JSON.stringify({ L, NEXT_ID }, trim);ttSaveWrite(slot,raw);if(typeof r23AfterSave==='function')r23AfterSave(slot,old); setInfo(slot, describe({ L })); warn(0); return true; } catch (e) { warn(1); return false; } };
 const canStore = () => { try { localStorage.setItem('rb2-t', 1); localStorage.removeItem('rb2-t'); return true; } catch (e) { return false; } };
 // Stays on screen while the game cannot save, because closing it then would lose progress.
 const warn = on => { const w = $('#warn'); if (!!on === !w.hidden) return; w.hidden = !on; w.innerHTML = on ? `<span>${canStore() ? 'Not saved: storage on this device is full. Delete a franchise you no longer play, or make a backup.' : 'Not saved: this browser is not letting the game store anything. Leave private browsing, or make a backup before you close it.'}</span>${btn('backup', 'Backup', 'sm')}` : ''; };
@@ -34,8 +34,9 @@ function screen(f) { UI.scr = f; $('#sheet').className = 'full'; $('#sheet').inn
 const closeModal = () => { $('#modal').hidden = true; UI.scr = null; UI.from = null; UI.onClose?.(); UI.onClose = null; if (typeof scheduleMoment === 'function') scheduleMoment(); };
 const redraw = () => { if (!L) return titleScreen(); if (!$('#modal').hidden && UI.scr) screen(UI.scr); else render(); };
 // A rating is always an overall (KS, 2026-12-30: overalls instead of stars). v and lo are on the inner 0.5-to-5 scale; with lo it is a range.
-const ovrT = p => ovrOf(raw(p)) + ' OVR';
+const ovrT = p => ovrNow(p) + ' OVR';
 const ovrH = (v, lo) => { const a = ovrOf(v), b = lo === undefined ? a : ovrOf(lo), t = a === b ? a : b + ' to ' + a; return `<span class="ovrn${a >= 90 ? ' top' : a >= 80 ? ' mid' : ''}${a === b ? '' : ' two'}" title="${t} overall" aria-label="${t} overall">${a === b ? a : b + '-' + a}</span>`; };
+const ovrHP = p => { const n = ovrNow(p); return `<span class="ovrn${n >= 90 ? ' top' : n >= 80 ? ' mid' : ''}" title="${n} overall" aria-label="${n} overall">${n}</span>`; };
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const bar = (v, max = 100, c = '') => `<div class="bar ${c}"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></div>`;
 const moodW = m => m >= 80 ? 'Thrilled' : m >= 62 ? 'Happy' : m >= 45 ? 'Okay' : m >= 28 ? 'Unhappy' : 'Furious';

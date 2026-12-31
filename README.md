@@ -2,6 +2,13 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.11.0 — Scrambling, coverage and dynamic ratings
+
+- Scrambles: the quarterback looks for the way out again and again while he is behind the line and runs to it at full speed, and he can spin off the first man who reaches him back there, more often with good agility (`SCR`, `escape`, `breakOut` in `js/field.js`). Down the field he no longer runs faster than his rating. Test: `node tests/scramble.cjs`.
+- Coverage: touchdowns allowed (`tda`) and the passer rating allowed (`coverRate`) are new columns in the coverage stats. Yards saved against an average defender (`coverSaved` in `js/sim.js`) count in the game score of defensive backs and linebackers and in the defensive awards.
+- Dynamic ratings: a player's overall moves up to 3 points by how he has played lately, against what is normal for a player of his level (`js/form.js`, `hotPts` and `ovrNow` in `js/data.js`). It counts in games. Contracts, trades, depth charts and growth go by `raw()`, without it, so online trades replay as before. It starts from zero every season. Test: `node tests/form.cjs`.
+- Online: every league has it with the next games played. No database step.
+
 ## Version 3.10.1 — No more sack and crash at the snap
 
 - Some browsers round the time of a frame, so two frames can have the same time. The field divided by that zero, nobody had a place any more, and the quarterback was sacked at the snap before the game broke. `F.update` in `js/field.js` now skips such a frame. Test: `tests/sameframe-browser.cjs`.

@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.10.1'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 3.11.0'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const RANDOM_COST = 1.5, MAX_RESERVE = 5;
 Object.defineProperty(globalThis, 'CAP', { get: () => L?.online && L.scap || 185 }); // the salary cap; an online league has its own (js/olcap.js)
@@ -179,7 +179,11 @@ const OVR_PRO = [[.5, 60], [1, 65], [2, 74], [3, 80], [4, 88], [4.75, 97], [5, 9
 const ovrLine = (v, a) => { let i = 1; while (i < a.length - 1 && v > a[i][0]) i++; const [x0, y0] = a[i - 1], [x1, y1] = a[i]; return y0 + (clamp(v, a[0][0], a[a.length - 1][0]) - x0) / (x1 - x0) * (y1 - y0); };
 const ovrOf = (v, college = !!L?.college) => Math.round(ovrLine(v, college ? OVR_COL : OVR_PRO));
 const rawAt = (o, college = false) => ovrLine(o, (college ? OVR_COL : OVR_PRO).map(([x, y]) => [y, x])); // the other way around
-const potOf = p => ovrOf(Math.max(p.pot || 0, raw(p))); // what he can become
+// Form, "a bit of dynamic ratings" (KS, 2026-12-30): how many points his play has moved him this season, -3 to 3 (js/form.js). It counts in the overall people
+// see and in games. raw() leaves it out, so contracts, trades, depth and growth go by what he is, and online trades replay the same on every device.
+const hotPts = p => p.dy && L && p.dy[0] === L.year && L.phase !== 'off' ? clamp(Math.round(p.dy[1]), -3, 3) : 0;
+const ovrNow = p => clamp(ovrOf(raw(p)) + hotPts(p), 40, 99);
+const potOf = p => Math.max(ovrOf(Math.max(p.pot || 0, raw(p))), ovrNow(p)); // what he can become
 // Realistic ceilings: small late gains are possible; training cannot turn a 300-lb guard into a sprinter.
 const athleticCeiling=(p,k)=>p.athCap?.[k]??Math.max(p.att[k]??1,physLimit(p,k));
 function setAthleticCeilings(p){p.athCap={};for(const k in ABS_ATTR)if(p.att[k]!==undefined)p.athCap[k]=clamp(p.att[k]+(k==='str'?1:.85),p.att[k],Math.max(p.att[k],physLimit(p,k)));return p;}

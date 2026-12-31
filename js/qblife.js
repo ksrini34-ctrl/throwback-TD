@@ -115,7 +115,7 @@ function campRival() {
 const campOdds = (k, bold) => { const p = v2QB(), b = campRival(); return clamp(.5 + (p.att[k] - b.att[k]) * .05 + (raw(p) - raw(b)) * .12 - (bold ? .08 : 0), .2, .8); };
 function campCard() {
   const c = qc(), m = c.camp, b = campRival(), [t, x, safe, bold] = CAMP[m.d], pct = (o, z) => `About ${Math.round(campOdds(o[1], z) * 100)}% to win the day.`; m.id = b.id;
-  c.event = { t: `Day ${m.d + 1} of 3: ${t}`, tag: 'TRAINING CAMP', b: `${m.d ? `${m.say} The score is ${m.me} to ${m.him}.` : `You and ${full(b)} (${ovrOf(raw(b))} overall) want the same job. Whoever has more points after three days starts. He keeps the job if it is a tie.`} ${x}`, o: [[safe[0], `${pct(safe)} Worth 1 point`, 'do', ['camp', 0]], [bold[0], `${pct(bold, 1)} Worth 2 points`, 'do', ['camp', 1]]] };
+  c.event = { t: `Day ${m.d + 1} of 3: ${t}`, tag: 'TRAINING CAMP', b: `${m.d ? `${m.say} The score is ${m.me} to ${m.him}.` : `You and ${full(b)} (${ovrNow(b)} overall) want the same job. Whoever has more points after three days starts. He keeps the job if it is a tie.`} ${x}`, o: [[safe[0], `${pct(safe)} Worth 1 point`, 'do', ['camp', 0]], [bold[0], `${pct(bold, 1)} Worth 2 points`, 'do', ['camp', 1]]] };
 }
 function campDay(bold) {
   const c = qc(), m = c.camp; if (!m || m.d > 2) return ''; const won = chance(campOdds(CAMP[m.d][2 + +bold][1], +bold)); if (won) m.me += +bold ? 2 : 1; else m.him++; m.d++; m.say = won ? 'You won the day.' : `${campRival().ln} won the day.`; return '';

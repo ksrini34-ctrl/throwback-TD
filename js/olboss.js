@@ -8,7 +8,7 @@
 //  - L.cm says that every device in the league knows these moves: a league made in 3.7.0 or later, or brought up to date by it (olOld below).
 const CM = { LOG: 500, ROOM: 80, PAY: 60, YRS: 10, last: null };
 const cmTeam = t => Number.isInteger(t) && t >= 0 && t < 32, cmNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, cmMan = id => { const p = Number.isInteger(id) && L.pl[id]; return p && p.tid >= -1 && !p.nflExtra && !p.nflPractice ? p : null; };
-const cmWho = p => `${full(p)} (${spotOf(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
+const cmWho = p => `${full(p)} (${scmPot(p)})`, cmGone = 'He is not in the league any more.', cmList = ids => andList(ids.map(olName)) || 'nothing', cmExtra = tid => L.olcap?.[thisYear()]?.[tid] || 0;
 { const old = ttDeadCap; ttDeadCap = function (tid) { return old(tid) - (L?.online ? cmExtra(tid) : 0); }; }
 function cmGive(tid, v) { const y = thisYear(), all = L.olcap ||= {}; for (const k in all) if (+k < y) delete all[k]; const r = all[y] ||= {}; v = Math.round(v * 10) / 10; if (v) r[tid] = v; else delete r[tid]; }
 
@@ -62,9 +62,9 @@ CM.do = {
     return (to < 0 ? `Released ${cmWho(p)} from ${tname(from)}.` : from < 0 ? `Signed ${cmWho(p)} to ${tname(to)}${x}.` : `Moved ${cmWho(p)} from ${tname(from)} to ${tname(to)}.`) + extra;
   },
   rate(d) {
-    const p = cmMan(d.p), was = raw(p), o = polOverall(p), po = potOf(p), extra = cmWith([p.tid], () => {
+    const p = cmMan(d.p), was = raw(p), o = cmBase(p), po = cmPot(p), extra = cmWith([p.tid], () => {
       for (const k in WEIGHT[p.pos]) { p.att[k] = d.att[k]; if (ABS_ATTR[k] && p.athCap) p.athCap[k] = Math.max(p.athCap[k] || 0, p.att[k]); } p.pot = clamp(Math.max(d.pot, raw(p)), .5, 5); if (p.r0 !== undefined) p.r0 += raw(p) - was;
-    }), n = polOverall(p), pn = potOf(p), side = p.tid < 0 ? 'free agent' : tname(p.tid);
+    }), n = cmBase(p), pn = cmPot(p), side = p.tid < 0 ? 'free agent' : tname(p.tid);
     return `Changed the ratings of ${cmWho(p)}, ${side}: ${n === o ? `still ${o} overall` : `${o} to ${n} overall`}${pn === po ? '' : `, potential ${po} to ${pn}`}.${extra}`;
   },
   deal(d) { const p = cmMan(d.p), was = `${money(p.con.sal)} a year, ${foYears(p.con.yrs)}`, extra = cmWith([p.tid], () => { p.con = { sal: Math.round(d.sal * 10) / 10, yrs: d.yrs }; p.neg = null; delete p.leave; }); return `Changed the contract of ${cmWho(p)}, ${tname(p.tid)}: from ${was} to ${money(p.con.sal)} a year, ${foYears(d.yrs)}.${extra}`; },
@@ -150,9 +150,11 @@ olBodies.boss = () => (OL.info.boss && CB[olUI().cs] || (OL.info.boss ? CB.home 
 { const old = olPage; olPage = function () { return olUI().page === 'boss' ? olBodies.boss() : old(); }; }
 
 // ==== the cards ====
-const cmHead = p => `<div class="fodh" style="--tc:${p.tid >= 0 ? T(p.tid).c1 : 'var(--line)'}">${face(p)}<div><small>${foChip(p.pos, foSpot(p))} ${p.tid < 0 ? 'Free agent' : cmName(p.tid)}</small><h2>${esc(full(p))}</h2><small>Age ${p.age}${p.con ? `, ${money(p.con.sal)} a year, ${foYears(p.con.yrs)}` : ''}</small></div><b class="oebig" id="cmovr">${polOverall(p)}</b></div>`;
+// The commissioner sets what a man is, without his form of the moment (hotPts in data.js).
+const cmBase = p => ovrOf(raw(p)), cmPot = p => ovrOf(Math.max(p.pot || 0, raw(p)));
+const cmHead = p => `<div class="fodh" style="--tc:${p.tid >= 0 ? T(p.tid).c1 : 'var(--line)'}">${face(p)}<div><small>${foChip(p.pos, foSpot(p))} ${p.tid < 0 ? 'Free agent' : cmName(p.tid)}</small><h2>${esc(full(p))}</h2><small>Age ${p.age}${p.con ? `, ${money(p.con.sal)} a year, ${foYears(p.con.yrs)}` : ''}</small></div><b class="oebig" id="cmovr">${cmBase(p)}</b></div>`;
 function cmManCard(p) {
-  foDlg(cmHead(p) + foAlso([['cmrate|' + p.id, 'Ratings', `${polOverall(p)} overall, could reach ${potOf(p)}`], p.con && p.tid >= 0 ? ['cmdeal|' + p.id, 'Contract', `${money(p.con.sal)}, ${foYears(p.con.yrs)}`] : null, ['cmto|' + p.id, p.tid < 0 ? 'Sign him to a team' : 'Move him to a team', p.tid < 0 ? 'For what he asks' : 'His contract goes with him'], p.tid >= 0 ? ['cmcut|' + p.id, 'Release him', 'His team pays nothing'] : null, p.inj ? ['cmheal|' + p.id, 'Heal him', `${foCaps(p.inj.n)}, ${outW(p)}`] : null]), [btn('close', 'Back')]);
+  foDlg(cmHead(p) + foAlso([['cmrate|' + p.id, 'Ratings', `${cmBase(p)} overall, could reach ${cmPot(p)}`], p.con && p.tid >= 0 ? ['cmdeal|' + p.id, 'Contract', `${money(p.con.sal)}, ${foYears(p.con.yrs)}`] : null, ['cmto|' + p.id, p.tid < 0 ? 'Sign him to a team' : 'Move him to a team', p.tid < 0 ? 'For what he asks' : 'His contract goes with him'], p.tid >= 0 ? ['cmcut|' + p.id, 'Release him', 'His team pays nothing'] : null, p.inj ? ['cmheal|' + p.id, 'Heal him', `${foCaps(p.inj.n)}, ${outW(p)}`] : null]), [btn('close', 'Back')]);
 }
 // The same shift for every ability until the overall is what was asked for.
 function cmFit(p, att, goal) { const at = d => Object.fromEntries(Object.keys(WEIGHT[p.pos]).map(k => [k, clamp(att[k] + d, 1, 10)])), r = d => raw({ ...p, att: { ...p.att, ...at(d) } }), want = rawAt(goal); let a = -9, b = 9; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (r(m) < want) a = m; else b = m; } const x = at(b); for (const k in x) x[k] = Math.round(x[k] * 1000) / 1000; return x; }
@@ -178,8 +180,8 @@ Object.assign(ACT, {
   cmtrade() { const u = cmDeal(); cmAsk({ k: 'trade', a: u.a, b: u.b, give: [...u.give], get: [...u.get] }); },
   cmman(id) { const p = cmMan(+id); if (p && !OL.busy && OL.info.boss) cmManCard(p); }, cmheal(id) { cmAsk({ k: 'heal', p: +id }); }, cmcut(id) { cmAsk({ k: 'move', p: +id, to: -1 }); },
   cmrate(id) {
-    const p = cmMan(+id); if (!p || !cmOk()) return; const att = Object.fromEntries(Object.keys(WEIGHT[p.pos]).map(k => [k, p.att[k] ?? 4])); CM.d = { p: p.id, att, base: { ...att }, pot: potOf(p), pot0: potOf(p) };
-    foDlg(cmHead(p) + `<div class="cxsls cmsls">${slideRow('cmr|ovr', '<b>Overall</b>', polOverall(p), 60, 99, 1)}${slideRow('cmr|pot', '<b>Could reach</b>', potOf(p), 60, 99, 1)}</div><h3>Abilities</h3><div class="cxsls">${Object.keys(att).map(k => slideRow('cmr|' + k, ATTR[k], att[k], 1, 10, .1, v => v.toFixed(1))).join('')}</div>${foNote('Overall moves every ability at once. You can also set each one.')}`, [btn('cmman|' + p.id, 'Back'), btn('cmrateok', 'Continue', 'go')]);
+    const p = cmMan(+id); if (!p || !cmOk()) return; const att = Object.fromEntries(Object.keys(WEIGHT[p.pos]).map(k => [k, p.att[k] ?? 4])); CM.d = { p: p.id, att, base: { ...att }, pot: cmPot(p), pot0: cmPot(p) };
+    foDlg(cmHead(p) + `<div class="cxsls cmsls">${slideRow('cmr|ovr', '<b>Overall</b>', cmBase(p), 60, 99, 1)}${slideRow('cmr|pot', '<b>Could reach</b>', cmPot(p), 60, 99, 1)}</div><h3>Abilities</h3><div class="cxsls">${Object.keys(att).map(k => slideRow('cmr|' + k, ATTR[k], att[k], 1, 10, .1, v => v.toFixed(1))).join('')}</div>${foNote('Overall moves every ability at once. You can also set each one.')}`, [btn('cmman|' + p.id, 'Back'), btn('cmrateok', 'Continue', 'go')]);
   },
   cmrateok() { const d = CM.d, p = d && cmMan(d.p); if (!p) return closeModal(); cmAsk({ k: 'rate', p: d.p, att: d.att, pot: d.pot === d.pot0 ? clamp(p.pot, .5, 5) : clamp(Math.round(rawAt(d.pot) * 1000) / 1000, .5, 5) }); },
   cmdeal(id) { const p = cmMan(+id); if (!p?.con || !cmOk()) return; CM.d = { p: p.id, sal: p.con.sal, yrs: clamp(p.con.yrs, 1, CM.YRS) }; foDlg(cmHead(p) + `<div class="cxsls cmsls">${slideRow('cmc|sal', 'Pay a year', CM.d.sal, 0, CM.PAY, .1, money)}${slideRow('cmc|yrs', 'Length', CM.d.yrs, 1, CM.YRS, 1, foYears)}</div>${foNote(`On the market he would cost about ${money(market(p))} a year.`)}`, [btn('cmman|' + p.id, 'Back'), btn('cmdealok', 'Continue', 'go')]); },
