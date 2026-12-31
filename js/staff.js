@@ -90,10 +90,10 @@ function callUps() {
   }
   return out;
 }
-function bestLineup(only) { // the strongest healthy eleven on both sides, everyone in the spot that suits him. only: leave the reserves alone
+function bestLineup(only) { // the strongest healthy eleven on both sides, by overall only (no spot-fit shuffle). only: auto coach and what-if, which also put each man in his natural spot and leave reserves alone
   let n = 0; if (!only) for (const c of callUps()) { swapPlayers(c.out, c.in); n++; }
   if (!only) for (const pos of POS) for (const p of roster(me()).filter(p => p.pos === pos && p.res && healthy(p)).sort((a, b) => raw(b) - raw(a))) if (activeN(me(), pos) < LIMIT[pos] && !toggleReserve(p)) n++;
-  const t = T(me()), had = Object.keys(t.ord || {}).length; t.ord = null; for (const p of roster(me())) if (!p.res && p.nat && p.spot !== p.nat) { const o = roster(me()).find(x => x !== p && !x.res && x.pos === p.pos && x.spot === p.nat && x.nat !== x.spot); if (o || p.pos === 'DL' || p.pos === 'DB') { if (o) o.spot = p.spot; p.spot = p.nat; n++; } } pairBacks(me()); return n + (had ? 1 : 0);
+  const t = T(me()), had = Object.keys(t.ord || {}).length; t.ord = null; if (only) for (const p of roster(me())) if (!p.res && p.nat && p.spot !== p.nat) { const o = roster(me()).find(x => x !== p && !x.res && x.pos === p.pos && x.spot === p.nat && x.nat !== x.spot); if (o || p.pos === 'DL' || p.pos === 'DB') { if (o) o.spot = p.spot; p.spot = p.nat; n++; } } pairBacks(me()); return n + (had ? 1 : 0);
 }
 // ---- the week: how hard you practice, and who rests ----
 const PRAC = [['Light', 'Players get more energy back and grow a quarter slower.'], ['Normal', 'The usual week.'], ['Hard', 'Players grow a quarter faster. They get tired, and tired players get hurt.']];
