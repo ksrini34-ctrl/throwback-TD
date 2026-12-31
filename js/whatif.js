@@ -158,7 +158,6 @@ Object.assign(ACT, {
   wimore() { closeModal(); ACT.newgame(); if (L) return; UI.c271League = 'nfl'; ACT.wif(); },
   wiopen() { wiResult(); },
 });
-{ const old = v2ModePage; v2ModePage = function () { const h = old(), n = WI.filter(s => wiBook()[s.id]?.s).length; return h.includes('data-a="tt303today"') ? h.replace('</div><div class="hsrow n', () => `<button class="hsgo hstoday" data-a="wif"><span class="hsweek"><small>From</small>2-7</span><span><small>Franchise</small><b>What-if seasons</b><em>${n ? `${n} of ${WI.length} made` : 'Take over in trouble, with a goal to reach'}</em></span>${hsIcon('go')}</button></div><div class="hsrow n`) : h; }; }
 
 // ---- during the season ----
 function wiWhere([k, n], r) { // where the goal stands

@@ -127,7 +127,6 @@ Object.assign(ACT, {
 
 // ---- the way in: a band on the title page and on the challenges page ----
 function wkBand(from = '') { const ch = WK.get(), t = bsTeams(ch.l)[ch.mine], m = WK.mine(), p = WK.place(WK.rows('rows')); return `<button class="wk-band" data-a="weekly${from && '|' + from}" style="--tc:${t.c1};--tc2:${t.c2}">${helmet(t, 56)}<span><small>Weekly challenge</small><b>${esc(ch.n)}</b></span><em>${m.best ? `${wkNum(m.best.score)} points${p ? `, ${wkNth(p[0])} of ${p[1]}` : ''}` : wkTries(WK.tries())}<br>${WK.left()}</em>${hsIcon('go')}</button>`; }
-{ const old = v2ModePage; v2ModePage = function () { const h = old(); return C271_LEAGUES[UI.c271League] ? h : h.replace('</main>', () => wkBand() + '</main>'); }; }
 { const old = bsChallenges; bsChallenges = function () { return old().replace('<div class="bs-day">', () => wkBand('ch') + '<div class="bs-day">'); }; }
 { const old = hsPage; hsPage = function (sheet, h1) { if (!sheet || h1 !== 'Weekly challenge') return old(sheet, h1); const ch = WK.get(), ts = bsTeams(ch.l), a = ts[ch.mine], b = ts[ch.foe]; return { pic: ch.l, sides: [{ c1: a.c1, c2: a.c2 }, { c1: b.c1, c2: b.c2 }], t: esc(a.city), d: 'against ' + esc(b.city) }; }; }
 if (!L && $('#game').hidden) { titleScreen(); WK.load(); }

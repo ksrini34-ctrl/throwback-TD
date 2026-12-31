@@ -31,3 +31,4 @@
 /* Buttons that rename something (js/rename.js). */
 .rnbtns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}.rnbtns .v2btn{margin:0;flex:none}.cmname.rnone{grid-template-columns:minmax(0,1fr)}.v2shell .hssave>.rnsave{align-self:center;margin:0 14px 0 0;flex:none}
 @media(max-height:480px) and (min-width:640px){.cmname:not(.rnone){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.oatimes{margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.oatimes>span{display:flex;gap:4px}#mc.hsset .oatimes input,#oa-day{margin:0;width:150px}#oa-day{width:190px}
