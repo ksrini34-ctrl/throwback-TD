@@ -17,19 +17,29 @@ create table if not exists public.league_auto (
   key text, key_until timestamptz,
   seen_at timestamptz not null default now() -- the last time anybody had the league open
 );
+-- Set times of day: every p days from day1, at each of these times, on the clock of the commissioner's place (so summer time does not move them).
+-- hours then says how long those days are. Empty: simply every so many hours from start_at.
+alter table public.league_auto add column if not exists times time[], add column if not exists tz text, add column if not exists day1 date;
 alter table public.league_auto enable row level security;
 revoke all on public.league_auto from anon, authenticated;
 
 -- The first moment of the schedule that is at least half a step away, so a week simmed by hand never gets followed right away by the next one.
 create or replace function public.robot_slot(p_start timestamptz, p_hours integer) returns timestamptz language sql stable set search_path = '' as $$
   select p_start + make_interval(hours => p_hours * greatest(0, ceil((extract(epoch from now() - p_start) / 3600 + p_hours / 2.0) / p_hours)::integer)) $$;
+-- The same for a schedule of either kind. With set times, half a step is half of the shortest time between two of them. p_all: also one that is close.
+create or replace function public.robot_next(a public.league_auto, p_all boolean default false) returns timestamptz language sql stable set search_path = '' as $$
+  select case when a.times is null then public.robot_slot(a.start_at, a.hours) else (
+    with d as (select a.hours / 24 as n, greatest(0, ((now() at time zone a.tz)::date - a.day1) / (a.hours / 24) - 1) as k),
+      s as (select ((a.day1 + (d.k + i) * d.n) + t) at time zone a.tz as at from d, generate_series(0, 4) i, unnest(a.times) t),
+      g as (select min(x.gap) as gap from (select at - lag(at) over (order by at) as gap from s) x)
+    select min(s.at) from s, g where s.at > now() + case when p_all then interval '0' else g.gap / 2 end) end $$;
 -- Longer than this without anybody opening the league and it waits: three days, or four steps if that is more.
 create or replace function public.robot_awake(p_seen timestamptz, p_hours integer) returns boolean language sql stable set search_path = '' as $$
   select p_seen > now() - greatest(interval '3 days', make_interval(hours => p_hours * 4)) $$;
 -- Whoever saved the league, by hand or by schedule: the countdown goes to the next step.
 create or replace function public.robot_moved() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  update public.league_auto set next_at = public.robot_slot(start_at, hours), try_at = public.robot_slot(start_at, hours), why = null, tries = 0, key = null, key_until = null where league_id = new.id;
+  update public.league_auto a set next_at = public.robot_next(a), try_at = public.robot_next(a), why = null, tries = 0, key = null, key_until = null where league_id = new.id;
   return null;
 end $$;
 drop trigger if exists robot_moved on public.leagues;
@@ -41,9 +51,9 @@ declare a public.league_auto;
 begin
   perform public.lg_in(p_id); select * into a from public.league_auto where league_id = p_id;
   if a.is_on and not public.robot_awake(a.seen_at, a.hours) then -- somebody is back
-    update public.league_auto set next_at = public.robot_slot(start_at, hours), try_at = public.robot_slot(start_at, hours), why = null, tries = 0, seen_at = now() where league_id = p_id returning * into a;
+    update public.league_auto x set next_at = public.robot_next(x), try_at = public.robot_next(x), why = null, tries = 0, seen_at = now() where league_id = p_id returning * into a;
   elsif a.seen_at < now() - interval '10 minutes' then update public.league_auto set seen_at = now() where league_id = p_id; end if;
-  return jsonb_build_object('on', coalesce(a.is_on, false), 'hours', a.hours, 'next', floor(extract(epoch from a.next_at) * 1000), 'why', a.why, 'now', floor(extract(epoch from now()) * 1000),
+  return jsonb_build_object('on', coalesce(a.is_on, false), 'hours', a.hours, 'tz', a.tz, 'times', (select jsonb_agg(to_char(t, 'HH24:MI') order by t) from unnest(a.times) t), 'next', floor(extract(epoch from a.next_at) * 1000), 'why', a.why, 'now', floor(extract(epoch from now()) * 1000),
     'late', coalesce(a.is_on and a.try_at < now() - interval '2 minutes' and coalesce(a.key_until < now(), true), false));
 end $$;
 -- The commissioner's schedule. p_first: when the first step is; empty means one full step from now. Turning it off keeps the numbers.
@@ -53,7 +63,23 @@ begin
   perform public.lg_boss(p_id);
   if p_on is null or p_hours is null or p_hours not between 1 and 720 or f > now() + interval '31 days' or p_on and f < now() - interval '1 minute' then raise exception 'bad_auto' using errcode = 'P0001'; end if;
   insert into public.league_auto (league_id, is_on, hours, start_at, next_at, try_at) values (p_id, p_on, p_hours, f, f, f)
-    on conflict (league_id) do update set is_on = p_on, hours = p_hours, start_at = f, next_at = f, try_at = f, why = null, tries = 0, key = null, key_until = null, seen_at = now();
+    on conflict (league_id) do update set is_on = p_on, hours = p_hours, start_at = f, next_at = f, try_at = f, times = case when p_on then null else public.league_auto.times end, why = null, tries = 0, key = null, key_until = null, seen_at = now();
+  return public.league_auto_get(p_id);
+end $$;
+
+-- Every p_days days at set times ('20:00'), as read on a clock in p_tz ('America/Chicago'). p_day: the first day; empty means as soon as possible.
+create or replace function public.league_auto_times(p_id uuid, p_days integer, p_times text[], p_tz text, p_day date default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a public.league_auto; here timestamp;
+begin
+  perform public.lg_boss(p_id);
+  if p_days is null or p_days not between 1 and 30 or p_times is null or cardinality(p_times) not between 1 and 8 or exists (select 1 from unnest(p_times) t where t is null or t !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    or not exists (select 1 from pg_catalog.pg_timezone_names where name = p_tz) then raise exception 'bad_auto' using errcode = 'P0001'; end if;
+  here := now() at time zone p_tz; a.league_id := p_id; a.is_on := true; a.hours := p_days * 24; a.tz := p_tz; a.times := array(select distinct t::time from unnest(p_times) t order by 1);
+  a.day1 := coalesce(p_day, case when a.times[cardinality(a.times)] > here::time then here::date else here::date + 1 end);
+  if a.day1 < here::date or a.day1 > here::date + 31 then raise exception 'bad_auto' using errcode = 'P0001'; end if;
+  a.next_at := public.robot_next(a, true);
+  insert into public.league_auto (league_id, is_on, hours, start_at, next_at, try_at, times, tz, day1) values (p_id, true, a.hours, a.next_at, a.next_at, a.next_at, a.times, a.tz, a.day1)
+    on conflict (league_id) do update set is_on = true, hours = excluded.hours, start_at = excluded.start_at, next_at = excluded.next_at, try_at = excluded.try_at, times = excluded.times, tz = excluded.tz, day1 = excluded.day1, why = null, tries = 0, key = null, key_until = null, seen_at = now();
   return public.league_auto_get(p_id);
 end $$;
 
@@ -113,9 +139,9 @@ begin
   return r;
 end $$;
 
-revoke all on function public.robot_slot(timestamptz, integer), public.robot_awake(timestamptz, integer), public.robot_moved(), public.robot_key(uuid), public.robot_tick(), public.robot_in(uuid, text), public.league_auto_get(uuid), public.league_auto_set(uuid, boolean, integer, timestamptz), public.league_auto_late(uuid),
+revoke all on function public.robot_slot(timestamptz, integer), public.robot_next(public.league_auto, boolean), public.league_auto_times(uuid, integer, text[], text, date), public.robot_awake(timestamptz, integer), public.robot_moved(), public.robot_key(uuid), public.robot_tick(), public.robot_in(uuid, text), public.league_auto_get(uuid), public.league_auto_set(uuid, boolean, integer, timestamptz), public.league_auto_late(uuid),
   public.robot_get(uuid, text), public.robot_save(uuid, text, integer, bigint, jsonb, text, integer), public.robot_wait(uuid, text, integer, text), public.robot_draft(uuid, text, integer, bigint) from public, anon, authenticated;
-grant execute on function public.league_auto_get(uuid), public.league_auto_set(uuid, boolean, integer, timestamptz), public.league_auto_late(uuid) to authenticated;
+grant execute on function public.league_auto_get(uuid), public.league_auto_times(uuid, integer, text[], text, date), public.league_auto_set(uuid, boolean, integer, timestamptz), public.league_auto_late(uuid) to authenticated;
 -- The site calls these without an account. Without a key that is good right now they do nothing.
 grant execute on function public.robot_get(uuid, text), public.robot_save(uuid, text, integer, bigint, jsonb, text, integer), public.robot_wait(uuid, text, integer, text), public.robot_draft(uuid, text, integer, bigint) to anon;
 notify pgrst, 'reload schema';

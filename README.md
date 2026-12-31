@@ -2,6 +2,11 @@
 
 A football game with a deep general manager mode. Plain HTML, CSS and JavaScript: no build step, no server, no accounts. Open `index.html` to play on your computer.
 
+## Version 3.10.0 — Online leagues move on at set times
+
+- League settings, Automatic progress, Days: every X days at one or more times of the day (up to 8), from a first day. One step at each time. Hours works as before, and so do schedules made before.
+- `league_auto_times`, `robot_next` and three columns in `supabase/auto.sql` (run it again, it only adds). The times are kept with the commissioner's time zone, so summer time does not move them. Everybody sees the next step on their own clock.
+
 ## Version 3.9.9 — A star and a first for a better star, in every league
 
 - The deal above also goes through in a league under way (`starSwap` in `js/tradevalue.js`): a player you traded for this season is marked down 3% instead of 7%, buying and contending teams take firsts at nearly full price, and a team asks nothing extra for its star when another star comes back.
