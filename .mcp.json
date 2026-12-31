@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "supabase": { "type": "http", "url": "https://mcp.supabase.com/mcp?project_ref=vyihngynahqdhxkbnnsh" },
+    "vercel": { "type": "http", "url": "https://mcp.vercel.com" },
+    "code-review-graph": { "command": "uvx", "args": ["code-review-graph", "serve"] }
+  }
+}

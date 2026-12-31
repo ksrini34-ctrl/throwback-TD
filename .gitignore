@@ -1,0 +1,12 @@
+# Secrets and personal settings never go in this public repo
+.env
+.env.*
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+# Project notes kept on this computer only
+notes/
+# Made by tools
+.code-review-graph/
+.vercel/
+node_modules/
