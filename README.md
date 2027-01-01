@@ -1,10 +1,34 @@
+## Version 4.2.8 (build 4.7.8): quarterback arms and accuracy, new potential
+
+Real quarterbacks have hand-set arm and accuracy, and every player has a new potential. Online leagues under way get both (league_up in supabase/schema.sql, v 321).
+
+## Version 4.2.7 (build 4.7.7): variety matters, better scrambling
+
+Lean on passes, runs, one back or your quarterback's legs and the defense sits on it. Quarterbacks get away more often and run farther.
+
+## Version 4.2.5 (build 4.7.5): defenses adapt and give up fewer yards
+
+Keep feeding one receiver and the defense doubles them and fights harder for the ball. Defenses give up a bit less after contact and after the catch.
+
+## Version 4.2.4 (build 4.7.4): game chat like a stream
+
+Messages in an online game lie small in the top right corner. People who watch, the player without the ball included, type through a bubble in the bottom right. Spaces can be typed now. js/ingame-chat.js, tests/gamechat-browser.cjs. No database step.
+
+## Version 4.2.3 (build 4.7.3): fairer MVP ladder
+
+Tight ends are measured against receivers, on the same scale, for MVP, Offensive Player and Offensive Rookie of the Year. Better receiving stats rank higher.
+
+## Version 4.2.2 (build 4.7.2): checkdowns to running backs gain much less after the catch
+
+When two people meet in an online league, either one can hand their team to the computer for that game, and the commissioner can do it for anybody (Commissioner, Computer control). The other one then plays against the computer. js/olcpu.js, tests/olcpu-browser.cjs. Database: `live_open` and `league_cpu_side` in supabase/schema.sql.
+
 ## 3.22.0 — Player acquisition and friends
 
 Direct player trade packages, friend DMs, invite banners and an all-new free agency browser. [Release and deployment notes](docs/UPDATE-3.22.0.md).
 
 
-## Real 2027 draft class (testing site)
-- In every NFL league that is in the 2026 season and has not reached its draft, new or existing, the 2027 class is 150 real prospects: `js/prospects27-data.js` (list, sources, how to refresh) and `js/prospects27.js`. Ratings are made up and differ a little by league. Online leagues get the class at their next sim. Later classes are made up as before.
+## 4.2.9: Real 2027 draft class, with photos
+- In every NFL league that is in the 2026 season and has not reached its draft, new or existing, the 2027 class is 150 real prospects: `js/prospects27-data.js` (list, sources, how to refresh) and `js/prospects27.js`. Photos are real (ESPN). Ratings are made up and differ a little by league. Online leagues get the class at their next sim. Later classes are made up as before.
 - Check: `tests/prospects27-browser.cjs`.
 
 ## 3.21.0 — Trade Finder
@@ -612,3 +636,6 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - `oneStep()` (js/data.js): every single-player save, and online leagues with `L.gv` 3 (made in 4.6.0 or later). Older online leagues change over at their next sim from build 4.6.1 on (`olSim` in js/offseason.js, no database step): growth they already had this year is not given twice, and they get ratings set 313 and the two-way player.
 - Travis Hunter starts at cornerback and receiver (`p.two`); `twoOf(p)` is the same man seen as a receiver. Team ratings: `TEAM_WT` in js/sim.js. Ratings set 313 lifts quarterbacks and rookies; `NFL_OVR5` has their numbers before it.
 - Test: `node tests/offseason.cjs`.
+
+## Situation plays, backups and exhibition moments (4.2, build 4.7.0)
+- js/situations.js: the `SIT` list (Hail Mary and the others), the coach's own calls (`sitWeight`, `SIT_OFTEN`), backups in a blowout (`G.bench`, `side()` is wrapped) and the moments (`SIT_FIRST`, `bsNeed`). Test: node tests/situations-browser.cjs

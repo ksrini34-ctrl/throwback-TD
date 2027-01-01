@@ -81,7 +81,7 @@ function side(tid, extra = 0, star = 0) {
   const staff = {}; for (const pos of POS) staff[pos] = staffBoost(T(tid), pos);
   const lift = {}, bench = allStarTeam(tid) ? 0 : nextUp(c); if (!allStarTeam(tid)) for (const pos of POS) lu[pos].forEach((p, i) => { if (!p.rand) lift[p.id] = staffLift(T(tid), p, i) + (PLAYBOOK[c.os].key.includes(pos) ? need * NEED_LIFT : 0); });
   const tr = {}; // how tired each player is in this game: 0 is fresh, about 1 is worn out
-  const e = (p, a) => { const v = own(p, a); if (!star || a === 'arm' && p.att.arm === undefined) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
+  const e = (p, a) => { let v = own(p, a); if (p.pos === 'QB' && (a === 'spd' || a === 'agi' || a === 'arm' || a === 'acc') && p.att[a] !== undefined) v = clamp(v + qbMove(p, a) - p.att[a] - (a === 'acc' && qbMove(p, a) !== p.att[a] ? .8 : 0), 1, 10.5); /* the hand accuracies read higher than the stored ones did: .8 keeps scoring where it was */ if (!star || a === 'arm' && p.att.arm === undefined) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
   const own = (p, a) => {
     // The arm is a body, not a skill: the rating on the card is what he throws with. A man without one counts as NO_ARM.
     if (a === 'arm') return p.att.arm === undefined ? NO_ARM : clamp(p.att.arm - (tr[p.id] || 0) * .3 - (p.inj || p.lag ? hurtCost(p, a) : 0), NO_ARM, 10);
@@ -131,6 +131,18 @@ const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? 
 const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
 // How often a pass goes to a running back in a normal passing play, as a share of the normal weight. Lower = fewer checkdowns.
 const BACK_SHARE = .4;
+// A checkdown to a running back is a safe short gain, not a big one: how much of a normal receiver's yards after the catch he gets, and how often he breaks one for a long way.
+const BACK_YAC = .46, BACK_BREAK = .28;
+// Feeding one receiver: 0 while the ball is spread around, up to 1 when one man has most of the catches. The defense rolls coverage to him.
+const HEAT = [.5, .75, .9, 1, 1.1]; // how hard it reacts, by difficulty
+function heatOf(G, p) {
+  const s = G.box?.[p.id]; if (G.tut || !s || (s.rc || 0) < 3) return 0;
+  const att = sum(G.tm[G.poss].lu.QB, q => G.box[q.id]?.pa || 0), vol = clamp((s.rc - 3) / 5 + Math.max(0, (s.rcy || 0) - 60) / 120, 0, 1);
+  return clamp(vol * clamp(((s.tg || 0) / Math.max(8, att) - .2) / .18, 0, 1) * dAt(HEAT), 0, 1);
+}
+// Open-field stopping: how much of the yards after contact or the catch a defense gives up. Better defenses give up less.
+const YAC_KEEP = .9, RUN_STOP = .15;
+const stopYac = D => YAC_KEEP * clamp(1 - (D.cov - (L.college ? 6.1 : 7.2)) * .06, .85, 1.1);
 function newGame(h, a, o = {}) {
   const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? dRow().opp : 0, star = ex ? dRow().star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
@@ -283,6 +295,10 @@ function defTendencies(G){
  const h=G.defHab?.[G.poss]||(!G.defHab&&G.poss===G.my?G.hab:null),total=(h?.r||0)+(h?.s||0)+(h?.d||0)||1,strength=G.tut||!h||h.n<4?0:clamp(.45+(dLv()||0)*.15,0,1.05)*Math.min(1,h.n/7);
  return {run:(h?.r||0)/total,short:(h?.s||0)/total,deep:(h?.d||0)/total,qb:(h?.qb||0)/total,strength,box:clamp(((h?.r||0)/total-.45)*.95*strength,0,.35),tight:clamp(((h?.s||0)/total-.5)*3.5*strength,0,1.25)};
 }
+// Leaning on one thing backfires: 0 while you mix it up, up to 1 when nearly every call is a pass, a run, or the quarterback taking off.
+function leanOn(G){const t=defTendencies(G),k=t.strength,at=(v,from,span)=>clamp((v-from)/span,0,1)*k;return {pass:clamp(at(t.short+t.deep,.66,.25),0,1),run:clamp(at(t.run,.56,.28),0,1),qb:clamp(at(t.qb,.18,.3),0,1)}}
+// The same for a back who gets nearly all of the carries.
+function runnerHeat(G,p){const s=G.box?.[p.id];if(G.tut||!s||(s.ra||0)<9||p.pos==='QB')return 0;const all=sum(Object.keys(G.box).filter(id=>G.tm[G.poss].lu.RB.some(b=>String(b.id)===id)||G.tm[G.poss].lu.QB.some(b=>String(b.id)===id)),id=>G.box[id].ra||0);return clamp((s.ra-8)/10,0,1)*clamp((s.ra/Math.max(1,all)-.6)/.3,0,1)*clamp(dAt(HEAT),0,1)}
 function defensiveCall(G,O,D,opts={}){
  const dn=opts.two?1:G.dn,tg=opts.two?2:G.tg,yl=opts.two?98:G.yl,scheme=D.c.ds,h=defTendencies(G),time=G.t/(G.spp/28),defLead=G.sc[1-G.poss]-G.sc[G.poss],short=tg<=2.5&&dn>=2,passing=dn>=3&&tg>=7,long=passing||dn===2&&tg>=11,goal=yl>=92,prevent=G.q>=4&&time<120&&defLead>=4&&yl<68;
  // Relative strengths inform risk-taking; this is not pre-snap knowledge of the play itself.
@@ -298,8 +314,9 @@ function defensiveCall(G,O,D,opts={}){
  if(prevent){w.c4+=68;w.c2+=45;w['2man']+=13;w.blitz*=.12;w.zblitz*=.2;w.man*=.2}
  if(h.strength){w.man+=Math.max(0,h.run-.45)*22*h.strength;w.c3+=Math.max(0,h.short-.45)*30*h.strength;w.zblitz+=Math.max(0,h.short-.55)*19*h.strength;w.c4+=Math.max(0,h.deep-.26)*53*h.strength;w.c2+=Math.max(0,h.deep-.3)*35*h.strength;w.blitz*=1-Math.min(.35,h.qb*.7*h.strength)}
  const spam=G.tut?0:clamp((h.deep-.35)*2.2,0,1)*Math.min(1,(G.defHab?.[G.poss]?.n||0)/7);if(spam){w.c4+=60*spam;w.c2+=30*spam;w.man*=1-.6*spam;w.blitz*=1-.5*spam;w.zblitz*=1-.4*spam}
+  const ln=leanOn(G);if(ln.pass){w.c2+=22*ln.pass;w.c4+=14*ln.pass;w['2man']+=20*ln.pass;w.zblitz+=12*ln.pass}
  w.man*=clamp(1+manSkill*.09,.73,1.27);w['2man']*=clamp(1+manSkill*.06,.8,1.2);w.zblitz*=clamp(1+rushEdge*.06,.8,1.2);
- const box=!opts.two&&!long&&!prevent&&yl<92&&chance(clamp(.08+(short?.44:0)+h.box+Math.max(0,runEdge)*.025,0,.77));
+ const box=!opts.two&&!long&&!prevent&&yl<92&&chance(clamp((.08+(short?.44:0)+h.box)*(1-.6*leanOn(G).pass)+.35*leanOn(G).run+Math.max(0,runEdge)*.025,0,.77));
  if(box){w.man+=26;w.c3+=38;w.c2*=.16;w.c4*=.08;w['2man']*=.25}
  const type=wpick(Object.keys(w),k=>w[k]);const shell=['c2','c4','2man'].includes(type),blitz=['blitz','zblitz'].includes(type),spy=!(short||goal||prevent)&&!blitz&&chance(clamp(.065+legs(O,O.lu.QB[0])*(L.college?.45:.40)+h.qb*.43,0,.69));
  return {type,box,shell,blitz,spy,long,goal,prevent,tight:h.tight};
@@ -324,7 +341,7 @@ function simStep(G) {
   if (((G.q === 2 && G.t < 12 * k) || (G.q >= 4 && G.t < 12 * k && lead <= 0 && lead >= -3)) && fgProb(o, fgDist(G), G) > .35) { const d = fgDist(G); doFg(G, chance(fgProb(o, d, G)), d); return; }
   // Ahead with the game in hand: take a knee. Against you only once your timeouts are gone.
   if (G.q === 4 && lead > 0 && G.yl > 3 && G.t <= Math.max(0,4-G.dn-(G.to[1-G.poss]||0))*G.spp && !(G.played && G.poss !== G.my && G.to[G.my] > 0)) { G.drive.n++; G.plays++; G.tot[G.poss].n++; G.tot[G.poss].r--; rec(G,o.lu.QB[0],'ra'); rec(G,o.lu.QB[0],'ry',-1); G.tg++; G.yl--; if (++G.dn > 4) G.dn = 4; tick(G, G.spp * 1.25); G.runoff = 0; say(G, `${nm(o.lu.QB[0])} takes a knee`); checkClock(G); return; }
-  const call=defensiveCall(G,o,D);
+  const call=defensiveCall(G,o,D), lean=leanOn(G);
   let pp = (L.college?.508:PASS_MID) + O_SCHEME[o.c.os].pass * (L.college?.9:.7) + clamp(o.lean||0,-.14,.14) - clamp(lead - 6, 0, 11) * .009;
   if (G.dn===1) pp-=G.tg>10?.0:.025; if (G.dn === 3 || G.dn===4) pp += G.tg > 5 ? .29 : G.tg <= 2 ? -.24 : .06; if (G.dn === 2 && G.tg > 8) pp += .12; if (desperate) pp += .25; if (left < 420 * k && lead > 0) pp -= .27; if (G.yl > 95) pp -= .15; if (G.wx !== 'clear') pp -= .03;
   pp=clamp(pp,.08,.92);
@@ -335,33 +352,33 @@ function simStep(G) {
   let txt;
   if (chance(pp)) {
     const early = G.dn < 3 && G.tg > 1 && G.tg <= 10, act = early && !desperate && chance(clamp(.2 + (T0.r / Math.max(6, T0.n) - 1.9) * .06, .08, .34)), scr = !act && !rz && G.tg > 5 && chance((call.blitz ? .125 : .065) * bs.scr);
-    const press = !scr && chance(clamp(.275 + (D.rush - o.pb - late(G)) * .045 + (call.blitz ? .105 : call.shell ? -.025 : .005) + (act ? .035 : 0) - adv * .045, .07, .62));
+    const press = !scr && chance(clamp(.275 + (D.rush - o.pb - late(G)) * .045 + (call.blitz ? .105 : call.shell ? -.025 : .005) + (act ? .035 : 0) - adv * .045 + lean.pass * .07, .07, .68));
     if (press) { d.presBy = wpick([...D.lu.DL, ...D.lu.LB], p => Math.pow(D.e(p, 'prs'), 1.4) * (p.pos === 'LB' ? (call.blitz?.7:.26) : p.spot === 'EDGE' ? 1.3 : .8)); d.beat = wpick(o.ol, p => 12 - o.e(p, 'pbk')); }
     const lg = legs(o, q),mobile=qbRushTendency(o,q)*(L.college?clamp(1.3-(G.box[q.id]?.ra||0)*.06,.35,1):1), go = !press && !scr && chance((L.college?.13:.105) * mobile * (G.dn === 3 ? 1.4 : 1)*(call.spy?.6:1)); // go: nobody has him, but he sees grass
     if (press && chance(clamp(.25 - (o.e(q, 'poi') - 6) * .025 - (o.e(q, 'spd') - 5) * .008 - (o.e(q, 'agi') - 5) * .009, .08, .5))) { d.k = 'sack'; d.y = -ri(3, 10); d.tack = d.presBy; txt = `${nm(d.tack)} sacks ${nm(q)} for ${-d.y}`; if (G.yl + d.y > 1 && chance(clamp(.115 - o.e(q, 'poi') * .007, .03, .1) * .5)) { d.k = 'fum'; d.strip = 1; d.car = q; d.ret = 0; txt = `${nm(d.tack)} strips ${nm(q)} and the defense has it`; } }
-    else if (go || (press && chance((L.college?.08:.045) + mobile * (L.college?.30:.22)))) { d.k = 'run'; d.car = q; d.y = clamp(Math.round(gauss(5.0 + lg * 2.9 - D.chase * .3 - rz-(call.spy?1.4:0), 3.6) + (chance(.05 + lg * .06) ? expo(10) : 0)), -2, max); d.td = d.y >= max; d.tack = tackler(D, d.y); txt = `${nm(q)} scrambles for ${d.y}`; }
+    else if (go || (press && chance((L.college?.08:.045) + mobile * (L.college?.30:.22)))) { d.k = 'run'; d.car = q; d.y = clamp(Math.round(gauss(6.8 + lg * 3.6 - D.chase * .3 - rz-(call.spy?1.4:0) - lean.qb * 2.5, 3.6) + (chance(.11 + lg * .1) ? expo(11) : 0)), -2, max); d.td = d.y >= max; d.tack = tackler(D, d.y); txt = `${nm(q)} scrambles for ${d.y}`; }
     else {
       const rec5 = [[o.lu.WR[0], .255], [o.lu.WR[1], .19], [o.lu.WR[2], .135], [o.lu.TE[0], .225], [bk, .195 * BACK_SHARE]];
       const sk = p => o.e(p, 'spd') * .27 + o.e(p, 'hnd') * .33 + (p.att.rte ? o.e(p, 'rte') : 4) * .27 + o.e(p, 'agi') * .13;
       const corners=D.lu.DB.filter(p=>p.spot==='CB'),safeties=D.lu.DB.filter(p=>p.spot==='S'),on=p=>p===o.lu.WR[0]?(corners[0]||D.lu.DB[0]):p===o.lu.WR[1]?(corners[1]||D.lu.DB[1]):p===o.lu.WR[2]?(safeties[0]||D.lu.DB[2]):p.pos==='TE'?(safeties[1]||D.lu.LB[1]):D.lu.LB[0]; // their best receiver draws the best corner, and they throw at the weak spot in your coverage
-      const [tg] = wpick(rec5, x => (scr ? x[0].pos === 'RB' ? 1 : x[0].pos === 'WR' ? .15 : .05 : x[1]) * Math.pow(Math.max(.4,sk(x[0]) / 6), 1.25) * Math.pow(.92,Math.max(0,(G.box[x[0].id]?.tg||0)-((G.box[q.id]?.pa||0)*.30+2))) * Math.exp(clamp(sk(x[0]) - D.e(on(x[0]), 'cov'), -4, 4) * .07 - covEdge(D, on(x[0])) * .12)); d.tgt = tg;
+      const [tg] = wpick(rec5, x => (scr ? x[0].pos === 'RB' ? 1 : x[0].pos === 'WR' ? .15 : .05 : x[1]) * Math.pow(Math.max(.4,sk(x[0]) / 6), 1.25) * Math.pow(.92,Math.max(0,(G.box[x[0].id]?.tg||0)-((G.box[q.id]?.pa||0)*.30+2))) * Math.exp(clamp(sk(x[0]) - D.e(on(x[0]), 'cov'), -4, 4) * .07 - covEdge(D, on(x[0])) * .12) * (1 - .4 * heatOf(G, x[0]))); d.tgt = tg; const hot = heatOf(G, tg);
       const deep = Math.random(), arm = o.e(q, 'arm'), back = tg.pos === 'RB';
       const long = ((L.college?.065:.051) + .0639 + armEdge(arm) * .034 + (act ? .05 : 0) + adv * .012 + (L.college?.027:0)) * bs.deep * (o.deep || 1) * (1 - Math.abs(wxPush(G)) * .012), reach=Math.max(8,Math.floor(armDistance(arm)-6)); const deepY = reach > 38 && chance(.09) ? ri(38,reach) : ri(Math.min(19,reach),Math.min(reach,32+Math.round(arm*.6))); const air = Math.min(max, reach, scr ? ri(-3, 0) : back ? ri(-2, 7) : tg.pos === 'TE' && deep < .52 ? ri(3, 13) : deep < long ? deepY : deep < .36 * bs.mid + (bs.deep - 1) * .1 ? ri(10, L.college?19:18) : ri(L.college?1:0,L.college?10:9));
       d.air=air;d.cov = back ? pick(D.lu.LB) : chance(.6) ? tg.pos === 'TE' && chance(.7) ? D.lu.LB[0] : on(tg) : wpick([...D.lu.DB, D.lu.LB[0]], p => p.pos === 'LB' ? (tg.pos === 'TE' ? 2 : .3) : 1);
-      const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (accMid() - 6.6) * .022 + (o.e(q, 'acc') - accMid()) * .022 + clamp((o.own(q, 'acc') - accMid()) * .02, -.07, .028) + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - covEdge(D, d.cov) * .06 + armDeep(arm, air + 6) * .085 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0) - wxSim(G, air), .12, .93);
+      const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (accMid() - 6.6) * .022 + (o.e(q, 'acc') - accMid()) * .022 + clamp((o.own(q, 'acc') - accMid()) * .02, -.07, .028) + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - covEdge(D, d.cov) * .06 + armDeep(arm, air + 6) * .085 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 - hot * .09 - lean.pass * .09 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0) - wxSim(G, air), .12, .93);
       if (chance(pc)) {
-        d.k = 'pass'; let yac = expo(2.25 + o.e(tg, 'spd') * .105 + o.e(tg, 'agi') * .105 + (L.college?.22:0)) * (scr ? 1.9 : back ? 1.35 : 1) * bs.yac * (1 + adv * .22) * (call.blitz ? 1.12 : call.shell ? .92 : 1) * clamp(1 - D.chase * .09, .7, 1.3); if (chance(.011 + o.e(tg, 'spd') * .0026)) yac += expo(16);
+        d.k = 'pass'; let yac = expo(2.25 + o.e(tg, 'spd') * .105 + o.e(tg, 'agi') * .105 + (L.college?.22:0)) * (scr ? 1.9 : back ? BACK_YAC : 1) * bs.yac * (1 + adv * .22) * (call.blitz ? 1.12 : call.shell ? .92 : 1) * clamp(1 - D.chase * .09, .7, 1.3) * stopYac(D) * (1 - .3 * hot); if (chance((.011 + o.e(tg, 'spd') * .0026) * (back ? BACK_BREAK : 1))) yac += expo(16);
         d.y = Math.min(max, Math.round(air + yac*(gameArcade()?1.18:1))); d.yac = Math.max(0,d.y-air); if (chance(.12)) { d.brk = 1; d.miss = [tackler(D, d.y)]; }
         d.tack = tackler(D, d.y,'pass'); d.td = d.y >= max; txt = scr ? `Screen to ${nm(tg)} for ${d.y}` : act && d.y > 7 ? `Play action, ${nm(q)} to ${nm(tg)} for ${d.y}` : `${nm(q)} to ${nm(tg)} for ${d.y}`;
       } else {
-        const r = Math.random(), ip = clamp(.049 + (D.cov - 6) * .007 + (hawkOf(D, d.cov) - 5.5) * .01 - (accMid() + o.e(q, 'poi') - 12) * .003 - (o.e(q, 'acc') - accMid()) * .003 - (o.own(q, 'acc') - accMid()) * .004 + covEdge(D, d.cov) * .022 - armDeep(arm, air + 6) * .02 + (press ? .02 : 0) + (desperate ? .028 : 0) + (air>20?.012:0) - adv * .008, .015, .15);
+        const r = Math.random(), ip = clamp(.049 + (D.cov - 6) * .007 + (hawkOf(D, d.cov) - 5.5) * .01 - (accMid() + o.e(q, 'poi') - 12) * .003 - (o.e(q, 'acc') - accMid()) * .003 - (o.own(q, 'acc') - accMid()) * .004 + covEdge(D, d.cov) * .022 - armDeep(arm, air + 6) * .02 + (press ? .02 : 0) + (desperate ? .028 : 0) + (air>20?.012:0) - adv * .008 + lean.pass * .025 + hot * .015, .015, .18);
         if (r < ip) { d.k = 'int'; d.by = chance(.75) ? d.cov : wpick(D.lu.DB, p => hawkOf(D, p) ** 2); d.y = air; d.ret = Math.round(expo(9)); d.dtd = chance(.08); txt = `${nm(q)} is picked off by ${nm(d.by)}${d.dtd ? ', returned for a touchdown' : ''}`; }
         else { d.k = 'inc'; d.secs = 9 * k; if (r < .145 + wxRule(G).hands + (6 - o.e(tg, 'hnd')) * .018 && !press) { d.drop = 1; txt = `${nm(tg)} drops it`; } else if (r < .45 + covEdge(D, d.cov) * .12) { d.pbu = d.cov; txt = `${nm(d.cov)} breaks up the pass to ${nm(tg)}`; } else txt = `${nm(q)} ${air>15?'overthrows':chance(.5)?'misses':'throws behind'} ${nm(tg)}`; }
       }
     }
   } else {
     const mobile=qbRushTendency(o,q)*(L.college?clamp(1.3-(G.box[q.id]?.ra||0)*.06,.35,1):1),snk = G.tg <= 1.2 && chance(.16 + mobile * .1), keep = !snk && chance((L.college?.06:.025) + mobile*(L.college?.28:.23)*(o.c.os==='Track Meet'?1.25:1)), jet=!snk&&!keep&&G.tg>2&&chance(o.c.os==='Track Meet'?.038:.018), c = snk || keep ? q : jet?wpick(o.lu.WR,p=>o.e(p,'spd')*o.e(p,'agi')):bk, jam = clamp((G.yl - 94) / 4, 0, 1), diff = o.rbk - D.runD + late(G), sp = o.e(c, 'spd'), pw = c === q ? 5.5 : o.e(c, 'pow'), ag = o.e(c, 'agi'); d.car = c;
-    let y = gauss((L.college?3.75:3.05) + diff * .38 + (pw - 6) * .1 + (sp - 6) * .06 + (ag - 6) * .07 - D.chase * .15 + adv * .85 - rz * .3 - jam * (1.2 - diff * .2) + (keep ? .5+mobile*.45 : jet?.3:0) + (call.box?-.48:call.shell?.28:call.blitz?-.13:0), 2.7 * bs.sd); if (chance(clamp(.09 + (L.college?.025:0) + (sp - 6) * .012 + diff * .012 - D.chase * .015 + (call.shell?.012:call.box?-.018:0), .02, .22) * bs.big)) y += expo(9 + sp * .6);
+    let y = gauss((L.college?3.75:3.05) + diff * .38 + (pw - 6) * .1 + (sp - 6) * .06 + (ag - 6) * .07 - D.chase * .15 + adv * .85 - rz * .3 - jam * (1.2 - diff * .2) - (c === q ? lean.qb : lean.run * 1.5 + runnerHeat(G, c) * 1.2) - RUN_STOP - Math.max(0, D.runD - (L.college ? 6.1 : 7.2)) * .12 + (keep ? .5+mobile*.45 : jet?.3:0) + (call.box?-.48:call.shell?.28:call.blitz?-.13:0), 2.7 * bs.sd); if (chance(clamp(.09 + (L.college?.025:0) + (sp - 6) * .012 + diff * .012 - D.chase * .015 + (call.shell?.012:call.box?-.018:0), .02, .22) * bs.big)) y += expo(9 + sp * .6);
     if (snk) y = gauss(1.5 + diff * .2 - jam * .3, 1.1); d.y = Math.min(max, Math.max(snk ? -1 : -5, Math.round(y*(gameArcade()&&y>0?1.18:1)))); d.k = 'run'; d.td = d.y >= max; d.yco = Math.max(0, Math.min(d.y, expo(1 + pw * .25))); if (chance(.03 + pw * .009 + ag * .008)) { d.brk = 1; d.miss = [tackler(D, d.y)]; }
     d.tack = tackler(D, d.y); if (!d.td && chance(clamp(.012 - pw*.00065 + (100-(c.cond||100))*.00005 + (D.e(d.tack,'tkl')-6)*.00035,.004,.018) * wxRule(G).simFum)) { d.k = 'fum'; d.ret = 0; }
     txt = d.k === 'fum' ? `${nm(c)} fumbles, ${nm(d.tack)} forced it` : snk ? `${nm(c)} sneaks for ${d.y}` : keep ? `${nm(c)} keeps it for ${d.y}` : `${nm(c)} runs for ${d.y}`;

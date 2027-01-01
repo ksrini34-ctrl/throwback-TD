@@ -1,7 +1,7 @@
 // The 2027 draft class is the real one (KS, 2026-12-31), in new and existing NFL leagues. Data in prospects27-data.js.
 // The class is first made the usual way and then every made-up prospect hands his place to a real one: the best place on the league's board to the best
 // real prospect, and so on. So the class is as strong as any other, the real order holds roughly, and how good each man turns out still differs by league.
-// He keeps the place's id and what your scouts know, so visits, scouts on the road and online knowledge stay valid. Ratings are made up.
+// He keeps the place's id and what your scouts know, so visits, scouts on the road and online knowledge stay valid. Ratings are made up, the photos are real.
 const P27_POS = { EDGE: 'DL', IDL: 'DL', CB: 'DB', S: 'DB', G: 'IOL', C: 'IOL' }, P27_AGE = { RSO: 21, JR: 21, RJR: 22, SR: 22, RSR: 23 }, P27_YR = { RSO: 'Redshirt sophomore', JR: 'Junior', RJR: 'Redshirt junior', SR: 'Senior', RSR: 'Redshirt senior' };
 const p27Of = p => p?.p27 ? PROS27[p.p27 - 1] : null;
 const p27Open = () => !!L && !L.college && L.year === 2026 && L.clv?.y === 2027 && !L.p27 && !!L.cls?.length && !L.draft && (L.phase !== 'off' || STAGES.indexOf(L.stage) < STAGES.indexOf('draft'));
@@ -27,3 +27,5 @@ function real27() {
 { const old = olSim; olSim = async function (...a) { real27(); return old(...a); }; }
 // Where he really played, and what he did there when we know it.
 { const old = college; college = function (p) { const r = old(p), d = p27Of(p); return d ? { ...r, n: d.c, small: false, line: `${P27_YR[d.yr]}${d.st ? `. 2026 season: ${d.st[0].toLowerCase() + d.st.slice(1)}` : ''}` } : r; }; }
+// His real photo, as NFL players have theirs. If it does not load, face() shows the drawn one.
+{ const old = faceURL; faceURL = function (p) { const d = p27Of(p); return d ? `https://a.espncdn.com/combiner/i?img=/i/headshots/college-football/players/full/${PROS27_ESPN[d.i - 1]}.png&w=350&h=254` : old(p); }; }

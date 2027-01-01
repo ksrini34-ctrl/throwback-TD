@@ -22,7 +22,7 @@ function ohPlay(g) {
 const ohSide = tid => { const t = T(tid), n = ohName(tid); return clSide(t, `${recStr(t)}${n ? `, ${n}` : ''}`); };
 function ohStage() {
   const g = L.phase === 'off' ? null : olMine(), t = T(OL.tid), boss = OL.info.boss, p = g && ohPlay(g), runs = boss ? Object.entries(OL_RUNS).filter(([, r]) => r.on()) : [], who = esc(OL.info.people.find(p => p.boss)?.name || 'The commissioner'); let text = '', acts = '', title = '';
-  if (g) { text = `${p.t} ${L.set.q / 60} minute quarters, ${DIFF[L.diff].n.toLowerCase()} difficulty.`; if (p.go && Cloud.signedIn()) acts = ohBtn('lvplay', p.go, 1); }
+  if (g) { text = `${p.t} ${L.set.q / 60} minute quarters, ${DIFF[L.diff].n.toLowerCase()} difficulty.`; if (p.go && Cloud.signedIn()) acts = ohBtn('lvplay', p.go, 1); acts += cuBtn(g); }
   else if (L.phase === 'off') {
     title = STAGE_NAME[L.stage]; text = 'The computer looks after your team in this step.';
     if (olOffOn()) { const b = document.createElement('div'); b.innerHTML = ogHandPanel(1); text = b.querySelector('p')?.innerHTML || text; acts = [...b.querySelectorAll('button')].map(e => ohBtn(e.dataset.a, e.innerHTML, e.classList.contains('v2primary'))).join(''); }

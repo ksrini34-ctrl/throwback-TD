@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 4.1'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 4.2.9'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const RANDOM_COST = 1.5, MAX_RESERVE = 5;
 Object.defineProperty(globalThis, 'CAP', { get: () => L?.online && L.scap || 185 }); // the salary cap; an online league has its own (js/olcap.js)
@@ -144,6 +144,16 @@ const physLimit = (p,k) => k==='spd' ? ({QB:9, RB:10, WR:10, TE:8.4, OT:4.8, IOL
 const positionLevel = (p,k,v=p.att[k]) => ABS_ATTR[k] ? clamp(6.6+(clamp(v??physMid(p,k),1,10)-physMid(p,k))*1.25,3.65,10.22) : skillLevel(v??4);
 const feel = v => clamp(v,1,10); // universal physical scale
 const agi01 = v => clamp((v-1)/9,0,1);
+// Quarterbacks' legs as people see them and as games play them: a statue is about 1, Lamar Jackson and Jayden Daniels 10. Real ones are set by hand as
+// [speed, agility]; made-up ones are spread out from their stored number. The stored number is not changed, so overalls, trades and saves stay as they were.
+const QB_MOVE = Object.fromEntries(('Lamar Jackson 10 10|Jayden Daniels 10 9.8|Anthony Richardson 9.2 7.5|Kyler Murray 9 9.6|Malik Willis 9 8.5|Jalen Milroe 10 8.5|Josh Allen 8.4 7.6|Jalen Hurts 8 7.8|Justin Fields 9.4 8.4|Marcus Mariota 7 6.8|Jaxson Dart 7.2 7.2|Drake Maye 7 6.6|Caleb Williams 7 8|Bo Nix 7 7.2|Daniel Jones 6.6 5.8|Tyler Huntley 7.2 7.2|Joshua Dobbs 6.6 6.2|Patrick Mahomes 6 7.8|Trevor Lawrence 6.4 5.8|Justin Herbert 6 5.4|Jordan Love 5 5.4|Drew Lock 4.6 4.6|Tyrod Taylor 6 6|Deshaun Watson 6 6.2|Cam Ward 5.2 5.8|Tyler Shough 5.4 4.8|J.J. McCarthy 5.8 5.8|Shedeur Sanders 3.8 5|Brock Purdy 4.8 6|Dak Prescott 4 4.2|Baker Mayfield 4.4 5|Sam Darnold 4.4 4.4|C.J. Stroud 3.8 4.6|Joe Burrow 4 5.6|Bryce Young 5 7|Mac Jones 2.6 3|Geno Smith 3.4 3.6|Jared Goff 1.6 2|Matthew Stafford 1 1.8|Kirk Cousins 1.4 1.8|Aaron Rodgers 2.2 4|Joe Flacco 1 1.2|Andy Dalton 2.4 2.8|Jacoby Brissett 2.4 2.4|Jameis Winston 2.8 3|Mason Rudolph 2.4 2.6|Davis Mills 3.4 3.4|Spencer Rattler 5 5.4|Michael Penix Jr. 2.6 3|Russell Wilson 4.6 5.4|Gardner Minshew 4 4.4|Jimmy Garoppolo 2.2 2.8|Kenny Pickett 4.6 4.8|Will Levis 5 4.4|Jarrett Stidham 4 4|Mitchell Trubisky 5.6 5.2|Sam Howell 5 4.6|Aidan O\'Connell 1.4 1.8|Tanner McKee 2 2.4|Tyson Bagent 4.4 4.6|Quinn Ewers 3.4 4|Will Howard 4.8 4.4|Riley Leonard 7 6|Michael Pratt 5 5|Carson Beck 3.6 3.8|Fernando Mendoza 4.6 4.4|Cade Klubnik 6 6.4|Kyle Allen 3.6 3.6|Kyle McCord 2.6 3|DJ Uiagalelei 3.4 3|Kedon Slovis 2 2.4|Stetson Bennett 5.6 5.8|Tommy DeVito 4.4 4.4|Jalon Daniels 7.6 7.6').split('|').map(r => { const w = r.split(' '), a = +w.pop(), s = +w.pop(); return [w.join(' '), [s, a]]; }));
+function qbMove(p, k) {
+  const v = p.att?.[k]; if (v === undefined || p.pos !== 'QB' || k !== 'spd' && k !== 'agi' || p.career) return v;
+  const real = p.nflRef !== undefined && QB_MOVE[full(p)];
+  // a real one still loses a step with age; one the commissioner has rated by hand shows what he was given
+  if (real && !L?.clog?.some(c => c.k === 'rate' && c.x.includes(' ' + full(p) + ' ('))) return clamp(real[k === 'spd' ? 0 : 1] + Math.min(0, v - ((p.athCap?.[k] ?? v + .85) - .85)), 1, 10);
+  return clamp(1 + (v - 3) * 1.5, 1, 10);
+}
 const fieldSpeed = v => 4.45 + clamp(v,1,10)*.475;
 // A receiver's speed in the passing game. Up to 7 it counts in full. Past that, only part of it turns into separation, and good routes turn more of it:
 // a burner who can't run routes is easier to stay on top of than his 40 time says.
