@@ -88,7 +88,7 @@ const AUDIBLES = {
 // blitzing linebacker gives it away by creeping up before the snap.
 const HOLD = 1.7; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
-const RB_LEAK = 5; // extra zone reach for a running back leaking into a zone
+const RB_LEAK = 9; // extra zone reach for a running back leaking into a zone
 const BACK_GATHER = 0; // a back who catches a checkdown gets none of the free time before the defence reacts that a receiver gets
 // A narrower roll for catches and reaches: a sure hand (or a sure reach) almost always works, a poor one almost never, and the middle is less of a coin flip.
 const narrow = () => .5 + (Math.random() - .5) * .6;
@@ -161,7 +161,7 @@ const F = {
     this.elig = [this.wa, this.te, this.wb, this.rb, this.ws];
     // defense: pick a call from the situation
     // Won't run it? This snap is played more than a level harder.
-    this.noRun = two || G.poss !== this.mine ? 0 : noRun(G); LVUP = NORUN.levels * this.noRun; this.D = dRow();
+    this.noRun = two || G.poss !== this.mine ? 0 : noRun(G); this.noPass = two || G.poss !== this.mine ? 0 : noPass(G); LVUP = NORUN.levels * Math.max(this.noRun, this.noPass); this.D = dRow();
     const ds=D.c.ds,call=this.defCall=defensiveCall(G,O,D,{two,live:true}),long=call.long,hab={tight:call.tight},box=this.box=call.box;this.light=0;
     const cov=this.covn=call.type,deep2=cov==='c2'||cov==='2man',press=cov==='man'||cov==='blitz'||cov==='2man',nick=cov==='blitz'&&chance(.23);
     if(call.shell){this.stack=0;this.ease=0;}
@@ -334,7 +334,7 @@ const F = {
         d.y += dir; o.y += dir; d.ttFight=(d.ttFight||0)+dt; o.ttFight=d.ttFight; o.x += ((d.x - .85) - o.x) * .07; o.y += (d.y - o.y) * .07; d.vx = d.vy = o.vx = o.vy = 0;
         const passed = running && this.carrier.x > d.x + 1.2; if (d.et <= 0 || d.stun > 0 || passed || this.dist(d, o) > 2.2) { d.eng = null; o.eng = null; d.free = this.pt; o.stun = passed ? 0 : .75; d.imm = running || !this.passing ? .7 : clamp(.7 + (d.won = (d.te || 0) - (o.te || 0) - TRENCH.mid) * TRENCH.free, .35, 1.3); if (!running && this.passing && !this.presser) { this.presser = d; this.beat = o; } d.blk = null; } continue; }
       if (d.imm > 0) { d.imm -= dt; continue; } if (d.stun > 0) continue;
-      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6) * (1 - (run ? .3 * (this.lean?.run || 0) : .25 * (this.lean?.pass || 0))) * (1 - .18 * (this.noRun || 0)); if (run) d.et = this.runBlock(o, d, d.et); break; } }
+      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6) * (1 - (run ? .3 * (this.lean?.run || 0) : .25 * (this.lean?.pass || 0))) * (1 - .18 * Math.max(this.noRun || 0, this.noPass || 0)); if (run) d.et = this.runBlock(o, d, d.et); break; } }
     }
   },
   // The widest free defender on the side the runner is heading for. He keeps his outside shoulder free and turns the run back in to the others.
