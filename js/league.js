@@ -261,7 +261,7 @@ function weekly() {
   for (const t of L.teams) if (!isMine(t.id) && roster(t.id).some(p => p.res && healthy(p) && activeUp(t.id, p.pos) < LIMIT[p.pos])) tidyTeam(t.id); // a story or a trade may have opened a spot
 }
 const activeUp = (tid, pos) => roster(tid).filter(p => p.pos === pos && !p.res && healthy(p)).length;
-const isRival = g => !!g && g.h !== undefined && T(g.h).conf === T(g.a).conf && T(g.h).div === T(g.a).div, rivalOf = g => T(g.h === me() ? g.a : g.h);
+const isRival = g => !!g && g.h !== undefined && T(g.h).conf === T(g.a).conf && T(g.h).div === T(g.a).div || !!g && typeof rvGrudge === 'function' && rvGrudge(g.h, g.a), rivalOf = g => T(g.h === me() ? g.a : g.h);
 const seriesT = r => runsTeam() ? `You are ${r[0]}-${r[1]} against them since you took over.` : `Your team is ${r[0]}-${r[1]} against them since you arrived.`;
 function myMorale(g) {
   const t = T(me()), c = t.coach; let d = 0; if (g && g.hs !== undefined) { const s = g.h === me() ? g.hs - g.as : g.as - g.hs; d = s > 0 ? 1.8 : s < 0 ? -1.6 : 0; }

@@ -30,18 +30,24 @@ function lpKeep(d, boxes, key, G) { // the quarters, the team numbers and every 
   L1[key] = { q: G.line, t: G.tot.map(t => { const o = {}; for (const k of ['p', 'r', 'fd', 'c3', 't3', 'to', 'top']) o[k] = Math.round(t[k] || 0); return o; }), s: (G.sum || []).map(x => [x.q, x.t, x.s, x.n, x.pat ?? -1, x.sc[0], x.sc[1], x.x]) };
 }
 { const old = bookResult; bookResult = function (g, G) { // playoff games, which the weekly boxes leave out
-  if (L.phase === 'post' && !L.college && !R23.ex && !g.star) { const i = L.po?.[L.round]?.indexOf(g); if (i >= 0) { const d = polData(), k = `p${L.round}:${i}`; d.boxes ||= {}; d.boxes[k] = lpRows(G); lpKeep(d, d.boxes, k, G); } } return old(g, G);
+  if (L.phase === 'post' && !L.college && !R23.ex && !g.star) { const i = L.po?.[L.round]?.indexOf(g); if (i >= 0) { const d = polData(), k = `p${L.round}:${i}`; d.boxes ||= {}; d.boxes[k] = lpRows(G);
+    // Online keeps the last 4 weeks of box scores, playoff rounds included: every playoff round drops the oldest week still there.
+    if (L.online) for (const key in d.boxes) if (+key.split(':')[0] <= L.sched.length - 4 + L.round) delete d.boxes[key];
+    lpKeep(d, d.boxes, k, G); } } return old(g, G);
 }; }
-function lpBox(w, i) { const c = !!L.college, d = c ? L.preview270 : L.polish, k = (c || w.k[0] === 'p' ? w.k : w.i) + ':' + i, b = c ? d?.collegeBoxes : d?.boxes, rows = b?.[k]; return rows ? { rows, ...(d.lines?.[k] || {}) } : null; }
+// A game of this week that somebody played is over, though it only counts when the week is simmed. It shows like any finished game.
+const lpSeen = g => { const r = !lpPlayed(g) && lpOnline() && OL.open() && olWeek().includes(g) && olRes(g); return r ? { ...g, hs: r.sc[0], as: r.sc[1], ot: r.q > 4, res: r } : g; };
+const lpResBox = (g, r) => ({ rows: lpRows({ box: r.box, h: g.h }), q: r.line, t: r.tot.map(t => Object.fromEntries(['p', 'r', 'fd', 'c3', 't3', 'to', 'top'].map(k => [k, Math.round(t[k] || 0)]))), s: [] });
+function lpBox(w, i, g) { if (g?.res) return lpResBox(g, g.res); const c = !!L.college, d = c ? L.preview270 : L.polish, k = (c || w.k[0] === 'p' ? w.k : w.i) + ':' + i, b = c ? d?.collegeBoxes : d?.boxes, rows = b?.[k]; return rows ? { rows, ...(d.lines?.[k] || {}) } : null; }
 const LP_LINE = ['OT', 'IOL', 'K']; // never the man of the game
 function lpStar(w, g, i) { // the man of the game
-  if (!lpPlayed(g)) return ''; const r = lpBox(w, i)?.rows?.filter(x => x[4] !== undefined && !LP_LINE.includes(x[3]) && (g.hs === g.as || (x[2] ? g.as > g.hs : g.hs > g.as))).sort((a, b) => b[4] - a[4])[0];
+  if (!lpPlayed(g)) return ''; const r = lpBox(w, i, g)?.rows?.filter(x => x[4] !== undefined && !LP_LINE.includes(x[3]) && (g.hs === g.as || (x[2] ? g.as > g.hs : g.hs > g.as))).sort((a, b) => b[4] - a[4])[0];
   if (r) return `<b>${esc(shortName(r[0]))}</b> ${esc(r[1])}`; const p = g.star && P(g.star); return p ? `Best player: <b>${esc(shortName(full(p)))}</b>` : '';
 }
 
 // ---- scores ----
 function lpGameCard(w, g, i, o) { // o: rank (place of every team that week), rec, big, tag
-  const done = lpPlayed(g), lv = !done && lpNow(w) && lpOnline() && OL.open() ? lpLive(g) : null, row = s => { const t = T(s ? g.a : g.h), pt = lv ? lv.sc[s ? 1 : 0] : s ? g.as : g.hs, ot = s ? g.hs : g.as, r = o.rank[t.id]; return `<span class="lpside ${done && pt > ot ? 'lpwin' : ''} ${done && pt < ot ? 'lplose' : ''}" style="--tc:${t.c1}">${helmet(t, o.big ? 56 : 32)}<span class="slpname"><b>${r && L.college && r <= 25 ? `<i>${r}</i> ` : ''}${o.big ? lpFlat(t.id) : slName(t)}</b><small>${o.rec[t.id]}${o.big && !L.college ? `, ${lpN(r)} in the rankings` : ''}</small></span>${done || lv ? `<strong>${+pt || 0}</strong>` : ''}</span>`; };
+  g = lpSeen(g); const done = lpPlayed(g), lv = !done && lpNow(w) && lpOnline() && OL.open() ? lpLive(g) : null, row = s => { const t = T(s ? g.a : g.h), pt = lv ? lv.sc[s ? 1 : 0] : s ? g.as : g.hs, ot = s ? g.hs : g.as, r = o.rank[t.id]; return `<span class="lpside ${done && pt > ot ? 'lpwin' : ''} ${done && pt < ot ? 'lplose' : ''}" style="--tc:${t.c1}">${helmet(t, o.big ? 56 : 32)}<span class="slpname"><b>${r && L.college && r <= 25 ? `<i>${r}</i> ` : ''}${o.big ? lpFlat(t.id) : slName(t)}</b><small>${o.rec[t.id]}${o.big && !L.college ? `, ${lpN(r)} in the rankings` : ''}</small></span>${done || lv ? `<strong>${+pt || 0}</strong>` : ''}</span>`; };
   const star = lpStar(w, g, i), up = done && lpUpset(g, o.rank);
   return `<button class="plain lpcard ${o.big ? 'lpbig' : ''} ${lpMine(g) ? 'slown' : ''}" data-a="lpg|${w.k}:${i}"><span class="lphead"><span>${o.tag || (done ? g.ot ? 'Final, overtime' : 'Final' : lv ? lpLiveTag(lv) : lpNow(w) ? 'This week' : 'To come')}</span>${up ? '<em>Upset</em>' : ''}</span>${row(1)}${row(0)}<span class="lpfoot">${star || (done ? 'Final score' : lv ? 'Live score, updates by itself' : 'Compare the teams')}</span></button>`;
 }
@@ -56,7 +62,7 @@ function lpScores() {
   const rec = w.i && w.g.some(lpPlayed) ? lpRecords(w.i) : L.teams.map(recStr), o = { rank, rec }, list = w.g.map((g, i) => [g, i]), best = ([g]) => rank[g.h] + rank[g.a] + Math.max(rank[g.h], rank[g.a]) * .5;
   const mine = list.find(x => lpMine(x[0])), top = list.filter(x => x !== mine).sort((a, b) => best(a) - best(b)), big = w.g.length > 3 ? [mine, ...top].filter(Boolean).slice(0, 2) : [], conf = T(me()).conf, f = L.college && w.i ? UI.lpF || 'top' : 'all';
   const rest = list.filter(x => !big.includes(x)).filter(([g]) => f === 'all' || (f === 'conf' ? [g.h, g.a].some(t => T(t).conf === conf) : rank[g.h] <= 25 || rank[g.a] <= 25)); if (L.college) rest.sort((a, b) => Math.min(rank[a[0].h], rank[a[0].a]) - Math.min(rank[b[0].h], rank[b[0].a]));
-  const off = !L.college && w.i ? L.teams.filter(t => !w.g.some(g => g.h === t.id || g.a === t.id)) : [], n = w.g.filter(lpPlayed).length;
+  const off = !L.college && w.i ? L.teams.filter(t => !w.g.some(g => g.h === t.id || g.a === t.id)) : [], n = w.g.filter(g => lpPlayed(lpSeen(g))).length;
   const step = (d, t) => `<button class="plain lpstep" data-a="lpw|${all[at + d]?.k || ''}" aria-label="${t}" ${all[at + d] ? '' : 'disabled'}><i class="lpar ${d < 0 ? 'lparl' : ''}"></i></button>`;
   const strip = `<div class="lpweeks">${step(-1, 'Week before')}<div class="lpstrip" style="--n:${all.length}">${all.map(x => `<button class="plain ${x === w ? 'slon' : ''} ${x.g.some(lpPlayed) ? '' : 'lpahead'}" aria-pressed="${x === w}" aria-label="${x.n}" data-a="lpw|${x.k}">${x.s}</button>`).join('')}</div><select id="lpweek" aria-label="Week">${all.map(x => `<option value="${x.k}" ${x === w ? 'selected' : ''}>${x.n}</option>`).join('')}</select>${step(1, 'Week after')}</div>`;
   const side = L.college && w.i ? slSwitch('Which games', [['top', 'Top 25'], ['conf', 'My conference'], ['all', 'All games']], f, 'lpf') : '';
@@ -70,8 +76,8 @@ function lpHero(w, g) {
   return `<div class="lphero">${side(1)}${side(0)}<p>${w.n}${done ? g.ot ? ', final in overtime' : ', final' : ''}</p></div>`;
 }
 function lpGame(w, g, i) {
-  const back = `<button class="plain lpback" data-a="lpback"><i class="lpar lparl"></i> All ${w.n.toLowerCase().startsWith('week') ? w.n.toLowerCase() : ''} scores</button>`, wrap = h => `<section class="slk lps lpin">${back}${lpHero(w, g)}${h}</section>`;
-  if (!lpPlayed(g)) return wrap(lpPreview(g)); const B = lpBox(w, i), ab = s => esc(T(s ? g.a : g.h).ab), note = `<p class="slnote">Only the score is left of this game. Full numbers stay for the last few weeks and for all of your games.</p>`; if (!B) return wrap(note);
+  g = lpSeen(g); const back = `<button class="plain lpback" data-a="lpback"><i class="lpar lparl"></i> All ${w.n.toLowerCase().startsWith('week') ? w.n.toLowerCase() : ''} scores</button>`, wrap = h => `<section class="slk lps lpin">${back}${lpHero(w, g)}${h}</section>`;
+  if (!lpPlayed(g)) return wrap(lpPreview(g)); const B = lpBox(w, i, g), ab = s => esc(T(s ? g.a : g.h).ab), note = `<p class="slnote">Only the score is left of this game. Full numbers stay for ${lpOnline() ? 'the last 4 weeks' : 'the last few weeks and for all of your games'}.</p>`; if (!B) return wrap(note);
   const names = {}; for (const id of [g.h, g.a]) for (const p of roster(id)) names[full(p)] ??= p; // rows from older saves do not say the team
   const rows = B.rows.map(r => { const p = r[5] !== undefined ? P(r[5]) : names[r[0]]; return { n: r[0], l: r[1], s: r[2] ?? (p ? p.tid === g.h ? 0 : 1 : -1), pos: r[3] || p?.pos || '', v: r[4], p }; }).filter(r => r.l && r.l !== 'No stats' && r.l !== 'no sacks');
   const man = r => { const h = `${r.v === undefined ? '' : `<em class="${lpTone(r.v)}">${r.v === 10 ? 10 : r.v.toFixed(1)}</em>`}<span class="slpname"><b>${esc(r.n)}${r.pos ? ` <i>${r.pos}</i>` : ''}</b><small>${esc(r.l)}</small></span>`; return r.p ? slBtn(r.p, `lpman ${slMine(r.p) ? 'slme' : ''}`, h) : `<div class="lpman">${h}</div>`; };

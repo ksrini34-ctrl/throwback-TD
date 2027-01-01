@@ -20,7 +20,7 @@ function classPage(w, h, port) {
 }
 function mockPage(w, h, port) {
   if (L.phase === 'pre' || (L.phase === 'reg' && L.week < 3)) return '<p class="none">The first mock draft comes out in Week 3.</p>';
-  const a = mockDraft(); UI.list = a.map(x => x.p.id); return table('mock', `<th class="num">No.</th><th>Team</th><th></th><th>Player</th><th>College</th>${port ? '' : '<th class="num">Could become</th>'}`, a.map(x => `<tr class="click ${x.t === me() ? 'me' : ''}" data-a="p|${x.p.id}"><td class="num">${x.n}</td><td>${esc(port ? T(x.t).ab : T(x.t).name)}</td><td><b class="ps" style="background:${POS_COL[x.p.pos]}">${x.p.pos}</b></td><td>${esc(nm(x.p))}</td><td class="dim">${esc(college(x.p).n)}</td>${port ? '' : `<td class="num">${ovrH(...[...gradeShown(x.p)].reverse())}</td>`}</tr>`), w, h);
+  const a = mockDraft(); UI.list = a.map(x => x.p.id); return table('mock', `<th class="num">No.</th><th>Team</th><th></th><th>Player</th><th>College</th>${port ? '' : '<th class="num">Could become</th>'}`, a.map(x => `<tr class="click ${x.t === me() ? 'me' : ''}" data-a="p|${x.p.id}"><td class="num">${x.n}</td><td>${teamLogo(T(x.t), 20)} ${esc(port ? T(x.t).ab : T(x.t).name)}</td><td><b class="ps" style="background:${POS_COL[x.p.pos]}">${x.p.pos}</b></td><td>${esc(nm(x.p))}</td><td class="dim">${esc(college(x.p).n)}</td>${port ? '' : `<td class="num">${ovrH(...[...gradeShown(x.p)].reverse())}</td>`}</tr>`), w, h);
 }
 function pastPage(w, h, port) {
   const a = L.dcl || []; if (!a.length) return '<p class="none">Players you draft show up here, with how they turned out.</p>'; UI.list = a.map(d => d.id).filter(id => P(id));

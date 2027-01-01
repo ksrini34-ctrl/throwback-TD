@@ -711,7 +711,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   },
   // How much energy the player with the ball has left.
   // The man with the ball, and his numbers today right next to his name. Nobody else's are shown.
-  named(p, e) { const n = `${nm(p)} (${spotOf(p)})`; this.text(n, 14, VH - 7, '#ffffff', 17, 'left'); const w = this.g.measureText(n).width, s = this.G.tut ? '' : this.ui.day?.(p, this.gained(e)); if (!s) return; const x = 14 + w + 10, z = clamp(Math.floor(17 * (this.VW - x - 8) / this.g.measureText(s).width), 11, 17); this.text(s, x, VH - 7, '#ffe3a3', z, 'left'); },
+  named(p, e) { const n = `${nm(p)} (${spotOf(p)})`; this.text(n, 14, VH - 7, '#ffffff', 17, 'left'); const w = this.g.measureText(n).width, s = this.G.tut ? '' : this.ui.day?.(p, this.gained(e)); if (!s) return; let x = 14 + w + 10, y = VH - 7, end = this.VW - 8; const pre = $('#pre'), c = this.cv; if (pre?.offsetWidth && this.sc) { const a = pre.getBoundingClientRect(), b = c.getBoundingClientRect(); if (a.bottom > b.bottom - 34 && a.top < b.bottom) end = Math.min(end, (a.left - b.left) / this.sc - 8); } const len = this.g.measureText(s).width; if (17 * (end - x) / len < 12) { x = 14; y = VH - 34; end = this.VW - 8; } this.text(s, x, y, '#ffe3a3', clamp(Math.floor(17 * (end - x) / len), 11, 17), 'left'); },
   // What this play has added so far, so his line moves with him: a carry or a catch, and the yards from the line of scrimmage.
   gained(e) {
     const r = this.res, done = this.st === 'dead' || this.rp; if (this.two || this.ret || !e || e.sd || !(done || this.st === 'live')) return null;

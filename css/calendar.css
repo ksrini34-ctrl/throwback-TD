@@ -1,0 +1,27 @@
+/* The season calendar (js/calendar.js), and the team colors and badges of js/teamid.js in menus, drafts and box scores. */
+.tlogo{image-rendering:pixelated;vertical-align:middle;flex:none}
+#mc.gp>header{box-shadow:inset 0 -4px var(--t1),inset 0 -7px var(--t2)}
+.fo.fopage .fohead{box-shadow:inset 0 -4px var(--tc),inset 0 -7px var(--tc2)}
+.qs td.tmcell{box-shadow:inset 6px 0 var(--tc),inset 9px 0 var(--tc2);padding-left:16px;white-space:nowrap}
+.cal{display:grid;gap:24px;min-width:0;align-content:start}
+.cal section{min-width:0}.cal h2{margin:0 0 10px;padding-bottom:6px;border-bottom:4px solid var(--tc);font:400 26px/1 var(--head);text-transform:uppercase;color:var(--title)}
+.cal ol{margin:0;padding:0;list-style:none}
+.calnext{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.calup{display:flex;align-items:center;gap:12px;min-width:0;min-height:78px;padding:10px 14px;border-left:6px solid var(--tc,var(--line));background:var(--deep)}
+.calup.first{border-left-width:10px;background:color-mix(in srgb,var(--tc,var(--flag)) 30%,var(--deep))}
+.calup span{display:grid;gap:3px;min-width:0}.calup b{font:400 24px/1 var(--head);text-transform:uppercase}.calup small{color:var(--dim);font-size:var(--s16)}.calup.first small{color:var(--ink)}
+.calgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.calgrid.po{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.calwk{display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;min-height:118px;padding:8px 6px 10px;border-top:5px solid var(--tc,var(--line));background:var(--deep);text-align:center}
+.calwk small{color:var(--dim);font-size:var(--s16)}.calwk strong{display:grid;place-items:center;height:42px;font:400 30px/1 var(--head)}.calwk span{font:500 var(--s18)/1.1 var(--body)}
+.calwk em{margin-top:2px;padding:2px 6px;background:var(--flag);color:var(--deeper);font:600 13px/1.2 var(--body);font-style:normal}
+.calwk.bye{background:repeating-linear-gradient(45deg,var(--deep) 0 8px,color-mix(in srgb,var(--ink) 8%,var(--deep)) 8px 16px)}
+.calwk.done:not(.now){opacity:.82}.calwk.now{outline:3px solid var(--flag);outline-offset:-3px;background:color-mix(in srgb,var(--tc,var(--flag)) 30%,var(--deep))}
+.calwk b.good{color:var(--good)}.calwk b.badc{color:var(--bad)}
+.calsteps{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.calsteps li{display:grid;gap:3px;padding:9px 12px;border-left:5px solid var(--line);background:var(--deep)}.calsteps li b{font-weight:600}.calsteps small{color:var(--dim);font-size:var(--s16);min-height:1em}
+.calsteps li.draftday{border-left-color:var(--flag)}.calsteps li.now{outline:3px solid var(--flag);outline-offset:-3px}.calsteps li.done{opacity:.6}
+.calbyes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.calbyes>div{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--deep)}.calbyes>div.now{outline:3px solid var(--flag);outline-offset:-3px}
+.calbyes small{flex:none;width:58px;color:var(--dim)}.calbyes span{display:flex;flex-wrap:wrap;gap:5px}.calbyes i{display:flex}
+@media(max-width:700px){.calgrid.po{grid-template-columns:repeat(2,minmax(0,1fr))}.calgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.calsteps{grid-template-columns:repeat(2,minmax(0,1fr))}.calup b{font-size:20px}}
