@@ -1,3 +1,7 @@
+## Version 4.3.2 (build 4.9.1): redo a game
+
+Online leagues: on Commissioner, Scores, a game of this week that was played or started has "Redo game". Its score, stats and injuries are removed, nothing goes in the log. Run supabase/redo.sql once.
+
 ## Version 4.3.0 (build 4.9.0): new look
 
 Every mode has the same pop-ups and buttons (Back left, main action right, Escape closes), a Next bar on home with the rest under More, one potential bar, and trades that lead with what the other team thinks he is worth. Phone buttons are at least 44 px and online leagues look like single player. Code: js/uipass.js, css/uipass.css. No rule, rating or database change.

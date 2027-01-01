@@ -106,7 +106,7 @@ const LV = {
     if (this.info.league) $('#sheet .dlg')?.insertAdjacentHTML?.('beforeend', '<p class="lv-note">The result is in the league. The standings change when the commissioner sims the week.</p>'); UI.onClose = () => this.exit();
   },
   gone() {
-    const i = this.info, on = this.on, fan = this.fan; if (this.ended) return; this.exit(); const t = !i ? 'That game is not open any more.' : fan ? 'That game is closed. The week was simmed, or you are not in that league any more.' : i.league ? on ? 'This game is closed. The week was simmed, or the other side went on without you.' : 'That game is closed. The week was simmed.' : on ? `${i.names[1 - i.seat] || 'The other side'} went on without you, or closed the game.` : 'The host closed that game.'; nope(t);
+    const i = this.info, on = this.on, fan = this.fan; if (this.ended) return; this.exit(); const t = !i ? 'That game is not open any more.' : fan ? 'That game is closed. The week was simmed, or you are not in that league any more.' : i.league ? on ? 'This game is closed. The week was simmed, the commissioner reset it, or the other side went on without you.' : 'That game is closed. The week was simmed.' : on ? `${i.names[1 - i.seat] || 'The other side'} went on without you, or closed the game.` : 'The host closed that game.'; nope(t);
   },
   exit() { // back to where the player came from
     if (!this.id) return; const p = this.prior, i = this.info; if (this.on) { try { localStorage.setItem(this.PREFS, JSON.stringify(Object.fromEntries(['sound', 'crowd', 'assist', 'kr', 'pu'].map(k => [k, L.set[k] ? 1 : 0])))); } catch (e) { } clearTimeout(Game.tm); F.stop(); F.always = false; F.ents = []; $('#game').hidden = true; document.body.style.overflow = ''; }
