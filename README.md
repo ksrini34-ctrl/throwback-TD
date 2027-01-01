@@ -1,4 +1,13 @@
-## 4.4.0: Run the ball
+## 4.4.0 (build 4.10.0): the big update
+
+- Draft night: pick-by-pick reveals, trade offers, trading up and grades. Malachi Toney and Caleb Hawkins in the 2028 class, Jesse Legree in 2029.
+- Fantasy draft: queue, draft board, grades, and more commissioner powers online (needs supabase/draft-boss.sql).
+- On the field: tight flats, costly checkdowns, the defense adjusts to what you keep calling, pressure warnings.
+- Game day: a report after the game, play hurt or sit, one-bar scoreboard. New sound and crowd, prime time nights.
+- Online: 4 weeks of box scores, games open from the home page, record book, new commissioner tools.
+- Rivalries, coaching carousel and team plans. Season calendar, team badges and colors, no more ticket prices, simpler settings.
+
+## 4.4.0 (build 4.9.9): Run the ball
 
 Run like a real team (about 4 calls in 10) or the defense gets much harder. Quarterbacks and receivers on very pass-heavy teams count for less in MVP.
 

@@ -92,9 +92,11 @@ function cmMove(m) {
 // among the other moves, so what was done before it still counts by the old rules, and older versions are told to reload.
 const ol37 = () => !!(L.over && L.tv >= 4 && L.olmg && L.cm), olOld = () => !(ol37() && L.irl && L.rt >= 312 && L.tv >= 15 && L.scap && L.pv >= 2);
 { const old = olGm; olGm = m => { if (m.get?.t !== 'up') return old(m); const ir = m.get.v >= 308 && !(L.irl && L.rt), tv = m.get.v >= 320 ? 15 : m.get.v >= 319 ? 14 : m.get.v >= 318 ? 13 : m.get.v >= 317 ? 12 : m.get.v >= 316 ? 11 : m.get.v >= 315 ? 10 : m.get.v >= 314 ? 9 : m.get.v >= 313 ? 8 : m.get.v >= 312 ? 7 : m.get.v >= 310 ? 6 : m.get.v >= 309 ? 5 : 0, set = m.get.v >= 311 ? 312 : m.get.v >= 310 ? 311 : m.get.v >= 309 ? 310 : 0, pay = tv > (L.tv || 0), rt = set > (L.rt || 0); if (ol37() && !ir && !pay && !rt) return false; if (ir) { L.irl = 1; L.rt = 308; } if (rt) L.rt = set; NEED.key = ''; if (ol37()) { if (ir || rt) nfl306Rerate(); if (pay) L.tv = tv; NEED.key = ''; return true; } L.over = 1; L.tv = Math.max(L.tv || 0, 4); nfl306Rerate(); L.olmg = 1; L.cm = 1; if (pay) L.tv = tv; NEED.key = ''; olTidy(); return true; }; }
+// 4.4.0 added commissioner moves that builds before 4.10.0 do not know, so every league is raised to it once, even one whose rules are current.
+const olBehind = () => { const b = String(OL.info?.meta?.build || '0').split('.').map(Number); return b[0] < 4 || b[0] === 4 && !(b[1] >= 10); };
 { const old = OL.pull; OL.pull = async function (...a) {
-  const out = await old.apply(this, a), id = this.id; if (!this.open() || !olOld() || this.upAt?.id === id && Date.now() - this.upAt.at < 60000) return out; this.upAt = { id, at: Date.now() };
-  try { for (let n = 0; n < 4 && this.open() && this.id === id && olOld(); n++) { const r = await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }), d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; if (r?.ok === false && !r.stale) break; } }
+  const out = await old.apply(this, a), id = this.id; if (!this.open() || !(olOld() || olBehind()) || this.upAt?.id === id && Date.now() - this.upAt.at < 60000) return out; this.upAt = { id, at: Date.now() };
+  try { for (let n = 0; n < 4 && this.open() && this.id === id && (olOld() || olBehind()); n++) { const r = await this.rpc('league_up', { p_id: id, p_rev: this.info.rev, p_move: this.last }), d = await old.call(this); out.rev ||= d.rev; out.moves += d.moves || 0; out.any ||= d.any; if (r?.ok === false && !r.stale) break; } }
   catch (e) { console.warn('League update', e.message); } return out;
 }; }
 { const old = olSim; olSim = async function (...a) { L.cm = 1; return old(...a); }; }

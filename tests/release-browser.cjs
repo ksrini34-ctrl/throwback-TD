@@ -22,14 +22,14 @@ const facts = () => JSON.stringify({ mode: L.mode, me: L.me, year: L.year, week:
   const page = await ctx.newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => errs.push(String(e.stack || e)));
   const helpers = () => page.evaluate(([q, w, f]) => { for (const [n, s] of [['quiet', q], ['week', w], ['facts', f]]) window[n] = (0, eval)('(' + s + ')'); }, [quiet, week, facts].map(String));
   // in the live version: six careers, three weeks in, two of them left in the middle of a game
-  await page.goto(url); await helpers(); const was = {}, oldV = await page.evaluate(() => GAME_VERSION);
+  await page.goto(url); await helpers(); const was = {}, oldV = await page.evaluate(() => GAME_VERSION + " build " + R23.version);
   for (const k in START) if (!ONLY || k === ONLY) was[k] = await page.evaluate(async ([k, f]) => {
     slot = freeSlot(); (0, eval)('(' + f + ')')(); quiet(); for (let i = 0; i < 3; i++) await week();
     if (k === 'franchiseReal' || k === 'myCareer') { let n = 0; while (!myGame() && n++ < 9) await week(); L.seen = 20; Game.start(myGame()); UI.onClose = null; closeModal(); clearTimeout(Game.tm); F.stop(); Game.G.sc[0] += 7; save(); }
     save(); const r = { slot, facts: facts() }; clearTimeout(Game.tm); return r;
   }, [k, START[k].toString()]);
   // the update arrives at the same address
-  root = NEW; await page.goto(url); await helpers(); const newV = await page.evaluate(() => GAME_VERSION); assert.notEqual(oldV, newV); assert.equal(await page.locator('[data-a^="load|"]').count() > 0, true); assert.equal(await page.evaluate(() => saves().length), Object.keys(was).length); await page.screenshot({ path: out + '/title.png' });
+  root = NEW; await page.goto(url); await helpers(); const newV = await page.evaluate(() => GAME_VERSION + " build " + R23.version); assert.notEqual(oldV, newV); assert.equal(await page.locator('[data-a^="load|"]').count() > 0, true); assert.equal(await page.evaluate(() => saves().length), Object.keys(was).length); await page.screenshot({ path: out + '/title.png' });
   assert.equal(await page.evaluate(() => localStorage.getItem('td-cloud-session')), null, 'signed out');
   for (const k in was) {
     await page.goto(url); await helpers(); const now = await page.evaluate(s => { ACT.load(s); const f = facts(); UI.onClose = null; clearTimeout(Game.tm); return f; }, was[k].slot);
