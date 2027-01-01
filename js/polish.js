@@ -78,7 +78,7 @@ ACT.polcompare2=(a,b)=>{const p=P(+a)||P(a),q=P(+b)||P(b);if(!p||!q)return;const
  const b=ACT.v2profile;ACT.v2profile=id=>{b(id);const p=P(+id)||P(id);if(p)document.querySelector('#sheet .dlg')?.insertAdjacentHTML?.('beforeend','<div class="pol-actions">'+polPinButton(p)+'</div>')};
 }
 // Track actual completed games and snapshots prospectively. No synthetic history for earlier versions.
-{const b=bookResult;bookResult=function(g,G){const phase=L.phase,week=L.week,own=g.h===me()||g.a===me();if(g.h<32&&g.a<32&&phase==='reg'&&!g.star){const d=polData(), idx=L.sched?.[week]?.indexOf(g);if(idx>=0){d.boxes||={};d.boxes[week+':'+idx]=lpRows(G);lpKeep(d,d.boxes,week+':'+idx,G);for(const key of Object.keys(d.boxes)){const [w,j]=key.split(':').map(Number),og=L.sched?.[w]?.[j];if(!L.online&&w<week-3&&og&&og.h!==me()&&og.a!==me())delete d.boxes[key];}}
+{const b=bookResult;bookResult=function(g,G){const phase=L.phase,week=L.week,own=g.h===me()||g.a===me();if(g.h<32&&g.a<32&&phase==='reg'&&!g.star){const d=polData(), idx=L.sched?.[week]?.indexOf(g);if(idx>=0){d.boxes||={};d.boxes[week+':'+idx]=lpRows(G);lpKeep(d,d.boxes,week+':'+idx,G);for(const key of Object.keys(d.boxes)){const [w,j]=key.split(':').map(Number),og=L.sched?.[w]?.[j];if(w<week-3&&(L.online||og&&og.h!==me()&&og.a!==me()))delete d.boxes[key];}}
  if(v2Franchise()&&own){d.vs||={};let o=g.h===me()?g.a:g.h,us=G.sc[g.h===me()?0:1],them=G.sc[g.h===me()?1:0],r=d.vs[o]||={w:0,l:0,t:0};r[us>them?'w':us<them?'l':'t']++;d.streak=us>them?(d.streak||0)+1:0;d.bestStreak=Math.max(d.bestStreak||0,d.streak);}}
  return b(g,G)}}
 function polSnapshot(){const d=polData();d.ratingBase=Object.fromEntries(roster(me()).map(p=>[p.id,polOverall(p)]));d.boxes={};}
