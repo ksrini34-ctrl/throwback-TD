@@ -1,3 +1,7 @@
+## Version 4.2.7 (build 4.7.7): variety matters, better scrambling
+
+Lean on passes, runs, one back or your quarterback's legs and the defense sits on it. Quarterbacks get away more often and run farther.
+
 ## Version 4.2.5 (build 4.7.5): defenses adapt and give up fewer yards
 
 Keep feeding one receiver and the defense doubles them and fights harder for the ball. Defenses give up a bit less after contact and after the catch.
