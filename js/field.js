@@ -93,7 +93,8 @@ const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jum
 const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
 // Scrambles. go and lat: how fast he gets moving and slides along the line, from agility 1 to 10. look: seconds between looks for a better way out.
 // slip: the chance to spin off the first man who reaches him behind the line. late: how much longer cover men take to see it. edge: a step more speed until he is across the line, past: what is left of it down the field.
-const SCR = { go: [30, 46], lat: [5.4, 8.4], look: .1, slip: [.34, .62], late: 1, edge: [1.14, 1.2], past: 1.02, reach: 13 };
+const qbSpd = s => 1 + 9 * Math.pow(clamp((s - 1) / 9, 0, 1), .7); // QBs run on a curve: a slow one stays near 1, a fast one reaches 10
+const SCR = { go: [30, 46], lat: [5.4, 8.4], look: .1, slip: [.40, .70], late: 1, edge: [1.14, 1.2], past: 1.02, reach: 13 };
 const FAN = 1.8; // how far outside the runner the third man and beyond aim, in yards
 const ADAPT = [.3, .6, .9, 1.35, 1.6], SHOW = [.95, .75, .45, .12, .05];
 const kickLv = () => Math.min(dLv(), 3.4); // kicks get only a little harder past Legend, so wind and meters stay playable
@@ -144,7 +145,7 @@ const F = {
   setup(play, two) {
     const G = this.G, Z = W / 28; this.goalLine(10 + (two ? 98 : G.yl)); this.changed = 0; this.gave = 0; this.two = two; this.play = play; const L0 = 10 + (two ? 98 : G.yl); this.los = L0; this.togo = two ? 2 : G.tg; const O = G.tm[G.poss], D = G.tm[1 - G.poss]; this.O = O; this.Dn = D; this.ents = []; this.ball = null; this.res = {}; this.ttTimeout=false; this.t = 0; this.msg = null; this.ret = 0; this.rp = null; this.reel = null; this.presser = null; this.carrier = null; this.giveAt = 0;
     const ks = this.kit[G.poss], kd = this.kit[1 - G.poss], big = p => ['OT', 'IOL', 'DL'].includes(p.pos);
-    const E = (p, sd, x, y, o) => { const e = { p, sd, x, y, vx: 0, vy: 0, fx: rnd(0, 8), spr: manSprites(sd ? kd : ks, p.sk || 0, big(p), p.v3Look), face: sd ? -1 : 1, hx: x, hy: y, stun: 0, spd: fieldSpeed((sd ? D : O).e(p,'spd')), ag: (sd ? D : O).e(p, 'agi'), sta: (sd ? D : O).e(p, 'sta'), ...o }; this.ents.push(e); return e; };
+    const E = (p, sd, x, y, o) => { const e = { p, sd, x, y, vx: 0, vy: 0, fx: rnd(0, 8), spr: manSprites(sd ? kd : ks, p.sk || 0, big(p), p.v3Look), face: sd ? -1 : 1, hx: x, hy: y, stun: 0, spd: fieldSpeed(sd ? D.e(p,'spd') : p.pos === 'QB' ? qbSpd(O.e(p,'spd')) : O.e(p,'spd')), ag: (sd ? D : O).e(p, 'agi'), sta: (sd ? D : O).e(p, 'sta'), ...o }; this.ents.push(e); return e; };
     const [LT, LG, C, RG, RT] = O.ol, gun = play.gun, sd = play.side, form = formationOf(play), str = form.trips ? -sd : sd; // str: the side with the slot man
     this.ol = [LT, LG, C, RG, RT].map((p, i) => E(p, 0, L0 - [1.5, 1.2, 1, 1.2, 1.5][i], MID + (i - 2) * 1.8, { r: 'OL', te: trenchEdge(O, p, 'pbk'), pb: O.e(p, 'pbk') + trenchEdge(O, p, 'pbk') * TRENCH.p + TRENCH.up * Math.sqrt(D.star || 0), rb: O.e(p, 'rbk') * .75 + O.e(p, 'str') * .25 + trenchEdge(O, p, 'rbk') * TRENCH.r + TRENCH.lift + TRENCH.up * Math.sqrt(D.star || 0) }));
     this.qb = E(O.lu.QB[0], 0, L0 - (gun ? 5 : 2.3), MID, { r: 'QB' });
@@ -200,10 +201,10 @@ const F = {
   calls(p) { const G = this.G, h = G.q > 4 ? 3 : G.q > 2 ? 2 : 1; if (G.callH !== h) { G.callH = h; G.used = {}; } return Math.max(0, Math.floor(stars(p)) - (G.used[p.id] || 0)); },
   spend(p) { this.calls(p); this.G.used[p.id] = (this.G.used[p.id] || 0) + 1; },
   audible(e) {
-    if (this.st !== 'pre' || !e || e.r === 'R') return false; if (!this.calls(e.p)) { this.say(e, 'None left', '#ff9a8a'); SND.play('no'); return false; }
+    if (this.st !== 'pre' || !e || e.r === 'R') return false; const free = !!this.play?.scr; if (!free && !this.calls(e.p)) { this.say(e, 'None left', '#ff9a8a'); SND.play('no'); return false; }
     const list = AUDIBLES[e.r === 'A' || e.r === 'B' ? 'wide' : 'inside'], now = JSON.stringify(e.route); let i = e.au ?? ri(0, list.length - 1), r;
     for (let n = 0; n < list.length; n++) { i = (i + 1) % list.length; r = this.routePts(e, list[i][1]); if (JSON.stringify(r) !== now) break; }
-    this.changed = 1; e.au = i; e.route = r; this.spend(e.p); this.say(e, `${list[i][0]}, ${this.calls(e.p)} left`); SND.play('audible'); buzz(12); return true;
+    this.changed = 1; e.au = i; e.route = r; if (!free) this.spend(e.p); this.say(e, free ? `${list[i][0]}, free` : `${list[i][0]}, ${this.calls(e.p)} left`); SND.play('audible'); buzz(12); return true;
   },
   changePlay() { // a new play from the same formation, so nobody has to move
     if (this.st !== 'pre') return false; const q = this.qb.p; if (!this.calls(q)) return false; const now = this.play, n = this.autoPlay(this.two, p => p.n !== now.n && formationOf(p) === formationOf(now) && (!p.split || now.split));

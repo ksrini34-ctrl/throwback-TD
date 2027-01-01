@@ -37,6 +37,8 @@ for (const [s, p] of Object.entries({
   'Track Meet': { bubble: 1.1, tripbubble: 1, tunnel: .7, backscreen: .5 }, 'Vertical': { backscreen: .8, tunnel: .6 }, 'Power Run': { tescreen: .9, backscreen: .7 },
   'West Coast': { backscreen: 1, tunnel: .7, bubble: .6, tripbubble: .5, tescreen: .5 }, 'Pro Style': { backscreen: .8, tunnel: .6, bubble: .6, tripbubble: .5, tescreen: .5 },
 })) Object.assign(PLAYBOOK[s].plays, p);
+// Screens are called less often: every screen weight in the playbook is halved.
+for (const s in PLAYBOOK) for (const q of SCREENS) if (PLAYBOOK[s].plays[q.n] != null) PLAYBOOK[s].plays[q.n] *= .5;
 // How often one of these fools a man, before difficulty, down and distance, and how often they have seen it today.
 const FOOL = { base: .88, iq: .2, seen: .06, same: .2, pos: { DL: .8, LB: 1, S: .75, CB: .5 } };
 // How many trick plays the team with the ball has left this quarter.
