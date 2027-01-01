@@ -125,6 +125,8 @@ const teamRate = tid => (offRate(tid) + defRate(tid)) / 2;
 // In a career, games you do not play follow the "Keeping your job" difficulty instead: Easy, Normal, Hard.
 const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? dAt(SIM_LV) : CAR_SIM[opt('car')];
 const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
+// How often a pass goes to a running back in a normal passing play, as a share of the normal weight. Lower = fewer checkdowns.
+const BACK_SHARE = .4;
 function newGame(h, a, o = {}) {
   const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? dRow().opp : 0, star = ex ? dRow().star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
@@ -335,7 +337,7 @@ function simStep(G) {
     if (press && chance(clamp(.25 - (o.e(q, 'poi') - 6) * .025 - (o.e(q, 'spd') - 5) * .008 - (o.e(q, 'agi') - 5) * .009, .08, .5))) { d.k = 'sack'; d.y = -ri(3, 10); d.tack = d.presBy; txt = `${nm(d.tack)} sacks ${nm(q)} for ${-d.y}`; if (G.yl + d.y > 1 && chance(clamp(.115 - o.e(q, 'poi') * .007, .03, .1) * .5)) { d.k = 'fum'; d.strip = 1; d.car = q; d.ret = 0; txt = `${nm(d.tack)} strips ${nm(q)} and the defense has it`; } }
     else if (go || (press && chance((L.college?.08:.045) + mobile * (L.college?.30:.22)))) { d.k = 'run'; d.car = q; d.y = clamp(Math.round(gauss(5.0 + lg * 2.9 - D.chase * .3 - rz-(call.spy?1.4:0), 3.6) + (chance(.05 + lg * .06) ? expo(10) : 0)), -2, max); d.td = d.y >= max; d.tack = tackler(D, d.y); txt = `${nm(q)} scrambles for ${d.y}`; }
     else {
-      const rec5 = [[o.lu.WR[0], .255], [o.lu.WR[1], .19], [o.lu.WR[2], .135], [o.lu.TE[0], .225], [bk, .195]];
+      const rec5 = [[o.lu.WR[0], .255], [o.lu.WR[1], .19], [o.lu.WR[2], .135], [o.lu.TE[0], .225], [bk, .195 * BACK_SHARE]];
       const sk = p => o.e(p, 'spd') * .27 + o.e(p, 'hnd') * .33 + (p.att.rte ? o.e(p, 'rte') : 4) * .27 + o.e(p, 'agi') * .13;
       const corners=D.lu.DB.filter(p=>p.spot==='CB'),safeties=D.lu.DB.filter(p=>p.spot==='S'),on=p=>p===o.lu.WR[0]?(corners[0]||D.lu.DB[0]):p===o.lu.WR[1]?(corners[1]||D.lu.DB[1]):p===o.lu.WR[2]?(safeties[0]||D.lu.DB[2]):p.pos==='TE'?(safeties[1]||D.lu.LB[1]):D.lu.LB[0]; // their best receiver draws the best corner, and they throw at the weak spot in your coverage
       const [tg] = wpick(rec5, x => (scr ? x[0].pos === 'RB' ? 1 : x[0].pos === 'WR' ? .15 : .05 : x[1]) * Math.pow(Math.max(.4,sk(x[0]) / 6), 1.25) * Math.pow(.92,Math.max(0,(G.box[x[0].id]?.tg||0)-((G.box[q.id]?.pa||0)*.30+2))) * Math.exp(clamp(sk(x[0]) - D.e(on(x[0]), 'cov'), -4, 4) * .07 - covEdge(D, on(x[0])) * .12)); d.tgt = tg;
