@@ -559,7 +559,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     // cannot be recorded as a drop merely because a target was identified.
     const physical=t?Math.hypot(t.x-b.tx,t.y-b.ty):99,reach=clamp(1.32+(height-73)*.039+(ag-5)*.032+(b.up?.28:0)+(b.lay?.42:0)+(t&&!b.lay&&dd>this.room(t)?.32*this.glide(t,b.d):0),1.03,2.35);
     const contested=dd<(b.up?2.55:2.12),ballReach=valid&&physical<=reach;
-    const miss=()=>!t?'No receiver in range':t.stun>0?'Unable to get free':b.tx-t.x>reach*.65?'Overthrown':t.x-b.tx>reach*.65?'Behind receiver':'Out of reach';
+    const miss=()=>!t?'No receiver in range':t.stun>0?'Receiver was down':b.tx-t.x>reach*.65?'Overthrown':t.x-b.tx>reach*.65?'Behind receiver':Math.abs(b.ty-t.y)>reach*.65?'Thrown wide':'Just out of reach';
     if(!ballReach){
       if(dd<1.4&&chance(clamp(.12+(hn-5)*.025+(dd<.5?.06:0)+.08*clamp((b.touch??1)-1,0,1.5),.025,.4)))return this.pick(nd);
       return this.incomplete(miss());
