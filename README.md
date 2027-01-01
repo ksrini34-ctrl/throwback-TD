@@ -1,3 +1,7 @@
+## Version 4.2.4 (build 4.7.4): game chat like a stream
+
+Messages in an online game lie small in the top right corner. People who watch, the player without the ball included, type through a bubble in the bottom right. Spaces can be typed now. js/ingame-chat.js, tests/gamechat-browser.cjs. No database step.
+
 ## Version 4.2.3 (build 4.7.3): fairer MVP ladder
 
 Tight ends are measured against receivers, on the same scale, for MVP, Offensive Player and Offensive Rookie of the Year. Better receiving stats rank higher.
