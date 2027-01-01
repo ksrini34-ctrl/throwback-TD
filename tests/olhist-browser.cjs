@@ -14,7 +14,7 @@ const weeks=await ev(B,()=>[...new Set(Object.keys(L.polish.boxes).map(k=>+k.spl
 // last week's games open their box score from the home page
 for(const p of [A,B]){await ev(p,()=>ACT.oltab('home'));await shot(p,'h-home'+(p===B?'-phone':''));await p.click('[data-a^="ohscore|w6:"]');await p.waitForSelector('.lpcol');await shot(p,'h-box'+(p===B?'-phone':''))}ok('a box score from the home page');
 // a game of this week that somebody has played, before the sim
-await ev(A,()=>ACT.oltab('home'));await ev(A,()=>{const g=olWeek().find(g=>g.h===OL.tid||g.a===OL.tid),G=simOut(newGame(g.h,g.a,{po:false}));return OL.rpc('league_commish',{p_id:OL.id,p_do:{k:'score',slot:olSlot(g),sc:[24,10]},p_rev:OL.info.rev,p_move:OL.last})});await check(A);
+await ev(A,()=>ACT.oltab('home'));await ev(A,()=>{const g=olWeek().find(g=>g.h===OL.tid||g.a===OL.tid);return OL.rpc('league_commish',{p_id:OL.id,p_do:{k:'score',slot:olSlot(g),sc:[24,10]},p_rev:OL.info.rev,p_move:OL.last})});await check(A);
 await ev(A,()=>ACT.oltab('home'));await A.click('[data-a^="ohscore|w7:"]');await A.waitForSelector('.lphero');assert.ok(await ev(A,()=>/final/i.test($('.lphero').textContent)&&!!document.querySelector('.lpqs')),'played, not simmed');ok('a played game of this week shows as final');
 // the new commissioner tools
 const yes=async()=>{await A.waitForSelector('.cmsay');const say=await A.textContent('.cmsay');await A.click('[data-a=cmyes]');await A.waitForFunction(x=>L.clog?.[0]?.x.replace(/\u2060/g,'')===x.replace(/\u2060/g,''),say);await idle(A);await same();console.log('    '+say)};
