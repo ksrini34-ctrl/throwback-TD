@@ -113,9 +113,13 @@ function tireOut(G, d) {
 }
 const rest = G => { for (const sd of G.tm) for (const id in sd.tr) sd.tr[id] *= .45; };
 const late = G => G.q >= 3 ? (G.tm[G.poss].gasO - G.tm[1 - G.poss].gasD) * .12 : 0; // the fresher line wins the second half
-const offRate = tid => { const l = lineup(tid); return (raw(l.QB[0]) * 3 + sum(l.RB, raw) * .7 + raw(l.TE[0]) + sum(l.WR, raw) * .85 + sum(l.OT, raw) + sum(l.IOL, raw) * .8) / 12.35; };
-const defRate = tid => { const l = lineup(tid); return (sum(l.DL, raw) * 1.1 + sum(l.LB, raw) * .9 + sum(l.DB, raw)) / 11.1; };
-const teamRate = tid => (offRate(tid) + defRate(tid)) / 2;
+// Team ratings. Positions count by how much they decide games, and the better man at a spot counts more than the next one, so a star corner or edge
+// rusher moves the number and a third linebacker hardly does. Online leagues from before 4.6.0 keep the older mix, because trades there read it.
+const TEAM_WT = { QB: [.34], WR: [.1, .065, .035], OT: [.09, .07], IOL: [.045, .04, .035], RB: [.075, .015], TE: [.09], EDGE: [.17, .12], IDL: [.11, .07], LB: [.09, .06, .03], CB: [.12, .09], S: [.08, .06] };
+const unitRate = list => { let v = 0, w = 0; for (const [k, ps] of list) [...ps].sort((a, b) => raw(b) - raw(a)).forEach((p, i) => { const x = TEAM_WT[k][Math.min(i, TEAM_WT[k].length - 1)]; v += raw(p) * x; w += x; }); return v / w; };
+const offRate = tid => { const l = lineup(tid); return oneStep() ? unitRate(OFF_POS.map(k => [k, l[k]])) : (raw(l.QB[0]) * 3 + sum(l.RB, raw) * .7 + raw(l.TE[0]) + sum(l.WR, raw) * .85 + sum(l.OT, raw) + sum(l.IOL, raw) * .8) / 12.35; };
+const defRate = tid => { const l = lineup(tid), at = (a, k) => a.filter(p => (p.spot === k)), no = (a, k) => a.filter(p => p.spot !== k); return oneStep() ? unitRate([['EDGE', at(l.DL, 'EDGE')], ['IDL', no(l.DL, 'EDGE')], ['LB', l.LB], ['S', at(l.DB, 'S')], ['CB', no(l.DB, 'S')]]) : (sum(l.DL, raw) * 1.1 + sum(l.LB, raw) * .9 + sum(l.DB, raw)) / 11.1; };
+const teamRate = tid => offRate(tid) * (oneStep() ? .54 : .5) + defRate(tid) * (oneStep() ? .46 : .5);
 
 // ---- game state ----
 // Simulated games use the gameplay difficulty too. SIM_LV: what each level, Rookie to GOAT, gives your side of a simulated game (below 0 it helps theirs).

@@ -77,6 +77,6 @@ const classDown = () => L.cls.forEach((id, i) => { const p = P(id), d = .75 * Ma
 { const old = makeClass; makeClass = function () {
   old(); if (!realPool()) return; if (L.mode !== 'player' && !L.qbPast) classDown(); // My Career has rookies of its own (setRookies)
   if (L.phase !== 'pre' || !L.hist.length) return;
-  const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - L.lvl - .03; if (up <= 0) return;
+  const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - L.lvl - .03; if (oneStep()) { L.lvUp = Math.max(0, up); return; } if (up <= 0) return;
   for (const p of a) if (p.exp > 0) { const cut = Math.min(.2, up) * clamp((4.3 - raw(p)) / 1.6, 0, 1.3), r = raw(p); if (cut < .01) continue; setSkill(p, Math.max(.5, r - cut)); p.pot = clamp(p.pot - cut, raw(p), 5); }
 }; }
