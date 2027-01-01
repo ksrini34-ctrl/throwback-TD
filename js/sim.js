@@ -242,7 +242,7 @@ function statPlay(G, d) {
   if (d.strip) { tt.r -= y; tt.p += y; tt.sk++; rec(G, q, 'fum'); rec(G, d.tack, 'ff'); }
   if (d.k === 'sack' || d.strip) { if(L.college){tt.p-=y;tt.r+=y;rec(G,q,'ra');rec(G,q,'ry',y);} rec(G, q, 'psk'); rec(G, d.tack, 'sk'); rec(G, d.tack, 'tk'); rec(G, d.tack, 'tfl'); if (d.beat) rec(G, d.beat, 'ska'); return; }
   if (d.k === 'pass' || d.k === 'inc' || d.k === 'int') {
-    rec(G, q, 'pa'); if (d.tgt) rec(G, d.tgt, 'tg'); if (d.cov) rec(G, d.cov, 'tga');
+    rec(G, q, 'pa'); if (d.tgt) rec(G, d.tgt, 'tg'); if (d.cov) { rec(G, d.cov, 'tga'); rec(G, d.cov, 'tda', 0); }
     if (d.k === 'inc') { if (d.drop && d.tgt) rec(G, d.tgt, 'drp'); if (d.pbu) rec(G, d.pbu, 'pbu'); return; }
     if (d.k === 'int') { rec(G, q, 'pin'); rec(G, d.by, 'int'); if (d.dtd) rec(G, d.by, 'dtd'); return; }
     rec(G, q, 'pc'); rec(G, q, 'py', y); rec(G, q, 'plg', y); rec(G, d.tgt, 'rc'); rec(G, d.tgt, 'rcy', y); rec(G, d.tgt, 'rclg', y); rec(G, d.tgt, 'yac', Math.round(d.yac || 0));
