@@ -607,3 +607,6 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - `oneStep()` (js/data.js): every single-player save, and online leagues with `L.gv` 3 (made in 4.6.0 or later). Older online leagues keep weekly growth, the old team ratings and ratings set 312.
 - Travis Hunter starts at cornerback and receiver (`p.two`); `twoOf(p)` is the same man seen as a receiver. Team ratings: `TEAM_WT` in js/sim.js. Ratings set 313 lifts quarterbacks and rookies; `NFL_OVR5` has their numbers before it.
 - Test: `node tests/offseason.cjs`.
+
+## Situation plays, backups and exhibition moments (4.2, build 4.7.0)
+- js/situations.js: the `SIT` list (Hail Mary and the others), the coach's own calls (`sitWeight`, `SIT_OFTEN`), backups in a blowout (`G.bench`, `side()` is wrapped) and the moments (`SIT_FIRST`, `bsNeed`). Test: node tests/situations-browser.cjs
