@@ -1,9 +1,12 @@
 // The box score: one team at a time with a game score from 0 to 10 for everyone, and a Game tab with team numbers and every score.
 // What a finished (or running) game leaves behind for it. side says which team a player was on.
 function boxLines(G, side = id => P(id).tid) { const box = {}, ps = {}; for (const id in G.box) { const p = P(id); if (p) { box[id] = G.box[id]; ps[id] = [nm(p), p.pos, side(id)]; } } return { box, ps, tot: G.tot, sum: G.sum || [] }; }
+// A player's line in a box score. Linebackers and defensive backs also show their coverage: catches allowed, throws at them, yards and touchdowns.
+const coverLine = (pos, s) => ['LB', 'DB'].includes(pos) && s.tga ? `allowed ${s.cma || 0}/${s.tga}, ${s.yda || 0} yd${s.tda ? `, ${s.tda} TD` : ''}` : '';
+const boxLine = (pos, s) => { const a = dayLine(pos, s), c = coverLine(pos, s); return !c ? a : a === 'No stats' ? c : `${a}, ${c}`; };
 function boxCard(B, side) {
   const t = [B.a, B.h], sc = [1, 0], on = side ?? (t.includes(me()) ? t.indexOf(me()) : 0), id = t[on], ot = B.line.some(l => l[4] !== undefined), every = Object.keys(B.box).filter(i => B.ps[i]).map(i => ({ id: i, n: B.ps[i][0], pos: B.ps[i][1], tid: B.ps[i][2], s: B.box[i], v: gameScore(B.ps[i][1], B.box[i]) })), all = every.filter(x => x.tid === id);
-  const tone = v => v >= 8 ? 'hi' : v >= 6 ? 'ok' : v >= 4 ? '' : 'lo', man = x => `<div class="gs"><b class="${tone(x.v)}">${x.v === 10 ? 10 : x.v.toFixed(1)}</b><span>${esc(x.n)} <i>${spotOf({ pos: x.pos, spot: P(x.id)?.spot })}</i></span><small>${dayLine(x.pos, B.live?x.s:{...x.s,kr:0,kry:0})}</small></div>`;
+  const tone = v => v >= 8 ? 'hi' : v >= 6 ? 'ok' : v >= 4 ? '' : 'lo', man = x => `<div class="gs"><b class="${tone(x.v)}">${x.v === 10 ? 10 : x.v.toFixed(1)}</b><span>${esc(x.n)} <i>${spotOf({ pos: x.pos, spot: P(x.id)?.spot })}</i></span><small>${boxLine(x.pos, B.live?x.s:{...x.s,kr:0,kry:0})}</small></div>`;
   const grp = (n, ps) => { const a = all.filter(x => ps.includes(x.pos)).sort((x, y) => y.v - x.v); return a.length ? `<section><h3>${n}</h3>${a.map(man).join('')}</section>` : ''; };
   const q = i => [0, 1, 2, 3].concat(ot ? 4 : []).map(k => `<td>${B.line[sc[i]][k] || 0}</td>`).join('');
   const game = () => {
