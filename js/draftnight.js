@@ -15,14 +15,14 @@ const dnPickName = k => { const i = L.draft.list.indexOf(k.id); return i >= 0 ? 
 const dnNeeds = tid => POS.filter(p => p !== 'K').map(p => [p, needAt(tid, p)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
 
 // ==== what the desk says ====
-const cap1 = s => s[0].toUpperCase() + s.slice(1);
+const dnCap = s => s[0].toUpperCase() + s.slice(1);
 function dnTalk(e, p, tid) {
   const h = compHash('talk' + p.id + L.year), one = a => a[Math.floor(h * a.length) % a.length], diff = e.rk ? e.n - e.rk : 0, c = college(p), who = p.ln, team = 'the ' + T(tid).name, out = [];
   if (diff >= 20) out.push(one([`Nobody in the building thought ${who} would still be there. ${team} did not have to think about it.`, `A gift. The board had ${who} at ${e.rk}, and he lasted to ${e.n}.`]));
   else if (diff >= 10) out.push(one([`Good patience by ${team}. ${who} was supposed to be gone by now.`, `${who} slid, and ${team} were waiting for him.`]));
-  else if (diff <= -20) out.push(one([`That is a big swing. Most boards had ${who} around pick ${e.rk}.`, `${cap1(team)} clearly see something the rest of the league does not.`]));
+  else if (diff <= -20) out.push(one([`That is a big swing. Most boards had ${who} around pick ${e.rk}.`, `${dnCap(team)} clearly see something the rest of the league does not.`]));
   else if (diff <= -10) out.push(one([`A little early for ${who}, but ${team} did not want to risk losing him.`, `Early by the consensus. They got their man.`]));
-  else out.push(one([`Right about where ${who} was expected to go.`, `No surprises here: the value matches the slot.`, `${cap1(team)} let the board come to them.`]));
+  else out.push(one([`Right about where ${who} was expected to go.`, `No surprises here: the value matches the slot.`, `${dnCap(team)} let the board come to them.`]));
   const need = needAt(tid, p.pos);
   out.push(need >= .35 ? `It fills a real hole at ${POS_NAME[p.pos].toLowerCase()}.` : need < -.3 ? `They already have a starter at ${POS_NAME[p.pos].toLowerCase()}, so this is about the future.` : one([`Adds competition at ${POS_NAME[p.pos].toLowerCase()}.`, `He should push for snaps right away.`]));
   out.push(`At ${c.n}: ${c.line}.`);
@@ -60,13 +60,13 @@ const dnBtn = (a, t, c = '') => `<button class="dn-b ${c}" data-a="${a}">${t}</b
 const dnHead = () => { const k = onClock(), i = L.draft.i; return `<header class="dn-head"><div class="dn-logo"><b>DRAFT NIGHT</b><small>${L.year + 1}</small></div><div class="dn-where">${k ? `Round ${k.r} of 3 · Pick ${i + 1} of ${L.draft.n}` : 'All picks are in'}</div><div class="dn-headb">${dnBtn('dnlog', 'All picks')}${dnBtn('dnclose', 'Leave')}</div></header>`; };
 function dnRail() { // who is up next
   const s = dnSeen(), ids = L.draft.list.slice(s, s + 10); if (!ids.length) return '';
-  return `<ol class="dn-rail">${ids.map((id, x) => { const n = s + x, t = n < L.draft.i ? dnEntry(n).t : dnPickOf(id).own; return `<li class="${x ? '' : 'now'} ${dnMine(t) ? 'mine' : ''}" style="--tc:${T(t).c1}">${helmet(T(t), 30)}<b>${esc(T(t).ab)}</b><small>${n + 1}</small></li>`; }).join('')}</ol>`;
+  return `<ol class="dn-rail">${ids.map((id, x) => { const n = s + x, t = n < L.draft.i ? dnEntry(n).t : dnPickOf(id).own; return `<li class="${x ? '' : 'now'} ${dnMine(t) ? 'mine' : ''}" style="--tc:${T(t).c1}">${teamLogo(T(t), 30)}<b>${esc(T(t).ab)}</b><small>${n + 1}</small></li>`; }).join('')}</ol>`;
 }
 function dnTicker() { const s = dnSeen(); if (!s) return ''; const a = []; for (let i = s - 1; i >= 0 && i >= s - 8; i--) { const e = dnEntry(i); a.push(`<button data-a="p|${e.p}"><em>${e.n}</em> ${esc(T(e.t).ab)} <b>${esc(e.nm)}</b> ${e.pos} <i>${e.grade}</i></button>`); } return `<footer class="dn-ticker">${a.join('')}</footer>`; }
 const dnFace = p => `<span class="dn-face">${face(p)}</span>`;
 function dnCardHTML(o) { // the big reveal, also used by the fantasy draft
   const t = T(o.tid), p = o.p;
-  return `<article class="dn-card ${o.mine ? 'mine' : ''}" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-band">${helmet(t, 76)}<div><small>With pick ${o.n}, round ${o.r}</small><h2>${esc(tname(o.tid))}</h2></div><span class="dn-big">${o.n}</span></div>
+  return `<article class="dn-card ${o.mine ? 'mine' : ''}" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-band">${teamLogo(t, 76)}<div><small>With pick ${o.n}, round ${o.r}</small><h2>${esc(tname(o.tid))}</h2></div><span class="dn-big">${o.n}</span></div>
     <div class="dn-body">${dnFace(p)}<div class="dn-who"><small>${esc(o.sub)}</small><h3>${esc(full(p))}</h3><p class="dn-tags"><span class="dn-pos" style="--pc:${POS_COL[p.pos]}">${spotOf(p)}</span>${o.badge ? `<span class="dn-badge ${o.badge[0]}">${o.badge[1]}</span>` : ''}<span>${o.facts}</span></p><div class="dn-ovr">${o.ovr}</div></div>${o.grade ? `<div class="dn-grade g${o.grade[0]}"><b>${o.grade}</b><small>Grade</small></div>` : ''}</div>
     <ul class="dn-talk">${o.talk.map(x => `<li>${esc(x)}</li>`).join('')}</ul></article>`;
 }
@@ -81,16 +81,16 @@ function dnNoteHTML() { const x = DN.note; return x ? `<div class="dn-trade"><b>
 function dnWaiting() { // somebody else is on the clock
   const k = onClock(), n = dnSeen(), tid = n < L.draft.i ? dnEntry(n).t : k.own, t = T(tid), ready = n < L.draft.i || !L.online, ups = n >= L.draft.i ? dnUps() : [], need = dnNeeds(tid);
   let next = n; while (next < L.draft.n && !dnMine(next < L.draft.i ? dnEntry(next).t : dnPickOf(L.draft.list[next]).own)) next++;
-  return `${dnNoteHTML()}<section class="dn-clock" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-helm">${helmet(t, 150)}</div><div><small>${ready ? 'The pick is in' : 'On the clock'}</small><h2>${esc(tname(tid))}</h2><p>${need.length ? 'Looking for ' + andList(need.map(p => POS_NAME[p].toLowerCase())) : 'No glaring needs'}${L.online && !ready ? olTag(tid) : ''}</p><p class="dn-dim">${next < L.draft.n ? next === n + 1 ? 'You are up next.' : `You pick in ${next - n} picks, at number ${next + 1}.` : 'You have no picks left.'}</p></div></section>
-    <div class="dn-acts">${ready ? dnBtn('dnreveal', 'Reveal the pick', 'go') : '<span class="dn-dim">Waiting for their pick…</span>'}${next < L.draft.n && next > n ? dnBtn('dnskip', 'Skip to my pick') : next >= L.draft.n ? dnBtn('dnskip', 'Skip to the end') : ''}${ready ? dnBtn('dnauto', DN.auto ? 'Stop auto-play' : 'Auto-play') : ''}${ups.length ? dnBtn('dnup', 'Trade up') : ''}</div>
-    ${DN.view === 'up' && ups.length ? `<div class="dn-offers"><h4>Move up to pick ${L.draft.i + 1}</h4>${ups.map((o, j) => `<div class="dn-offer"><span>${helmet(t, 34)}</span><p><b>You give ${o.give.map(id => dnPickName(dnPickOf(id))).join(' + ')}</b><small>You get pick ${L.draft.i + 1}</small></p>${dnBtn('dnupgo|' + j, 'Make the deal', 'go')}</div>`).join('')}</div>` : ''}
+  return `${dnNoteHTML()}<section class="dn-clock" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-helm">${teamLogo(t, 150)}</div><div><small>${ready ? 'The pick is in' : 'On the clock'}</small><h2>${esc(tname(tid))}</h2><p>${need.length ? 'Looking for ' + andList(need.map(p => POS_NAME[p].toLowerCase())) : 'No glaring needs'}${L.online && !ready ? olTag(tid) : ''}</p><p class="dn-dim">${next < L.draft.n ? next === n ? 'This one is your pick.' : next === n + 1 ? 'You are up next.' : `You pick in ${next - n} picks, at number ${next + 1}.` : 'You have no picks left.'}</p></div></section>
+    <div class="dn-acts">${ready ? dnBtn('dnreveal', 'Reveal the pick', 'go') : '<span class="dn-dim">Waiting for their pick…</span>'}${n < L.draft.i || !L.online && next > n ? dnBtn('dnskip', n < L.draft.i && L.online ? 'Jump to live' : next < L.draft.n ? 'Skip to my pick' : 'Skip to the end') : ''}${ready ? dnBtn('dnauto', DN.auto ? 'Stop auto-play' : 'Auto-play') : ''}${ups.length ? dnBtn('dnup', 'Trade up') : ''}</div>
+    ${DN.view === 'up' && ups.length ? `<div class="dn-offers"><h4>Move up to pick ${L.draft.i + 1}</h4>${ups.map((o, j) => `<div class="dn-offer"><span>${teamLogo(t, 34)}</span><p><b>You give ${o.give.map(id => dnPickName(dnPickOf(id))).join(' + ')}</b><small>You get pick ${L.draft.i + 1}</small></p>${dnBtn('dnupgo|' + j, 'Make the deal', 'go')}</div>`).join('')}</div>` : ''}
     <div class="dn-best"><h4>Best still there</h4>${dnBest(5).map(p => `<button data-a="p|${p.id}">${dnFace(p)}<b>${esc(full(p))}</b><small>${p.pos} · ${esc(college(p).n)}</small><i>#${L.draft.rank[p.id] || '-'}</i></button>`).join('')}</div>`;
 }
 function dnMyTurn() {
   const k = onClock(), t = T(dnTid()), need = dnNeeds(dnTid()), offers = dnOffers(), r = L.draft.rank, i = L.draft.i;
   const a = dnBest(40), pickList = [...new Set([...a.slice(0, 6), ...a.filter(p => need.includes(p.pos)).slice(0, 4), ...a.filter(p => p.fav)])].slice(0, 10);
-  return `${dnNoteHTML()}<section class="dn-clock up" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-helm">${helmet(t, 110)}</div><div><small>Round ${k.r}, pick ${i + 1}</small><h2>You are on the clock</h2><p>${need.length ? 'Your needs: ' + need.join(', ') : 'No glaring needs: take the best player.'}</p>${L.online ? `<p class="dn-dim">Time left <b id="og-clock">${ogLeft()}</b></p>` : ''}</div></section>
-    ${offers.length ? `<div class="dn-offers"><h4>The phone is ringing</h4>${offers.map((o, j) => { const get = o.get.map(dnPickOf), v = dnVerdict(k, get); return `<div class="dn-offer" style="--tc:${T(o.tid).c1}"><span>${helmet(T(o.tid), 40)}</span><p><b>${esc(tname(o.tid))} offer ${get.map(dnPickName).join(' + ')}</b><small class="${v[0]}">${v[1]}</small></p>${dnBtn('dntake|' + j, 'Accept')}</div>`; }).join('')}</div>` : ''}
+  return `${dnNoteHTML()}<section class="dn-clock up" style="--tc:${t.c1};--tc2:${t.c2}"><div class="dn-helm">${teamLogo(t, 110)}</div><div><small>Round ${k.r}, pick ${i + 1}</small><h2>You are on the clock</h2><p>${need.length ? 'Your needs: ' + need.join(', ') : 'No glaring needs: take the best player.'}</p>${L.online ? `<p class="dn-dim">Time left <b id="og-clock">${ogLeft()}</b></p>` : ''}</div></section>
+    ${offers.length ? `<div class="dn-offers"><h4>The phone is ringing</h4>${offers.map((o, j) => { const get = o.get.map(dnPickOf), v = dnVerdict(k, get); return `<div class="dn-offer" style="--tc:${T(o.tid).c1}"><span>${teamLogo(T(o.tid), 40)}</span><p><b>${esc(tname(o.tid))} offer ${get.map(dnPickName).join(' + ')}</b><small class="${v[0]}">${v[1]}</small></p>${dnBtn('dntake|' + j, 'Accept')}</div>`; }).join('')}</div>` : ''}
     <div class="dn-pick">${pickList.map(p => { const rank = r[p.id] || 150, fall = i + 1 - rank; return `<div class="dn-pros">${dnFace(p)}<button class="dn-name" data-a="p|${p.id}"><b>${esc(full(p))}</b><small><span class="dn-pos" style="--pc:${POS_COL[p.pos]}">${spotOf(p)}</span> ${esc(college(p).n)}</small><small>Rank ${rank} · ${gradeT(p)} potential${fall >= 10 ? ' · <i class="good">Falling</i>' : ''}${need.includes(p.pos) ? ' · <i class="need">Need</i>' : ''}</small></button>${dnBtn('dndraft|' + p.id, 'Draft', 'go')}</div>`; }).join('')}</div>
     <div class="dn-acts">${dnBtn('dnclose', 'See the whole board')}</div>`;
 }
@@ -100,15 +100,15 @@ function dnGrades() { // every team's night so far
 }
 function dnRound(r) {
   const a = L.draft.log.filter(e => e.r === r).sort((x, y) => x.n - y.n), ranked = a.filter(e => e.rk), steal = [...ranked].sort((x, y) => (y.n - y.rk) - (x.n - x.rk))[0], reach = [...ranked].sort((x, y) => (y.rk - y.n) - (x.rk - x.n))[0], best = [...a].sort((x, y) => y.score - x.score)[0], mine = a.filter(e => dnMine(e.t));
-  const tile = (h, e) => e ? `<div class="dn-tile" style="--tc:${T(e.t).c1}"><small>${h}</small>${helmet(T(e.t), 40)}<b>${esc(e.nm)}</b><span>Pick ${e.n} · ${e.pos} · ${e.grade}</span></div>` : '';
+  const tile = (h, e) => e ? `<div class="dn-tile" style="--tc:${T(e.t).c1}"><small>${h}</small>${teamLogo(T(e.t), 40)}<b>${esc(e.nm)}</b><span>Pick ${e.n} · ${e.pos} · ${e.grade}</span></div>` : '';
   return `<h2 class="dn-title">Round ${r} is done</h2><div class="dn-tiles">${tile('Best pick', best)}${tile('Biggest steal', steal && steal.n - steal.rk > 4 ? steal : null)}${tile('Biggest reach', reach && reach.rk - reach.n > 4 ? reach : null)}${mine.map(e => tile('Your pick', e)).join('')}</div>
-    <div class="dn-list">${a.map(e => `<button class="${dnMine(e.t) ? 'mine' : ''}" data-a="p|${e.p}"><em>${e.n}</em>${helmet(T(e.t), 26)}<b>${esc(e.nm)}</b><small>${e.pos}</small><i>${e.grade}</i></button>`).join('')}</div>
+    <div class="dn-list">${a.map(e => `<button class="${dnMine(e.t) ? 'mine' : ''}" data-a="p|${e.p}"><em>${e.n}</em>${teamLogo(T(e.t), 26)}<b>${esc(e.nm)}</b><small>${e.pos}</small><i>${e.grade}</i></button>`).join('')}</div>
     <div class="dn-acts">${dnBtn('dnnext', onClock() || dnSeen() < L.draft.i ? `On to round ${r + 1}` : 'Final grades', 'go')}</div>`;
 }
 function dnFinal() {
   const g = dnGrades(), mine = g.find(x => dnMine(x.t)), at = g.indexOf(mine);
   return `<h2 class="dn-title">Draft grades</h2>${mine ? `<section class="dn-mine" style="--tc:${T(mine.t).c1}"><div class="dn-grade g${mine.grade[0]}"><b>${mine.grade}</b><small>${ciOrd(at + 1)} of ${g.length}</small></div><div class="dn-list">${mine.picks.map(e => `<button data-a="p|${e.p}"><em>${e.n}</em><b>${esc(e.nm)}</b><small>${e.pos} · ${esc(e.why || '')}</small><i>${e.grade}</i></button>`).join('')}</div></section>` : '<p class="dn-note">You made no picks.</p>'}
-    <div class="dn-league">${g.map((x, n) => `<div class="${dnMine(x.t) ? 'mine' : ''}" style="--tc:${T(x.t).c1}"><em>${n + 1}</em>${helmet(T(x.t), 28)}<b>${esc(T(x.t).ab)}</b><span>${x.picks.slice(0, 2).map(e => esc(e.nm)).join(', ')}</span><i>${x.grade}</i></div>`).join('')}</div>
+    <div class="dn-league">${g.map((x, n) => `<div class="${dnMine(x.t) ? 'mine' : ''}" style="--tc:${T(x.t).c1}"><em>${n + 1}</em>${teamLogo(T(x.t), 28)}<b>${esc(T(x.t).ab)}</b><span>${x.picks.slice(0, 2).map(e => esc(e.nm)).join(', ')}</span><i>${x.grade}</i></div>`).join('')}</div>
     <div class="dn-acts">${dnBtn('dnclose', 'Finish', 'go')}</div>`;
 }
 function dnIntro() {
@@ -117,14 +117,14 @@ function dnIntro() {
     <div class="dn-tiles">${top.map((p, n) => `<div class="dn-tile"><small>${['Top of the board', 'Number two', 'Number three'][n]}</small>${dnFace(p)}<b>${esc(full(p))}</b><span>${p.pos} · ${esc(college(p).n)}</span></div>`).join('')}</div>
     <div class="dn-acts">${dnBtn('dngo', behind > 0 ? `Watch from pick ${dnSeen() + 1}` : 'Start the show', 'go')}${behind > 0 ? dnBtn('dnjump', 'Jump to live') : dnBtn('dnskip', 'Skip to my pick')}${dnBtn('dnclose', 'Use the draft board')}</div></section>`;
 }
-function dnLogView() { const a = []; for (let i = dnSeen() - 1; i >= 0; i--) a.push(dnEntry(i)); return `<h2 class="dn-title">Every pick so far</h2><div class="dn-list">${a.map(e => `<button class="${dnMine(e.t) ? 'mine' : ''}" data-a="p|${e.p}"><em>${e.n}</em>${helmet(T(e.t), 26)}<b>${esc(e.nm)}</b><small>${e.pos}</small><i>${e.grade}</i></button>`).join('') || '<p class="dn-note">No picks yet.</p>'}</div><div class="dn-acts">${dnBtn('dnnext', 'Back', 'go')}</div>`; }
+function dnLogView() { const a = []; for (let i = dnSeen() - 1; i >= 0; i--) a.push(dnEntry(i)); return `<h2 class="dn-title">Every pick so far</h2><div class="dn-list">${a.map(e => `<button class="${dnMine(e.t) ? 'mine' : ''}" data-a="p|${e.p}"><em>${e.n}</em>${teamLogo(T(e.t), 26)}<b>${esc(e.nm)}</b><small>${e.pos}</small><i>${e.grade}</i></button>`).join('') || '<p class="dn-note">No picks yet.</p>'}</div><div class="dn-acts">${dnBtn('dnnext', 'Back', 'go')}</div>`; }
 
 const dnRoot = () => document.getElementById('dnight') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'dnight' }));
 function dnDraw(fresh) {
   if (!DN.on) return; if (!dnLive() || L !== DN.L && !L.online || L.online && !OL.open()) return dnStop();
   const s = dnSeen(), k = onClock(); let v = DN.view, body, key;
   if (v === 'intro') body = dnIntro();
-  else if (v === 'suspense') body = `<section class="dn-suspense" style="--tc:${T(dnEntry(DN.at).t).c1}">${helmet(T(dnEntry(DN.at).t), 120)}<h2>THE PICK IS IN</h2><div class="dn-dots"><i></i><i></i><i></i></div></section>`;
+  else if (v === 'suspense') body = `<section class="dn-suspense" style="--tc:${T(dnEntry(DN.at).t).c1}">${teamLogo(T(dnEntry(DN.at).t), 120)}<h2>THE PICK IS IN</h2><div class="dn-dots"><i></i><i></i><i></i></div></section>`;
   else if (v === 'card' && DN.at < L.draft.i) body = dnReveal(DN.at);
   else if (v === 'round') body = dnRound(DN.at);
   else if (v === 'log') body = dnLogView();
@@ -151,14 +151,14 @@ function dnOn() { // the clock for the next pick
   DN.view = ''; DN.at = -1;
   if (dnSeen() >= L.draft.i) dnRivalTrade();
   const k = onClock(), mine = dnSeen() >= L.draft.i && (!k || dnMine(k.own));
-  if (mine) { DN.auto = 0; if (k) { L.momentPick = draftKey(); SND.play('trade'); } }
+  if (mine) { DN.auto = 0; if (k) { if (!L.online) L.momentPick = draftKey(); SND.play('trade'); } }
   dnDraw(1); if (DN.auto) dnWait(650, dnShow);
 }
-function dnOpen() { if (!dnLive()) return; closeModal(); DN.on = true; DN.L = L; DN.view = 'intro'; DN.auto = 0; DN.note = ''; DN.offers = null; delete L.draft.hold; L.draft.intro = 1; save(); SND.init(); SND.play('draft'); dnDraw(1); }
+function dnOpen() { if (!dnLive()) return; closeModal(); DN.on = true; DN.L = L; DN.view = 'intro'; DN.auto = 0; DN.note = ''; DN.offers = null; if (!L.online) { delete L.draft.hold; L.draft.intro = 1; save(); } SND.init(); SND.play('draft'); dnDraw(1); }
 Object.assign(ACT, {
   dnopen() { dnOpen(); },
   dnclose() { // leaving: the board must not be left waiting on a computer team
-    if (!dnLive()) return dnStop(); dnStop(); L.draft.intro = 1; if (!L.online) draftToMe(); redo();
+    if (!dnLive()) return dnStop(); dnStop(); if (L.online) return olDraw(); L.draft.intro = 1; draftToMe(); redo();
   },
   dngo() { if (!DN.on) return; dnSeen() < L.draft.i ? dnShow() : dnOn(); },
   dnjump() { dnMark(L.draft.i); dnOn(); },
@@ -170,7 +170,7 @@ Object.assign(ACT, {
   dnauto() { DN.auto = DN.auto ? 0 : 1; if (!DN.auto) { clearTimeout(DN.timer); return dnDraw(); } DN.view === 'card' ? ACT.dnafter() : dnShow(); },
   dnskip() {
     if (!DN.on) return; clearTimeout(DN.timer); DN.auto = 0; DN.note = '';
-    if (!L.online) draftToMe(); let i = dnSeen(); while (i < L.draft.i && !dnMine(dnEntry(i).t)) i++; dnMark(i); DN.view = ''; dnDraw(1);
+    if (!L.online) draftToMe(); dnMark(L.draft.i); dnOn(); // everything made so far counts as watched
   },
   dnup() { DN.view = DN.view === 'up' ? '' : 'up'; dnDraw(); },
   dnupgo(j) {
@@ -181,8 +181,8 @@ Object.assign(ACT, {
     const o = dnOffers()[+j]; if (!o) return; const got = o.get.map(id => dnPickName(dnPickOf(id))), n = L.draft.i + 1; takeTradeDown(o); DN.offers = null; UI.td = null;
     DN.note = { txt: `${tname(me())} trade down with ${T(o.tid).name}.`, up: o.tid, down: me(), got: [`Pick ${n}`], gave: got }; L.draft.tried = L.draft.i + 1; DN.view = ''; save(); SND.play('trade'); dnDraw(1);
   },
-  dndraft(id) {
-    if (L.online) return ACT.ogpick(id); const p = P(+id), k = onClock(); if (!p || p.tid !== -2 || k?.own !== me()) return nope('That selection is unavailable.');
+  async dndraft(id) {
+    if (L.online) { const at = L.draft.i; await ACT.ogpick(id); if (DN.on && L.draft?.i > at) dnShow(); return; } const p = P(+id), k = onClock(); if (!p || p.tid !== -2 || k?.own !== me()) return nope('That selection is unavailable.');
     draftPick(p, k); DN.note = ''; save(); dnShow();
   },
 });

@@ -1,0 +1,30 @@
+/* More in the fantasy draft (js/draftplus.js), on top of css/fandraft.css and css/olfan.css */
+.olfhero{background:linear-gradient(105deg,color-mix(in srgb,var(--tc),var(--deep) 45%),var(--deep) 70%);border-radius:10px}
+.olfup>img{width:60px;height:auto}.olfhero h2{font-size:30px}
+.fd-page .fd-row{border-left:5px solid var(--pc,var(--line));padding:8px 8px 8px 10px;margin-bottom:4px;border-radius:6px;background:color-mix(in srgb,var(--ink),transparent 95%)}
+.fd-acts{display:flex;gap:6px;align-items:center}
+.v2shell .fd-star{min-width:42px;min-height:42px;padding:0;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--dim);box-shadow:none;font-size:20px;cursor:pointer}
+.v2shell .fd-star.on{color:var(--flag);border-color:var(--flag)}
+.fd-qrow,.fd-fall{display:flex;align-items:center;gap:6px;min-height:38px;border-bottom:1px solid var(--line);font:500 17px/1.2 var(--body)}
+.v2shell .fd-qrow button,.v2shell .fd-fall button{min-height:34px;min-width:34px;padding:0 6px;border:0;background:transparent;color:var(--ink);box-shadow:none;text-transform:none;letter-spacing:0;font:500 17px/1.2 var(--body);cursor:pointer}
+.v2shell .fd-qrow button:nth-of-type(1),.v2shell .fd-fall button{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-qrow .ps,.fd-fall .ps{min-width:30px;padding:0 4px;border-radius:3px;text-align:center;color:#10201b}
+.fd-fall i{font-style:normal;color:var(--flag);font-size:14px;white-space:nowrap}.fd-run{margin:0 0 6px;padding:6px 10px;border-left:5px solid var(--flag);font:500 17px/1.3 var(--body)}
+.fd-grid{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
+.fd-grid table{border-collapse:separate;border-spacing:3px;width:max-content}
+.fd-grid th{position:sticky;top:0;z-index:1;padding:4px;background:var(--deep);font:600 14px/1.2 var(--body);text-align:center}.fd-grid th small{display:block}.fd-grid th img{width:28px;height:auto}
+.fd-grid tbody th{left:0;top:auto;min-width:28px}.fd-grid th.me{color:var(--flag);box-shadow:inset 0 -3px var(--flag)}
+.fd-grid td{width:96px;min-width:96px;vertical-align:top;border-radius:5px}.fd-grid td.me{background:color-mix(in srgb,var(--flag),transparent 85%)}
+.v2shell .fd-grid button{display:block;width:100%;margin:0;padding:4px 6px;border:0;border-radius:5px;background:var(--pc);color:#10201b!important;text-align:left;text-transform:none;letter-spacing:0;box-shadow:none;cursor:pointer}
+.v2shell .fd-grid button small{display:block;font:600 12px/1.2 var(--body);color:#10201b!important;opacity:.75}.v2shell .fd-grid button b{color:#10201b}.fd-grid button b{display:block;font:700 15px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:84px}
+.fd-grid td span{display:block;padding:9px 0;border:1px dashed var(--line);border-radius:5px;text-align:center;color:var(--dim);font:500 14px/1 var(--body)}.fd-grid td span.now{border:2px solid var(--flag);color:var(--flag)}
+.fd-rank{display:grid;grid-template-columns:28px 32px minmax(0,1.2fr) minmax(0,1fr) 40px;gap:8px;align-items:center;min-height:40px;border-bottom:1px solid var(--line);font:500 17px/1.2 var(--body)}
+.fd-rank em{font-style:normal;color:var(--dim);text-align:right}.fd-rank img{width:30px;height:auto}.fd-rank small{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fd-rank strong{font-size:22px;color:var(--flag)}.fd-rank.me{background:color-mix(in srgb,var(--flag),transparent 84%)}
+.fd-commish{margin-bottom:14px;border:2px solid var(--flag);border-radius:8px;padding:0 12px}.fd-commish summary{cursor:pointer;padding:10px 0;font:600 20px/1.2 var(--body);color:var(--flag)}
+.fd-cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:start;padding-bottom:12px}
+#sheet .fd-reveal{color:#fff;text-align:left}#sheet .fd-reveal h2,#sheet .fd-reveal h3{color:#fff;margin:0}#sheet .fd-reveal .dn-face img{width:130px;height:130px;object-fit:cover;border-radius:8px}#sheet .fd-reveal .v2row{justify-content:center;margin-top:10px}
+#sheet .fd-reveal .dn-card{animation:dn-flip .45s both}
+@media(max-width:620px){.fd-rank{grid-template-columns:24px 30px minmax(0,1fr) 36px}.fd-rank small{display:none}#sheet .fd-reveal .dn-face img{width:84px;height:84px}}
+@media(max-height:500px){#sheet .fd-reveal .dn-face img{width:84px;height:84px}}
+@media(prefers-reduced-motion:reduce){#sheet .fd-reveal .dn-card{animation:none}}
+#sheet .fd-reveal .dn-pos,.v2shell .fd-qrow .ps,.v2shell .fd-fall .ps{color:#10201b!important}

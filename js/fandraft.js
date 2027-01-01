@@ -4,7 +4,8 @@
 // L.fd: { order: the teams in round 1, i: picks made, r: rounds, log: player ids in the order they went, done: 1 on the results page }
 const FD_POOL = -3, FD_MIN = 1.5; // the pool has its own team number, so nobody in it counts as a free agent
 const fdOn = () => !!L?.fd, fdTotal = () => L.fd.r * 32, fdRound = i => Math.floor(i / 32) + 1;
-const fdTeam = i => { const n = i % 32; return L.fd.order[fdRound(i) % 2 ? n : 31 - n]; };
+// f.ov: picks the commissioner swapped. Otherwise snake order.
+const fdSlot = (f, i) => f.ov?.[i] ?? f.order[Math.floor(i / 32) % 2 ? 31 - i % 32 : i % 32], fdTeam = i => fdSlot(L.fd, i);
 
 // ---- what a player is worth in this draft ----
 // The next four years, measured against the last starter the league has at his position, times how much the position matters.
@@ -50,6 +51,7 @@ function fdScore(p, tid, S) {
 // ---- the picks ----
 function fdTake(p) {
   const S = fdState(), i = L.fd.i, tid = fdTeam(i), c = fdChoices(tid, S); if (!c.ok.includes(p)) return false;
+  if (L.fd.was) L.fd.was[i] = [p.lastTid, p.con.sal, p.morale]; // to take the pick back
   if (c.cut) p.con.sal = Math.floor(Math.min(p.con.sal, c.cut) * 10) / 10;
   p.tid = tid; p.lastTid = tid; p.morale = 72; L.fd.log.push(p.id); L.fd.i++;
   if (S.have[tid][p.pos]++ < LIMIT[p.pos]) S.need[p.pos]--; S.left[p.pos]--; S.n[tid]++; S.pay[tid] += p.con.sal; S.pool.splice(S.pool.indexOf(p), 1); S.i = L.fd.i;
@@ -116,16 +118,17 @@ ACT.fdset = s231Position((k, v) => { if (L || !['fan', 'spot'].includes(k)) retu
 }; }
 
 // ---- the draft page ----
-const FD_TABS = [['players', 'Players'], ['mine', 'My team'], ['picks', 'All picks'], ['teams', 'Other teams']];
+const FD_TABS = [['players', 'Players'], ['mine', 'My team'], ['grid', 'Draft board'], ['rank', 'Grades'], ['picks', 'All picks'], ['teams', 'Other teams']];
 const FD_SORTS = { best: ['Best for you', null], ovr: ['Overall', (a, b) => raw(b) - raw(a)], pot: ['Potential', (a, b) => b.pot - a.pot], age: ['Youngest', (a, b) => a.age - b.age || raw(b) - raw(a)], sal: ['Cheapest', (a, b) => a.con.sal - b.con.sal || raw(b) - raw(a)] };
 const fdUI = () => UI.fd ||= { tab: 'players', pos: 'All', sort: 'best', q: '', n: 40, team: null, rd: 0 };
 const fdDeal = p => `${money(p.con.sal)} · ${p.con.yrs} yr`, fdPos = p => `<b class="ps" style="background:${POS_COL[p.pos]}">${spotOf(p)}</b>`;
 function fdRow(p, o = {}) {
-  return `<div class="fd-row ${o.no ? 'off' : ''}"><button class="fd-id" data-a="fdcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${o.was ? ' · ' + o.was : ''}${o.need ? ' <i class="fd-need">Need</i>' : ''}</small></span></button><strong>${polOverall(p)}${o.at ? `<small>${o.at}</small>` : upBar(p)}</strong>${o.act ? polBtn('fdpick|' + p.id, 'Draft', o.no ? '' : 'v2primary') : ''}</div>`;
+  return `<div class="fd-row ${o.no ? 'off' : ''}" style="--pc:${POS_COL[p.pos]}"><button class="fd-id" data-a="fdcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${o.was ? ' · ' + o.was : ''}${o.need ? ' <i class="fd-need">Need</i>' : ''}</small></span></button><strong>${polOverall(p)}${o.at ? `<small>${o.at}</small>` : upBar(p)}</strong>${o.act === undefined ? '' : `<span class="fd-acts">${fdStar(p)}${o.act ? polBtn('fdpick|' + p.id, olfForcing() ? 'Give' : 'Draft', o.no ? '' : 'v2primary') : ''}</span>`}</div>`;
 }
-const fdTurn = () => !L.online || olfUp(); // online you only pick when you are up
+const fdTurn = () => !L.online || olfUp() || olfForcing(); // online you only pick when you are up, or the commissioner picks for somebody
+const fdFor = () => olfForcing() ? fdTeam(L.fd.i) : me();
 function fdList() {
-  const u = fdUI(), S = fdState(), tid = me(), c = fdChoices(tid, S), q = u.q.trim().toLowerCase(), h = S.have[tid], can = new Set(c.ok);
+  const u = fdUI(), S = fdState(), tid = fdFor(), c = fdChoices(tid, S), q = u.q.trim().toLowerCase(), h = S.have[tid], can = new Set(c.ok);
   let a = S.pool.filter(p => (u.pos === 'All' || (u.pos === 'Need' ? h[p.pos] < LIMIT[p.pos] : p.pos === u.pos)) && (!q || full(p).toLowerCase().includes(q)));
   const by = FD_SORTS[u.sort][1]; if (by) a.sort(by); else { const v = new Map(a.map(p => [p, fdScore(p, tid, S) - (can.has(p) ? 0 : 500)])); a.sort((x, y) => v.get(y) - v.get(x)); }
   return a.slice(0, u.n).map(p => fdRow(p, { act: fdTurn(), no: !can.has(p), need: h[p.pos] < LIMIT[p.pos], was: p.lastTid >= 0 ? T(p.lastTid).ab : '' })).join('') + (a.length > u.n ? polBtn('fdmore', `Show more (${a.length - u.n} left)`) : '') || '<p>No players match.</p>';
@@ -141,13 +144,14 @@ function fdPage() {
   const S = fdState(), left = fd.r - S.n[tid], from = Math.max(0, fd.log.findLastIndex((id, k) => fdTeam(k) === tid)), since = fd.log.slice(from).map((_, k) => fdLine(from + k)).reverse();
   let next = i + 1; while (next < fdTotal() && fdTeam(next) !== tid) next++;
   const slots = POS.map(k => { const n = Math.max(0, LIMIT[k] - S.have[tid][k]); return `<button class="fd-slot ${n ? 'open' : ''}" data-a="fdpos|${k}"><small>${k}</small><b>${S.have[tid][k]}/${LIMIT[k]}</b></button>`; }).join('');
-  const side = `<aside class="fd-side">${polPanel('Your team', `<div class="fd-slots">${slots}</div><div class="fd-cap"><span>Cap space <b>${money(CAP - S.pay[tid])}</b></span><span>Most you can pay now <b>${money(Math.max(0, fdMax(S, tid)))}</b></span><span>Picks left <b>${left}</b></span></div>`)}${polPanel(from ? 'Since your last pick' : 'Picks so far', `<div class="fd-feed">${since.join('') || '<p>You have the first pick.</p>'}</div>`)}</aside>`;
+  const side = `<aside class="fd-side">${polPanel('Your team', `<div class="fd-slots">${slots}</div><div class="fd-cap"><span>Cap space <b>${money(CAP - S.pay[tid])}</b></span><span>Most you can pay now <b>${money(Math.max(0, fdMax(S, tid)))}</b></span><span>Picks left <b>${left}</b></span></div>`)}${fdPlusSide()}${polPanel(from ? 'Since your last pick' : 'Picks so far', `<div class="fd-feed">${since.join('') || '<p>You have the first pick.</p>'}</div>`)}</aside>`;
   let body = '';
   if (u.tab === 'players') body = polPanel('Available players · ' + S.pool.length, `<div class="fd-find">${polTabs([['All', 'All'], ['Need', 'Needs'], ...POS.map(k => [k, k])], u.pos, 'fdpos')}<div class="fd-tools"><input id="fdq" type="search" placeholder="Search by name" aria-label="Search by name" value="${esc(u.q)}"><select id="fdsort" aria-label="Sort players">${Object.entries(FD_SORTS).map(([k, x]) => `<option value="${k}" ${k === u.sort ? 'selected' : ''}>Sort: ${x[0]}</option>`).join('')}</select></div></div><div id="fdlist">${fdList()}</div>`);
   if (u.tab === 'mine') body = fdSquad(tid);
   if (u.tab === 'teams') { const t = u.team ?? fd.order.find(x => x !== tid); body = `<div class="fd-tools"><select id="fdteam" aria-label="Team">${L.teams.filter(x => x.id !== tid).map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(tname(x.id))}</option>`).join('')}</select></div>` + polRow('Cap space', money(CAP - S.pay[t])) + fdSquad(t); }
   if (u.tab === 'picks') body = fdBoard(u, i);
-  return v2Shell('Fantasy draft', `Round ${fdRound(i)} of ${fd.r}, pick ${i + 1} overall. <b class="fd-up">You are up.</b> Your next pick after this: ${next < fdTotal() ? next + 1 : 'none'}.`, `<div class="fd-page">${side}<div class="fd-main">${polTabs(FD_TABS, u.tab, 'fdtab')}${body}</div></div>`,
+  if (u.tab === 'grid') body = fdGrid(); if (u.tab === 'rank') body = fdRanks();
+  return v2Shell('Fantasy draft', `Round ${fdRound(i)} of ${fd.r}, pick ${i + 1} overall. <b class="fd-up">You are up.</b> Your next pick after this: ${next < fdTotal() ? next + 1 : 'none'}.`, fdHero() + `<div class="fd-page">${side}<div class="fd-main">${polTabs(FD_TABS, u.tab, 'fdtab')}${body}</div></div>`,
     polBtn('fdauto|1', 'Pick for me', 'v2primary') + (left > 5 ? polBtn('fdauto|5', 'Sim 5 rounds') : '') + polBtn('fdall', 'Finish draft for me'), 'FRANCHISE · FANTASY DRAFT');
 }
 function fdBoard(u, i) {
@@ -155,13 +159,13 @@ function fdBoard(u, i) {
   return `<div class="fd-tools"><select id="fdround" aria-label="Round">${Array.from({ length: last }, (_, k) => `<option value="${k + 1}" ${k + 1 === rd ? 'selected' : ''}>Round ${k + 1}</option>`).join('')}</select></div>` + polPanel('Round ' + rd, `<div class="fd-board">${a.map((_, k) => fdLine((rd - 1) * 32 + k)).join('') || '<p>No picks yet.</p>'}</div>`);
 }
 function fdResults() {
-  const u = fdUI(), tid = me(), tab = ['picks', 'teams'].includes(u.tab) ? u.tab : 'mine', order = L.teams.map(t => [t, teamRate(t.id)]).sort((a, b) => b[1] - a[1]), n = order.findIndex(x => x[0].id === tid) + 1, t = u.team ?? L.fd.order.find(x => x !== tid);
+  const u = fdUI(), tid = me(), tab = ['picks', 'teams', 'grid', 'rank'].includes(u.tab) ? u.tab : 'mine', order = L.teams.map(t => [t, teamRate(t.id)]).sort((a, b) => b[1] - a[1]), n = order.findIndex(x => x[0].id === tid) + 1, t = u.team ?? L.fd.order.find(x => x !== tid);
   const body = `<div class="fd-top">${polPanel('Your team', polRow('Roster strength', `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'} of 32`) + polRow('Players', roster(tid).length) + polRow('Cap space', money(capRoom(tid))))}${polPanel('Strongest rosters', order.slice(0, 5).map(([x], k) => polRow(`${k + 1}. ${esc(tname(x.id))}`, esc(nm(roster(x.id).sort((a, b) => raw(b) - raw(a))[0])))).join(''))}</div>`
-    + polTabs(FD_TABS.slice(1), tab, 'fdtab') + (tab === 'picks' ? fdBoard(u, L.fd.i) : tab === 'teams' ? `<div class="fd-tools"><select id="fdteam" aria-label="Team">${L.teams.filter(x => x.id !== tid).map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(tname(x.id))}</option>`).join('')}</select></div>` + fdSquad(t) : fdSquad(tid));
+    + polTabs(FD_TABS.slice(1), tab, 'fdtab') + (tab === 'grid' ? fdGrid() : tab === 'rank' ? fdRanks() : tab === 'picks' ? fdBoard(u, L.fd.i) : tab === 'teams' ? `<div class="fd-tools"><select id="fdteam" aria-label="Team">${L.teams.filter(x => x.id !== tid).map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(tname(x.id))}</option>`).join('')}</select></div>` + fdSquad(t) : fdSquad(tid));
   return v2Shell('The draft is over', `${L.fd.i} picks are in. Undrafted players are free agents now.`, body, polBtn('fdgo', 'Start the season', 'v2primary'), 'FRANCHISE · FANTASY DRAFT');
 }
 function fdCard(p) {
-  const S = L.fd.done || !fdTurn() ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(me(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, me(), S) : '', line = seasonLine(p, careerOf(p));
+  const S = L.fd.done || !fdTurn() ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(fdFor(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, fdFor(), S) : '', line = seasonLine(p, careerOf(p));
   modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Overall', polOverall(p)) + polRow('Potential', upBar(p)) + (p.con ? polRow('Contract', `${money(c?.cut && ok ? Math.min(c.cut, p.con.sal) : p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs > 1 ? 's' : ''} left`) : '') + polRow(p.tid >= 0 ? 'Drafted by' : 'Last team', p.tid >= 0 ? esc(tname(p.tid)) : p.lastTid >= 0 ? esc(tname(p.lastTid)) : 'None')
     + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (line && p.car?.length ? `<p class="dim">Career: ${esc(line)}</p>` : '') + (why ? `<p class="fd-why">${esc(why)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${ok ? btn('fdpick|' + p.id, 'Draft him', 'go') : ''}</div>`);
 }
