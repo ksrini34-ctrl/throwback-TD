@@ -121,7 +121,7 @@ const FD_SORTS = { best: ['Best for you', null], ovr: ['Overall', (a, b) => raw(
 const fdUI = () => UI.fd ||= { tab: 'players', pos: 'All', sort: 'best', q: '', n: 40, team: null, rd: 0 };
 const fdDeal = p => `${money(p.con.sal)} · ${p.con.yrs} yr`, fdPos = p => `<b class="ps" style="background:${POS_COL[p.pos]}">${spotOf(p)}</b>`;
 function fdRow(p, o = {}) {
-  return `<div class="fd-row ${o.no ? 'off' : ''}"><button class="fd-id" data-a="fdcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${o.was ? ' · ' + o.was : ''}${o.need ? ' <i class="fd-need">Need</i>' : ''}</small></span></button><strong>${polOverall(p)}<small>${o.at || (p.age > 27 ? 'At peak' : upside(p) + ' upside')}</small></strong>${o.act ? polBtn('fdpick|' + p.id, 'Draft', o.no ? '' : 'v2primary') : ''}</div>`;
+  return `<div class="fd-row ${o.no ? 'off' : ''}"><button class="fd-id" data-a="fdcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${o.was ? ' · ' + o.was : ''}${o.need ? ' <i class="fd-need">Need</i>' : ''}</small></span></button><strong>${polOverall(p)}${o.at ? `<small>${o.at}</small>` : upBar(p)}</strong>${o.act ? polBtn('fdpick|' + p.id, 'Draft', o.no ? '' : 'v2primary') : ''}</div>`;
 }
 const fdTurn = () => !L.online || olfUp(); // online you only pick when you are up
 function fdList() {
@@ -162,7 +162,7 @@ function fdResults() {
 }
 function fdCard(p) {
   const S = L.fd.done || !fdTurn() ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(me(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, me(), S) : '', line = seasonLine(p, careerOf(p));
-  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Overall', polOverall(p)) + polRow('Upside', upside(p)) + (p.con ? polRow('Contract', `${money(c?.cut && ok ? Math.min(c.cut, p.con.sal) : p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs > 1 ? 's' : ''} left`) : '') + polRow(p.tid >= 0 ? 'Drafted by' : 'Last team', p.tid >= 0 ? esc(tname(p.tid)) : p.lastTid >= 0 ? esc(tname(p.lastTid)) : 'None')
+  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Overall', polOverall(p)) + polRow('Potential', upBar(p)) + (p.con ? polRow('Contract', `${money(c?.cut && ok ? Math.min(c.cut, p.con.sal) : p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs > 1 ? 's' : ''} left`) : '') + polRow(p.tid >= 0 ? 'Drafted by' : 'Last team', p.tid >= 0 ? esc(tname(p.tid)) : p.lastTid >= 0 ? esc(tname(p.lastTid)) : 'None')
     + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (line && p.car?.length ? `<p class="dim">Career: ${esc(line)}</p>` : '') + (why ? `<p class="fd-why">${esc(why)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${ok ? btn('fdpick|' + p.id, 'Draft him', 'go') : ''}</div>`);
 }
 { const old = render; render = () => { if (!fdOn()) return old(); theme(); Menus.keepFocus(() => { $("#app").innerHTML = fdPage(); }); }; }

@@ -15,7 +15,7 @@ const IC = { id: '', msgs: [], last: 0, tried: 0, busy: 0, off: 0, open: false, 
     '#icbox .icsay{display:flex;gap:6px}#icbox input{width:min(300px,48vw);height:44px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(8,12,24,.92);color:#fff;font:16px system-ui,sans-serif;user-select:text;-webkit-user-select:text}' +
     '@media(orientation:landscape){body:has(#icbox:not([hidden])) #pre{right:calc(60px + max(var(--nr,0px),env(safe-area-inset-right)))}}' + // the timeout button makes room
     'body:has(#icbox .icsay:not([hidden])) #pre{visibility:hidden}' + // and is out of the way while typing
-    '@media(max-height:480px){#icfeed{font-size:12.5px;gap:2px}#icfeed p{padding:2px 7px}}';
+    '@media(max-height:480px),(max-width:600px){#icfeed{font-size:13px;gap:2px;max-height:66px;overflow:hidden;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 24px);mask-image:linear-gradient(transparent,#000 24px)}#icfeed p{flex:none;padding:2px 7px;line-height:16px}}';
   document.head.append(st);
 })();
 

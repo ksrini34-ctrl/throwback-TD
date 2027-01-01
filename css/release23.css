@@ -1,6 +1,8 @@
-/* All visible typography uses the existing pixel font. */
-:root{--body:'Jersey 15',monospace!important;--head:'Jersey 15',monospace!important}
-html,body,button,input,select,textarea,svg text,.v2shell,.pg,.dlg{font-family:'Jersey 15',monospace!important;font-synthesis:none}
+/* Names, scores and titles use the pixel font (--head). Everything you read uses --body; css/uipass.css names it. */
+:root{--body:'Barlow Semi Condensed','Arial Narrow',sans-serif!important;--head:'Jersey 15',monospace!important}
+:root[data-td-theme=retro]{--body:'Jersey 15',monospace!important}
+html,body,button,input,select,textarea,.v2shell,.pg,.dlg{font-family:var(--body)!important;font-synthesis:none}
+svg text{font-family:'Jersey 15',monospace!important;font-synthesis:none}
 [data-td-text=large] .v2body,[data-td-text=large] .pg main,[data-td-text=large] .dlg{font-size:1.18em}
 [data-td-text=xl] .v2body,[data-td-text=xl] .pg main,[data-td-text=xl] .dlg{font-size:1.36em}
 [data-td-text=large] .pol-row,[data-td-text=large] .v2muted,[data-td-text=large] .v2setting small{font-size:19px!important}

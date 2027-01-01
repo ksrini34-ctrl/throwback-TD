@@ -42,7 +42,12 @@ const bar = (v, max = 100, c = '') => `<div class="bar ${c}"><i style="width:${c
 const moodW = m => m >= 80 ? 'Thrilled' : m >= 62 ? 'Happy' : m >= 45 ? 'Okay' : m >= 28 ? 'Unhappy' : 'Furious';
 // Upside is how many overall points he can still gain (his ceiling's overall minus his overall now), not a guess from the raw gap.
 const upGain = p => Math.max(0, ovrOf(Math.max(p.pot || 0, raw(p))) - ovrOf(raw(p)));
-const upside = p => { if (p.age > 27) return 'At peak'; const g = upGain(p), w = g >= 8 ? 'Huge' : g >= 4 ? 'Strong' : g >= 2 ? 'Some' : 'Little'; return g >= 2 ? `${w} (+${g})` : w; };
+const upside = p => { if (p.age > 27) return 'At peak'; const g = upGain(p), w = g >= 8 ? 'Huge' : g >= 4 ? 'Strong' : g >= 2 ? 'Some' : 'Little'; return g >= 2 ? `${w} +${g}` : w; };
+// Potential in every mode is this: one small bar (filled to what he is, brighter to what he can be) and one label. word: say something else, like Unknown.
+const potBar = (now, gain, word) => { const w = x => clamp((x - 50) / 49 * 100, 0, 100), g = Math.max(0, Math.round(gain)); return `<span class="uipot" role="img" aria-label="Potential: ${word.replace(/<[^>]*>/g, '').trim()}"><i aria-hidden="true"><i style="width:${w(now).toFixed(0)}%"></i><i class="up" style="width:${(w(now + g) - w(now)).toFixed(0)}%"></i></i><b>${word}</b></span>`; };
+const potWord = g => g >= 2 ? `${g >= 8 ? 'Huge' : g >= 4 ? 'Strong' : 'Some'} +${g}` : 'Little';
+const upBar = (p, word, blind) => potBar(polOverall(p), blind || p.age > 27 ? 0 : upGain(p), word || upside(p)); // blind: another team's young player, nobody tells you
+const reachBar = p => { const now = polOverall(p), g = Math.max(0, potOf(p) - now); return potBar(now, g, g ? potWord(g) : 'At peak'); }; // careers and college: what he can become is known
 
 
 function theme() { const t = L ? T(me()) : { c1: '#c8102e', c2: '#fff' }, r = document.documentElement.style; r.setProperty('--t1', t.c1); r.setProperty('--t2', t.c2); r.setProperty('--ti', inkOn(t.c1)); }

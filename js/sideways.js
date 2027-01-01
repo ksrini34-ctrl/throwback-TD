@@ -2,7 +2,7 @@
 // - Held sideways, every phone gets a page at least PH.WIDE wide (the browser scales it to the glass), so small phones see the same pages as big ones.
 // - Held upright, #turn covers the game and asks to turn the phone. Android can turn it for you (full screen, then a lock). iPhones have no such lock.
 const PH = {
-  WIDE: 844, up: false, stay: false,
+  WIDE: 844, up: false, stay: false, long: Math.max(screen.width, screen.height), // the long side of the glass: js/ui.js later takes the name screen
   // The short side of the glass tells a phone from a tablet. The primary pointer is a finger on both.
   on: typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600,
   port: () => matchMedia('(orientation:portrait)').matches,

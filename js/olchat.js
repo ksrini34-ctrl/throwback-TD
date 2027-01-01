@@ -27,7 +27,7 @@ const ocTime = t => { const d = new Date(t), n = new Date(), h = d.toLocaleTimeS
 const ocList = () => OC.id !== OL.id || !OC.at ? '<p class="v2muted">Loading the messages…</p>' : OC.msgs.map((m, i) => {
   const b = OC.msgs[i - 1], same = b && b.tid === m.tid && b.name === m.name && b.you === m.you && Date.parse(m.at) - Date.parse(b.at) < 3e5;
   return `<div class="ocmsg ${m.you ? 'me' : ''} ${same ? 'more' : ''}">${same ? '<span></span>' : helmet(T(m.tid), 34)}<div>${same ? '' : `<small><b>${esc(m.you ? 'You' : m.name)}</b> ${esc(T(m.tid).name)}, ${esc(ocTime(m.at))}</small>`}<p>${esc(m.body)}</p></div>${m.you || OL.info.boss ? `<button class="v2btn ocx" data-a="ocdrop|${m.id}" aria-label="Delete this message">✕</button>` : ''}</div>`;
-}).join('') || '<p class="v2muted">No messages yet. Everybody in this league can read what you write here.</p>';
+}).join('') || `<div class="ocnone">${mcIcon(OC_ICON.chat)}<b>No messages yet</b><p>Everybody in this league can read what you write here.</p></div>`;
 const ocChat = () => OC.off ? '<p>The message board is not switched on yet.</p>' : `<div class="occhat"><div id="oclist" role="log" aria-label="Messages">${ocList()}</div><div class="ocsay"><input id="ocsay" type="text" maxlength="300" autocomplete="off" placeholder="Write to the league" aria-label="Message" value="${esc(olUI().say || '')}">${polBtn('ocsend', 'Send', 'v2primary')}</div></div>`;
 olBodies.chat = ocChat; { const old = olMore; olMore = () => [...old(), ['chat', ocLabel()]]; }
 const ocDown = () => { const e = $('#oclist'); if (e) e.scrollTop = e.scrollHeight; };

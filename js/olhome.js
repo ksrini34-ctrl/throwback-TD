@@ -27,10 +27,11 @@ function ohStage() {
     title = STAGE_NAME[L.stage]; text = 'The computer looks after your team in this step.';
     if (olOffOn()) { const b = document.createElement('div'); b.innerHTML = ogHandPanel(1); text = b.querySelector('p')?.innerHTML || text; acts = [...b.querySelectorAll('button')].map(e => ohBtn(e.dataset.a, e.innerHTML, e.classList.contains('v2primary'))).join(''); }
   } else { title = L.phase === 'post' ? L.alive?.flat().includes(t.id) ? 'You rest this round' : 'Your season is over' : L.phase === 'pre' ? 'Preseason' : 'Bye week'; text = L.phase === 'post' ? 'The playoffs go on.' : 'No game this week.'; }
-  const main = /v2primary/.test(acts); acts += runs.map(([k, r], i) => ohBtn('olsim|' + k, esc(r.n()), !main && !i)).join('');
+  const main = /v2primary/.test(acts); acts = runs.slice(0, 1).map(([k, r]) => ohBtn('olsim|' + k, esc(r.n()), !main)).join('') + (runs.length > 1 ? ohBtn('ohfar', 'Sim further') : '') + acts;
   if (!boss && !oaOn()) text += ` ${who} decides when the league moves on.`; const small = esc(olWhen().replace(/^\d+ · /, '').replace(/^Offseason: .*/, L.year + ' offseason').replace('Preseason', 'Week 1'));
   return `<section class="clstage ohstage ${g ? '' : 'solo'}" style="--tc:${t.c1};--oc:${g ? T(g.h === t.id ? g.a : g.h).c1 : t.c1}">${ohSide(t.id)}<div class="clvs"><small>${small}</small><h2>${g ? g.h === t.id ? 'vs' : 'at' : title}</h2>${g ? '' : `<p>${text}</p>`}</div>${g ? ohSide(g.h === t.id ? g.a : g.h) : ''}<div class="clgo">${acts}${g ? `<p>${text}</p>` : ''}</div></section>`;
 }
+ACT.ohfar = () => modal(`<h2>Sim further</h2><p>This moves the league forward for everybody.</p><div class="uilist">${Object.entries(OL_RUNS).filter(([, r]) => r.on()).slice(1).map(([k, r]) => `<button class="uitrophy" data-a="olsim|${k}"><span><b>${esc(r.n())}</b></span></button>`).join('')}</div>`);
 // What waits for you besides the game: [text, where, button].
 function ohWaits() {
   const out = [], n = olOverNow(), of = olOffers(), ups = L.phase !== 'off' && L.olmg && T(OL.tid).dep ? omUps(OL.tid) : [], men = OL.info.boss && L.phase !== 'off' ? olWeek().filter(g => OL.who(g.h) && OL.who(g.a) || g.hs === undefined && (OL.who(g.h) || OL.who(g.a))) : [];

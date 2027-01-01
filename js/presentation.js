@@ -51,7 +51,7 @@ document.addEventListener('keydown', e => {
 }, true);
 function pvBackButton() {
   const s = $('#sheet'), full = s.classList.contains('full'), shown = q => [...s.querySelectorAll(q)].filter(b => b.offsetParent && !b.disabled);
-  return (full ? shown('.pg>:is(footer,header)>.ib')[0] || shown('.hsset>.v2head>.hsback')[0] || shown('.v2foot>[data-a]').find(b => /^(Back|Done|Cancel|Close|All conferences|Keep)\b/i.test(b.textContent.trim())) : null) || null;
+  return (full ? shown('.pg>:is(footer,header)>.ib')[0] || shown('.hsset>.v2head>.hsback')[0] || shown('.v2foot>[data-a]').find(b => /^(Back|Done|Cancel|Close|All conferences|Keep)\b/i.test(b.textContent.trim())) : shown('.dlg .ui-back')[0] || shown('.dlg>.ui-x')[0]) || null; // pop-ups: js/uipass.js marks the way back
 }
 { const old = Menus.back; Menus.back = function () {
   if (!$('#modal').hidden && !requiredOpen() && !POL.batch) { const b = pvBackButton(); if (b) { b.click(); return true; } }

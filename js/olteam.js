@@ -31,7 +31,7 @@ function oeMove(m) {
 { const old = olTidy; olTidy = function () { const a = Object.values(L.pl).filter(p => p.olnt).map(p => [p, p.olnt]); old(); for (const [p, n] of a) if (n > clockNow() && p.tid >= 0) { p.nt = n; p.sg = 1; } else delete p.olnt; }; }
 
 // ==== parts ====
-const oeOvr = p => `<span class="oeovr"><b>${polOverall(p)}</b><small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></span>`, oeOver = tid => overBy(tid);
+const oeOvr = p => `<span class="oeovr"><b>${polOverall(p)}</b>${upBar(p)}</span>`, oeOver = tid => overBy(tid);
 function oeRow(p, o = {}) { return `<button class="forow oerow" data-a="${o.a || 'olcard|' + p.id}">${foChip(p.pos, foSpot(p))}${face(p)}<span class="fon"><b>${esc(full(p))}</b><small>${o.note ?? `Age ${p.age}`}</small></span>${o.tag ? `<u class="fotag ${o.tagc || ''}">${o.tag}</u>` : ''}${oeOvr(p)}<strong>${o.val ?? money(p.con?.sal || 0)}<small>${o.sub ?? (p.con ? foYears(p.con.yrs) : '')}</small></strong></button>`; }
 const oeTeams = () => { const p = OL.people(), a = L.teams.map(t => t.id); return [...a.filter(i => p.has(i)), ...a.filter(i => !p.has(i))]; };
 function oeBand(tid) { // which team, how good, and what it needs
@@ -97,7 +97,7 @@ olCard = function (p) {
   const me1 = p.tid === OL.tid, free = p.tid === -1, w = OL.who(p.tid), can = p.tid >= 0 && !tradeClosed(), a = free ? ofAsk(p) : null, t = p.tid >= 0 ? T(p.tid) : null, wave = oeWave(), expiring = me1 && p.con?.yrs === 0 && ['tag', 'resign'].includes(L.stage) && L.phase === 'off' && olHand(OL.tid);
   const fact = (n, v, s) => [n, v, s || ''], acts = [btn('close', 'Back'), me1 && !oeCan.drop(p, OL.tid) ? btn('ogcut|' + p.id, 'Release') : '', expiring ? btn('ogkeep|' + p.id, 'Re-sign') : '', can ? btn('olput|' + p.id, me1 ? 'Put in a trade' : 'Trade for him', 'go') : '', free && !wave && !oeCan.open(OL.tid) ? btn('ofsign|' + p.id, 'Sign him', 'go') : '', free && wave && olHand(OL.tid) && waveOf(p) <= wave ? btn('ogoffer|' + p.id, 'Make an offer', 'go') : ''];
   foDlg(`<div class="fodh" style="--tc:${t ? t.c1 : 'var(--line)'}">${face(p)}<div><small>${foChip(p.pos, foSpot(p))} ${t ? esc(tname(p.tid)) + (w ? `, ${esc(w.you ? 'your team' : w.name)}` : '') : p.tid === -2 ? 'Draft prospect' : 'Free agent'}</small><h2>${esc(full(p))}</h2><small>${spotName(p)}, age ${p.age}${p.exp ? `, ${foYears(p.exp)} played` : ', rookie'}</small></div><b class="oebig">${polOverall(p)}</b></div>`
-    + foFacts([fact('Upside', upside(p)), p.con ? fact('Contract', money(p.con.sal), p.con.yrs ? `a year, ${foYears(p.con.yrs)} left` : 'runs out now') : a ? fact('Wants', money(a.sal), `a year, ${foYears(a.yrs)}`) : null, p.inj ? fact('Injury', `${p.inj.w} week${p.inj.w > 1 ? 's' : ''}`, 'until he is back') : fact('Health', 'Ready', 'to play')])
+    + foFacts([fact('Potential', upBar(p)), p.con ? fact('Contract', money(p.con.sal), p.con.yrs ? `a year, ${foYears(p.con.yrs)} left` : 'runs out now') : a ? fact('Wants', money(a.sal), `a year, ${foYears(a.yrs)}`) : null, p.inj ? fact('Injury', `${p.inj.w} week${p.inj.w > 1 ? 's' : ''}`, 'until he is back') : fact('Health', 'Ready', 'to play')])
     + `<div class="oeatts">${Object.keys(WEIGHT[p.pos]).map(k => `<div><span>${ATTR[k]}</span>${foMeter(qbMove(p, k), 10)}<b>${qbMove(p, k).toFixed(1)}</b></div>`).join('')}</div>${p.st?.gp ? foNote(`${L.year}: ${esc(seasonLine(p))}`) : ''}${free && oeCan.open(OL.tid) && !wave ? foNote(oeCan.open(OL.tid)) : ''}`, acts);
 };
 function ofSignCard() {

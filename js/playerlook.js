@@ -49,8 +49,8 @@ const plRow = (k, v) => v === '' || v === undefined || v === null ? '' : `<div c
 const plBox = (t, b, link) => b ? foBox(t, b, link) : '';
 
 function plWord(p) { // what he can become, as each mode has always said it
-  const m = plMode(); if (m === 'gm') return isPros(p) ? readyW(p) ? `Ready: ${readyW(p).toLowerCase()}` : 'Not scouted yet' : `Upside: ${plMine(p) ? upsideTxt(p) : p.age < 26 ? 'Unknown' : 'Little'}`;
-  if (m === 'ol' || m === 'fd') return isPros(p) ? ogReach(p) : `Upside: ${upside(p)}`; return L.college || p.age <= growAge(p) ? `Could reach ${potOf(p)}` : 'At his peak';
+  const m = plMode(); if (m === 'gm') return isPros(p) ? readyW(p) ? `Ready: ${readyW(p).toLowerCase()}` : 'Not scouted yet' : plMine(p) ? upBar(p, upsideTxt(p)) : upBar(p, p.age < 26 ? 'Unknown' : 'Little', 1);
+  if (m === 'ol' || m === 'fd') return isPros(p) ? ogReach(p) : upBar(p); return L.college || p.age <= growAge(p) ? reachBar(p) : upBar(p, 'At peak', 1);
 }
 function plOvr(p) { const g = plMode() === 'gm' && isPros(p) ? gradeShown(p).map(v => ovrOf(v)) : null; return g ? plPlate(g[0] === g[1] ? g[0] : `${Math.min(...g)}<i>-</i>${Math.max(...g)}`, 'Could become', plWord(p), g[0] === g[1] ? '' : 'pltwo') : plPlate(polOverall(p), `Overall${hotPts(p) ? ` <u class="plform ${hotPts(p) > 0 ? 'up' : 'dn'}">${hotPts(p) > 0 ? '+' : '-'}${Math.abs(hotPts(p))}</u>` : ''}`, plWord(p)); }
 

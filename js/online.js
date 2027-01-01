@@ -217,7 +217,7 @@ function olGame(g) { const row = (t, s, o) => `<span class="${s !== undefined &&
 const olOverNow = () => L.over && L.phase !== 'off' ? overBy(OL.tid) : 0, olOverWho = () => { const a = L.over ? OL.info.people.filter(p => !p.you && overBy(p.tid)) : []; return a.length ? ` ${esc(andList(a.map(p => p.name)))} ${a.length > 1 ? 'are' : 'is'} over the roster limit. Whoever does not cut before their game is simmed gets cut down by the computer.` : ''; };
 let olBossText = () => 'Trades stay open between steps.';
 function olRow(p, act = '') {
-  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">${outT(p)}</i>` : ''}</small></span></button><strong>${polOverall(p)}<small>${p.age > 27 ? 'At peak' : upside(p) + ' upside'}</small></strong>${act}</div>`;
+  return `<div class="fd-row"><button class="fd-id" data-a="olcard|${p.id}">${face(p)}<span><b>${esc(full(p))}</b><small>${fdPos(p)} Age ${p.age} · ${p.con ? fdDeal(p) : 'Free agent'}${p.inj ? ` · <i class="ol-new">${outT(p)}</i>` : ''}</small></span></button><strong>${polOverall(p)}${upBar(p)}</strong>${act}</div>`;
 }
 const olByPos = (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || a.res - b.res || raw(b) - raw(a), olPicks = tid => L.picks.filter(k => k.own === tid && !usedPick(k)).sort((a, b) => a.y - b.y || a.r - b.r);
 function olSelect(id, sel, skip) { // the people's teams first
@@ -254,7 +254,7 @@ function olTrades() {
 }
 function olPeople() {
   const boss = OL.info.boss, a = OL.info.people;
-  return polPanel('Managers', a.map(p => `<div class="ol-person">${helmet(T(p.tid), 40)}<span><b>${esc(p.name)}${p.you ? ' (you)' : ''}</b><small>${esc(tname(p.tid))} · ${recStr(T(p.tid))}${p.boss ? ' · Commissioner' : ''}</small></span>${p.you ? '' : polBtn('olwith|' + p.tid, 'Trade') + (boss ? polBtn('olmanage|' + p.tid, 'Manage') : '')}</div>`).join('') + `<p class="v2muted">The computer runs the other ${32 - a.length} teams.</p>`) +
+  return polPanel('Managers', a.map(p => `<div class="ol-person olman" style="--tc:${T(p.tid).c1}">${helmet(T(p.tid), 52)}<span><b>${esc(p.name)}${p.you ? ' (you)' : ''}</b><small>${esc(tname(p.tid))} · ${recStr(T(p.tid))}${p.boss ? ' · Commissioner' : ''}</small></span>${p.you ? '' : polBtn('olwith|' + p.tid, 'Trade') + (boss ? polBtn('olmanage|' + p.tid, 'Manage') : '')}</div>`).join('') + `<p class="v2muted">The computer runs the other ${32 - a.length} teams.</p>`) +
     (boss ? polPanel('Invite people', `<p>They need an account, then choose Online leagues, Join with a code. They can join at any time and take over a computer team as it stands.</p>` + polRow('Invite code', `<b class="ol-code">${esc(OL.info.code)}</b>`) + `<div class="v2row">${polBtn('olcopy', 'Copy code', 'v2primary')}${polBtn('olcode', 'Get a new code')}</div>`) : '') +
     polPanel('This league', `<div class="v2row">${polBtn('olleave', 'Leave league')}${boss ? polBtn('oldelete', 'Delete league', 'pol-danger') : ''}</div>`);
 }
@@ -269,7 +269,7 @@ function olDraw(top) {
 }
 function olCard(p) {
   const line = seasonLine(p), mine = p.tid === OL.tid, can = p.tid >= 0 && !tradeClosed();
-  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Team', p.tid >= 0 ? olTeam(p.tid, 22) : 'Free agent') + polRow('Overall', polOverall(p)) + polRow('Upside', upside(p)) + (p.con ? polRow('Contract', `${money(p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs === 1 ? '' : 's'} left`) : '') + (p.inj ? polRow('Injury', `Out ${p.inj.w} week${p.inj.w > 1 ? 's' : ''}`) : '')
+  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Team', p.tid >= 0 ? olTeam(p.tid, 22) : 'Free agent') + polRow('Overall', polOverall(p)) + polRow('Potential', upBar(p)) + (p.con ? polRow('Contract', `${money(p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs === 1 ? '' : 's'} left`) : '') + (p.inj ? polRow('Injury', `Out ${p.inj.w} week${p.inj.w > 1 ? 's' : ''}`) : '')
     + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (p.st?.gp ? `<p class="dim">${L.year}: ${esc(line)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${can ? btn(`olput|${p.id}`, mine ? 'Put in a trade' : 'Trade for him', 'go') : ''}</div>`);
 }
 

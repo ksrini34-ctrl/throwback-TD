@@ -69,7 +69,7 @@ function faShow(o) {
 const faStep = (n, v, dn, up, c = '') => `<div class="rbstep"><small>${n}</small>${dn === undefined ? '' : `<button data-a="${dn}" aria-label="Less" ${dn ? '' : 'disabled'}>−</button>`}<b class="${c}">${v}</b>${up === undefined ? '' : `<button data-a="${up}" aria-label="More" ${up ? '' : 'disabled'}>+</button>`}</div>`;
 const faPay = (n, sal, act) => { const k = sal > 10 ? 1 : .5; return faStep(n, money(sal), `${act}|-${k}`, `${act}|${k}`); }; // bigger steps for bigger money
 const faYears = (act, y, lo = 1) => faStep('For how long', foYears(y), y > lo ? `${act}|${y - 1}` : '', y < 5 ? `${act}|${y + 1}` : '');
-const faNums = p => `<div class="rbnums"><span><small>Overall</small><b>${polOverall(p)}</b></span><span><small>Upside</small><b>${faOL() ? upside(p) : upsideTxt(p)}</b></span></div>`;
+const faNums = p => `<div class="rbnums"><span><small>Overall</small><b>${polOverall(p)}</b></span><span><small>Potential</small>${faOL() ? upBar(p) : upBar(p, upsideTxt(p))}</span></div>`;
 const faRates = p => `<h2>Ratings</h2>${Object.keys(WEIGHT[p.pos]).map(k => `<div class="rbatt"><span>${ATTR[k]}</span><i><i style="width:${clamp(p.att[k] * 10, 0, 100).toFixed(0)}%"></i></i></div>`).join('')}`;
 function faFacts(p, room) { // what you need to know to say yes or no
   const s = starterOf(p.pos), a = faAsk(p); return [['Age', p.age], ['Wants', `${money(a.sal)}, ${foYears(a.yrs)}`], ['Your cap room', money(Math.max(0, room)), room < a.sal ? 'badc' : ''], [`Your ${p.pos} now`, s ? `${esc(nm(s))}, ${polOverall(s)}` : 'Nobody', !s || raw(p) > raw(s) + .4 ? 'good' : ''], p.inj && ['Injury', `Out ${wks(p.inj.w)}`, 'badc'], !faOL() && p.lastTid === me() && ['Last team', 'Yours']];

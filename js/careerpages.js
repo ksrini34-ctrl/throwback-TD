@@ -66,7 +66,7 @@ function mcTraining(main) {
 // College had its training as one long list. It is laid out like the NFL page now; the actions are its own.
 function mcCollegeTraining() {
   const c = L.collegeCareer, p = P(c.pid), done = c.lastTrain === L.year + ':' + weekLabel(), off = L.phase === 'off', b = (k, n) => v2Button('c270train|' + k, n, done || off ? 'disabled' : '');
-  return `<div class="v2statgrid">${v2Stat('XP available', v2Num(c.xp || 0))}${v2Stat('Condition', Math.round(p.cond) + '%')}${v2Stat('Overall', c270OVR(p))}${v2Stat('Potential', potOf(p))}</div>`
+  return `<div class="v2statgrid">${v2Stat('XP available', v2Num(c.xp || 0))}${v2Stat('Condition', Math.round(p.cond) + '%')}${v2Stat('Overall', c270OVR(p))}${v2Stat('Potential', reachBar(p))}</div>`
     + v2Panel('Weekly preparation', `<div class="v2row">${b('film', 'Film study')}${b('field', 'Field practice')}${b('rest', 'Rest')}</div><p class="v2muted">${off ? 'Preparation starts again with the season.' : done ? 'This week’s preparation is complete.' : 'Choose one session this week.'}</p>`)
     + v2Panel('Upgrade attributes', `<div class="v2attributes">${Object.entries(p.att).map(([k, v]) => `<div class="v2attribute"><span>${esc(ATTR[k] || k)}</span>${v2Meter(v, 10)}<strong>${v.toFixed(1)}</strong>${v < 9.95 ? `<button data-a="c270upgrade|${k}" ${c.xp >= 8 ? '' : 'disabled'}>Improve / 8 XP</button>` : '<i>Full</i>'}</div>`).join('')}</div>`)
     + polPanel('Development history', polRow('Archetype', c270Archetype(p)) + (p.c270Dev || []).map(([y, w, r]) => `<div class="v2row"><span>${y} · W${w}</span><div style="flex:1">${v2Meter(r, 100)}</div><b>${r}</b></div>`).join('') ) + polBtn('v3customize', 'Customize QB');

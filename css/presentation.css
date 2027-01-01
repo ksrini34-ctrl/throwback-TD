@@ -129,3 +129,24 @@ html{font-size:calc(var(--ts)*min(calc((100vw - env(safe-area-inset-left) - env(
 @media (orientation:landscape) and (min-width:700px) and (max-width:1180px) and (min-height:600px) { #game:not(.tut) #tip { top: 30px; bottom: auto; } }
 /* The white picture buttons (back, home) turn dark on the light themes; the colors in them stay. */
 :root:is([data-td-theme=light],[data-td-theme=paper]) .pg>footer>.ib img{filter:invert(1) hue-rotate(180deg)}
+
+/* ==== the button pattern, in every mode: Back on the left, the main action on the right, 44 px tall ====
+   js/uipass.js marks the buttons after each page or pop-up is drawn. New dialogs need nothing: a button named Back, Cancel or Close is the way back. */
+:root{--tap:44px}
+:root .ui-bar:not(#_){display:flex;align-items:center;justify-content:flex-end;gap:10px}
+:root #sheet>.dlg .ui-bar:not(#_){flex-wrap:wrap}
+:root .ui-bar:not(#_)>button{order:1;flex:0 0 auto;width:auto;margin:0}
+:root .ui-bar:not(#_)>.ui-back{order:0;margin-right:auto}
+:root .ui-bar:not(#_)>.ui-go{order:3}
+:root .ui-bar:not(#_)>:not(button){order:1}
+:root #sheet>.dlg .ui-bar:not(#_)>button:not(.pc){min-height:var(--tap);min-width:88px;padding:8px 20px;border:1px solid transparent;border-radius:8px;box-shadow:none;font:600 18px/1.1 var(--body);text-transform:none;letter-spacing:0;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+:root #sheet>.dlg .ui-bar:not(#_)>button:not(.pc):hover{border-color:var(--flag);filter:none}
+:root #sheet>.dlg .ui-bar:not(#_)>.ui-back:not(.pc){background:none;border-color:color-mix(in srgb,var(--ink) 26%,transparent)}
+:root #sheet>.dlg .ui-bar:not(#_)>.ui-go:not(.pc,.ui-bad):not(:disabled){color:var(--bg)!important;background:var(--flag);border-color:var(--flag)}
+:root #sheet>.dlg .ui-bar:not(#_)>.ui-bad:not(.pc){color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:color-mix(in srgb,var(--bad) 60%,transparent)}
+:root #sheet>.dlg .ui-bar:not(#_)>button:disabled{opacity:.5}
+/* ---- a phone: everything you press is at least 44 px on the glass (js/uipass.js raises --tap where a small phone shrinks the page) ---- */
+@media(orientation:landscape){
+ :root.td-phone:not(#_) :is(button,select,summary,input:not([type=checkbox],[type=radio],[type=range])):not(#sb *,#turn *){min-height:var(--tap)!important}
+ :root.td-phone:not(#_) :is(button,select):not(#sb *,#turn *){min-width:var(--tap)}
+}

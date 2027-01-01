@@ -18,7 +18,7 @@ function otPage(o) {
   return `<div class="fo fopage otpage" style="--tc:${t.c1};--tc2:${t.c2}">
     <button class="foid" data-a="oltab|team" title="Your roster">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
     <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.nav.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
-    <div class="foswaps" role="group" aria-label="League pages">${swaps.map(([k, n]) => `<button class="foswap ${k === tab ? 'foon' : ''}" ${k === tab ? 'aria-current="true"' : ''} data-a="oltab|${k}"><b>${esc(n)}</b></button>`).join('')}</div>
+    <div class="foswaps" role="group" aria-label="League pages">${swaps.map(([k, n]) => `<button class="foswap ${k === tab ? 'foon' : ''}" ${k === tab ? 'aria-current="true"' : ''} data-a="oltab|${k}">${mcIcon(OC_ICON[k] || 'star')}<b>${esc(n)}</b></button>`).join('')}</div>
     <div class="fosave"><button data-a="oltab|home">Home</button><button data-a="olexit">All leagues</button></div>
     <header class="fohead"><div class="foh1"><button class="foback" data-foback data-a="${up}" aria-label="Back">${icon('left', 20)}</button><div><h1>${o.t}</h1><p>${o.sub || `${esc(OL.info.name)}, ${esc(olWhen())}`}${OL.err ? `<span class="badc">. ${esc(OL.err)}</span>` : ''}</p></div></div><button class="focap" data-a="oltab|team"><small>${r < 0 ? 'Over the cap' : 'Cap room'}</small><b class="${r < 0 ? 'badc' : ''}">${money(Math.abs(r))}</b></button></header>
     ${o.tools ? `<div class="fotools">${o.tools}</div>` : ''}<main class="fomain scr" data-s="ot:${o.key || o.sec}">${o.body}</main>${o.foot?.length ? `<footer class="fofoot">${foBar(o.foot).join('')}</footer>` : ''}</div>` + olBusy();
