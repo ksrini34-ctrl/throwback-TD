@@ -3,6 +3,9 @@
 Linebackers and defensive backs show catches allowed, throws at them, yards and touchdowns in the box score (`boxLine` in js/box.js).
 
 
+
+## 4.3.6: Same potential range, different outcomes
+- Each place in a draft class has one potential range in every league; each league rolls where the prospect lands in it. Unscouted boards show the range.
 ## 4.3.5: Stronger first round in the 2027 class
 - Jeremiah Smith is 91 now and can reach 99. Made-up classes follow the same picture, and a league with far too many players at 80 or better comes back down when opened and once a year. First rounders are better, third rounders weaker, with some variance. Leagues that already have the class, online ones too, are re-rated when opened.
 ## Version 4.3.3 (build 4.9.2): pixel font and old box score back, players chat

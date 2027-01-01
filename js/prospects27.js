@@ -4,18 +4,23 @@
 // He keeps the place's id and what your scouts know, so visits, scouts on the road and online knowledge stay valid. Ratings are made up, the photos are real.
 const P27_POS = { EDGE: 'DL', IDL: 'DL', CB: 'DB', S: 'DB', G: 'IOL', C: 'IOL' }, P27_AGE = { RSO: 21, JR: 21, RJR: 22, SR: 22, RSR: 23 }, P27_YR = { RSO: 'Redshirt sophomore', JR: 'Junior', RJR: 'Redshirt junior', SR: 'Senior', RSR: 'Redshirt senior' };
 const p27Of = p => p?.p27 ? PROS27[p.p27 - 1] : null;
-const p27Open = () => !!L && !L.college && L.year === 2026 && L.clv?.y === 2027 && (L.p27 || 0) < 2 && !!L.cls?.length && !L.draft && (L.phase !== 'off' || STAGES.indexOf(L.stage) < STAGES.indexOf('draft'));
+const p27Open = () => !!L && !L.college && L.year === 2026 && L.clv?.y === 2027 && (L.p27 || 0) < 3 && !!L.cls?.length && !L.draft && (L.phase !== 'off' || STAGES.indexOf(L.stage) < STAGES.indexOf('draft'));
 // What the man at each place on the real board can do now, as an overall (KS, 2027-01-01: better first rounders, weaker third rounders, Smith far
 // above the rest, and some variance). The draft has 32 picks a round. Pairs of [place, overall].
 const P27_OVR = [[1, 88], [5, 85], [10, 83], [20, 81], [32, 78], [33, 76], [64, 72], [65, 69], [96, 65], [97, 64], [150, 60]], P27_SMITH = [91, 99];
 const p27Line = i => { let k = 1; while (k < P27_OVR.length - 1 && i > P27_OVR[k][0]) k++; const [a, x] = P27_OVR[k - 1], [b, y] = P27_OVR[k]; return x + (i - a) / (b - a) * (y - x); };
+// Each place has one potential range, the same in every league; where a man lands inside it, and what he can do today, is rolled by each league
+// (KS, 2027-01-01). p.rg is that range in overalls; unscouted, it is what the board shows.
+const P27_SMITH_RG = [93, 99], p27Range = i => { if (i === 1) return P27_SMITH_RG; const base = Math.round(p27Line(i)), [lo, hi] = i <= 32 ? [4, 14] : i <= 64 ? [2, 12] : i <= 96 ? [0, 10] : [0, 9]; return [base + lo, Math.min(98, base + hi)]; };
 function p27Rate(p, d) {
-  const i = d.i, star = i === 1, ovr = star ? P27_SMITH[0] : p27Line(i) + clamp(gauss(0, 2), -4, 4);
-  const [lo, hi] = i <= 32 ? [7, 11] : i <= 64 ? [4, 9] : i <= 96 ? [2, 7] : [1, 7], gem = i > 40 && chance(.06) ? rnd(5, 9) : 0; // now and then a late man has far more in him
-  setSkill(p, rawAt(ovr)); p.bias = star ? 0 : gem ? rnd(-1, -.6) : i <= 32 ? rnd(-.4, .4) : rnd(-1, .8);
+  const i = d.i, star = i === 1, ovr = star ? rnd(P27_SMITH[0] - 3, P27_SMITH[0] + 1) : p27Line(i) + clamp(gauss(0, 2.5), -5, 5), [lo, hi] = p27Range(i);
+  const gem = i > 40 && chance(.05); // now and then a late man breaks out of his range
+  setSkill(p, rawAt(ovr)); p.rg = [lo, hi]; p.bias = star ? 0 : gem ? rnd(-1, -.6) : rnd(-.5, .6);
   if (star) { const ks = Object.keys(WEIGHT[p.pos]).filter(k => !ABS_ATTR[k]); for (let n = 0; n < 80 && raw(p) < rawAt(ovr); n++) for (const k of ks) p.att[k] = clamp(p.att[k] + .1, 1, 10); } // he gets there, whatever ceiling a skill had
-  p.pot = clamp(rawAt(star ? P27_SMITH[1] : Math.min(98, ovr + rnd(lo, hi) + gem)), raw(p), 5);
+  p.pot = clamp(rawAt(gem ? Math.min(98, hi + rnd(1, 5)) : rnd(lo, hi)), raw(p), 5);
 }
+// The range on screen starts as his place's range and closes on where he landed as your scouts learn him.
+{ const old = gradeRange; gradeRange = function (p) { if (!p.rg || p.tid !== -2) return old(p); const w = clamp((p.fog - .15) / .65, 0, 1), lo = Math.min(rawAt(p.rg[0]), p.pot), hi = Math.max(rawAt(p.rg[1]), p.pot); return [p.pot - (p.pot - lo) * w, p.pot + (hi - p.pot) * w]; }; }
 function p27Player(d, old) {
   const pos = P27_POS[d.s] || d.s, nat = d.s === 'G' ? pick(['LG', 'RG']) : NAT[pos]?.includes(d.s) ? d.s : undefined, id = NEXT_ID, p = makePlayer(pos, clamp((p27Line(d.i) - 60) / 10 + 1, .8, 4), P27_AGE[d.yr], 5, nat); NEXT_ID = id;
   p.id = old.id; p.fn = d.fn; p.ln = d.ln; if (d.ht) { p.ht = d.ht; p.wt = d.wt; }
@@ -26,19 +31,20 @@ function p27Player(d, old) {
 }
 function real27() {
   if (!p27Open()) return false;
-  if (L.p27 === 1) { for (const p of prospects()) if (p.p27) p27Rate(p, p27Of(p)); L.reps = []; L.p27 = 2; NEED.key = ''; return true; } // a league that has the class with its first ratings
+  if (L.p27) { // a league that has the class with earlier ratings
+    for (const p of prospects()) if (p.p27) p27Rate(p, p27Of(p)); L.reps = []; L.p27 = 3; NEED.key = ''; return true; }
   const was = prospects().filter(p => !p.career).sort((a, b) => lgVal(b) - lgVal(a)); if (!was.length) return false;
   was.slice(0, PROS27.length).forEach((old, i) => { L.pl[old.id] = p27Player(PROS27[i], old); });
   const n = {}; for (const p of prospects()) n[p.pos] = (n[p.pos] || 0) + 1;
   const deep = POS.filter(p => p !== 'K').sort((a, b) => (n[b] || 0) / (CLASS_MIX[b] || LIMIT[b]) - (n[a] || 0) / (CLASS_MIX[a] || LIMIT[a])); L.clv = { ...L.clv, up: deep.slice(0, 2), dn: deep.slice(-2) };
-  L.reps = []; L.p27 = 2; NEED.key = ''; return true; // old reports are about the men who were there before
+  L.reps = []; L.p27 = 3; NEED.key = ''; return true; // old reports are about the men who were there before
 }
 // ---- every other class, and leagues that have filled up with stars (KS, 2027-01-01: "in another there's SO many good players") ----
 // Made-up classes go by the same picture as the real one: a strong first round, a modest third. Nobody had their real-class luck yet.
 function p27Class() {
-  if (!L || L.college || L.p27 || L.clsv === 2 || !L.cls?.length || L.draft || L.phase === 'off' && STAGES.indexOf(L.stage) >= STAGES.indexOf('draft')) return false;
+  if (!L || L.college || L.p27 || L.clsv === 3 || !L.cls?.length || L.draft || L.phase === 'off' && STAGES.indexOf(L.stage) >= STAGES.indexOf('draft')) return false;
   const a = prospects().filter(p => !p.career).sort((x, y) => lgVal(y) - lgVal(x)); if (!a.length) return false;
-  a.forEach((p, i) => p27Rate(p, { i: i + 2 })); L.clsv = 2; L.reps = []; NEED.key = ''; return true; // place 1 is kept for Smith
+  a.forEach((p, i) => p27Rate(p, { i: i + 2 })); L.clsv = 3; L.reps = []; NEED.key = ''; return true; // place 1 is kept for Smith
 }
 // A league where far more men are good than in a new one comes back down: nobody goes up, the order stays, the very best lose next to nothing.
 // Pairs of [share of the players on rosters who are better, overall]. A new NFL league has about 3 in 10 at 80 or better.
