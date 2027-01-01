@@ -26,6 +26,11 @@ When two people meet in an online league, either one can hand their team to the 
 
 Direct player trade packages, friend DMs, invite banners and an all-new free agency browser. [Release and deployment notes](docs/UPDATE-3.22.0.md).
 
+
+## 4.2.9: Real 2027 draft class, with photos
+- In every NFL league that is in the 2026 season and has not reached its draft, new or existing, the 2027 class is 150 real prospects: `js/prospects27-data.js` (list, sources, how to refresh) and `js/prospects27.js`. Photos are real (ESPN). Ratings are made up and differ a little by league. Online leagues get the class at their next sim. Later classes are made up as before.
+- Check: `tests/prospects27-browser.cjs`.
+
 ## 3.21.0 — Trade Finder
 
 Faster trade searches and target-player package builder. See [3.21.0 notes](docs/UPDATE-3.21.0.md).
