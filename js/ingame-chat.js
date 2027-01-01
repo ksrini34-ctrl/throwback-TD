@@ -1,67 +1,73 @@
-// Chat during an online game: one board for the two players and everybody from the league who watches. A small box in the corner
-// while a live game is open (LV.id is set). Messages come from live_chat_get / live_chat_say in supabase/ingame-chat.sql.
-// It does not touch the game itself. Loads after js/watch.js.
-const IC = { id: '', msgs: [], last: 0, unread: 0, tried: 0, busy: 0, off: 0, open: false, sending: 0 };
+// Chat during an online game, like the chat over a stream: one board for the two players and everybody from the league who watches.
+// The newest messages lie small in the top right corner for everybody and never catch a tap. Whoever is watching (a spectator, or the
+// player without the ball) also has a bubble in the bottom right that opens one line to type in. The player with the ball only reads.
+// Messages come from live_chat_get / live_chat_say in supabase/ingame-chat.sql. It does not touch the game itself. Loads after js/watch.js.
+const IC = { id: '', msgs: [], last: 0, tried: 0, busy: 0, off: 0, open: false, sending: 0, SHOW: 5, STAY: 20000 };
 (() => {
   const st = document.createElement('style');
-  st.textContent = '#icbox{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:60;font:500 15px/1.3 system-ui,-apple-system,sans-serif;color:#eef3ff}' +
-    '#icbox .icopen{background:#1b2a4a;color:#fff;border:1px solid #4a6aa0;border-radius:999px;padding:10px 18px;min-height:44px;font:600 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}' +
-    '#icbox .iccount{display:inline-flex;align-items:center;gap:8px}' +
-    '#icbox .icpanel{width:min(340px,calc(100vw - 20px));height:min(360px,55vh);margin-bottom:8px;display:flex;flex-direction:column;background:#0d1528;border:1px solid #3a5280;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}' +
-    '#icbox .icpanel[hidden]{display:none}' +
-    '#icbox .ichead{padding:10px 14px;background:#16233d;font-weight:700;display:flex;justify-content:space-between;align-items:center}' +
-    '#icbox .ichead button{background:none;border:0;color:#9fb6da;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}' +
-    '#icbox .iclist{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}' +
-    '#icbox .icmsg{max-width:82%;align-self:flex-start;background:#1f2d4d;border-radius:12px 12px 12px 4px;padding:6px 10px}' +
-    '#icbox .icmsg.me{align-self:flex-end;background:#2c6fd6;border-radius:12px 12px 4px 12px}' +
-    '#icbox .icmsg small{display:block;color:#9fb6da;font-size:12px;font-weight:600}#icbox .icmsg.me small{color:#d6e6ff}' +
-    '#icbox .icmsg p{margin:1px 0 0;word-break:break-word}' +
-    '#icbox .icsay{display:flex;gap:8px;padding:8px;border-top:1px solid #2a3b60;background:#0d1528}' +
-    '#icbox .icsay input{flex:1;min-width:0;background:#14203a;color:#fff;border:1px solid #3a5280;border-radius:999px;padding:10px 14px;font:16px system-ui,sans-serif}' +
-    '#icbox .icsend{background:#2c6fd6;color:#fff;border:0;border-radius:999px;padding:0 16px;min-height:44px;font:600 15px system-ui,sans-serif;cursor:pointer}' +
-    '#icbox .icsend:disabled{opacity:.5}' +
-    '#icbox .icnote{color:#9fb6da;margin:10px;text-align:center}' +
-    '@media (max-width:600px){#icbox .icpanel{width:calc(100vw - 20px);height:min(300px,50vh)}}';
+  st.textContent = '#icfeed{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));top:90px;z-index:30;width:min(270px,34vw);display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;font:500 14px/1.25 system-ui,-apple-system,sans-serif}' +
+    '#icfeed p{margin:0;max-width:100%;padding:3px 8px;border-radius:8px;background:rgba(8,12,24,.62);color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 2px #000;transition:opacity .6s}' +
+    '#icfeed p.old{opacity:0}#icfeed b{margin-right:5px;font-weight:700}' +
+    '#icbox{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:6px;font:500 16px/1.3 system-ui,-apple-system,sans-serif}' +
+    '#icbox[hidden],#icbox .icsay[hidden]{display:none}' +
+    '#icbox button{flex:none;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,12,24,.85);color:#fff;box-shadow:none;cursor:pointer}' +
+    '#icbox svg{width:22px;height:22px;fill:currentColor}' +
+    '#icbox .icsay{display:flex;gap:6px}#icbox input{width:min(300px,48vw);height:44px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(8,12,24,.92);color:#fff;font:16px system-ui,sans-serif;user-select:text;-webkit-user-select:text}' +
+    '@media(orientation:landscape){body:has(#icbox:not([hidden])) #pre{right:calc(60px + max(var(--nr,0px),env(safe-area-inset-right)))}}' + // the timeout button makes room
+    'body:has(#icbox .icsay:not([hidden])) #pre{visibility:hidden}' + // and is out of the way while typing
+    '@media(max-height:480px){#icfeed{font-size:12.5px;gap:2px}#icfeed p{padding:2px 7px}}';
   document.head.append(st);
 })();
 
-const icBox = () => document.getElementById('icbox');
-const icEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const icBox = () => document.getElementById('icbox'), icFeed = () => document.getElementById('icfeed');
+const icMay = () => !!LV.id && (LV.fan || LV.watching); // who gets the bubble
 const icWhy = e => ({ chat_fast: 'That is a lot of messages. Wait a minute.', chat_empty: 'Write something first.' })[e.message] || 'Could not send that. Try again.';
+const icColor = n => ['#ffd23f', '#7af095', '#7cc7ff', '#ff9d8a', '#d9a8ff', '#ffb347', '#6fe3d6', '#ff9ed2'][[...n].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 8];
 
 function icDraw() {
-  const b = icBox(); if (!b) return;
-  b.querySelector('.iccount').textContent = IC.unread ? `Chat (${IC.unread})` : 'Chat';
-  const p = b.querySelector('.icpanel'); if (!p) return;
-  p.hidden = !IC.open;
-  const list = p.querySelector('.iclist'), low = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-  list.innerHTML = IC.off ? '<p class="icnote">The in-game chat is not switched on yet.</p>' :
-    IC.msgs.map(m => `<div class="icmsg${m.you ? ' me' : ''}"><small>${icEsc(m.you ? 'You' : m.name)}</small><p>${icEsc(m.body)}</p></div>`).join('') ||
-    '<p class="icnote">No messages yet. The players and the people watching can all read this.</p>';
-  if (low) list.scrollTop = list.scrollHeight;
+  const f = icFeed(), b = icBox(); if (!f || !b) return; const may = icMay();
+  if (!may && IC.open) { IC.open = false; b.querySelector('input').blur(); } // they have the ball now: the keys belong to the game again
+  b.hidden = !may; b.querySelector('.icsay').hidden = !IC.open; b.querySelector('.icopen').setAttribute('aria-expanded', IC.open);
+  f.replaceChildren(...IC.msgs.slice(-IC.SHOW).map(m => {
+    const p = document.createElement('p'), n = document.createElement('b'); n.textContent = m.name; n.style.color = icColor(m.name); p.append(n, m.body);
+    if (!IC.open && Date.now() - m.t > IC.STAY) p.className = 'old'; return p;
+  }));
+  icPlace();
 }
+
+// Under the score (and the watching line), and above a phone's keyboard.
+function icPlace() {
+  const f = icFeed(), b = icBox(); if (!f || !b) return;
+  const low = Math.max(0, ...['#sb', '#game .lv-bar'].map(q => document.querySelector(q)?.getBoundingClientRect().bottom || 0)), v = window.visualViewport, up = v && IC.open ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0;
+  f.style.top = Math.round(low + 6) + 'px'; b.style.transform = up ? `translateY(${-Math.round(up)}px)` : '';
+}
+
+function icOpen(on) { IC.open = on && icMay(); icDraw(); const i = icBox()?.querySelector('input'); if (IC.open) i?.focus(); else i?.blur(); }
 
 function icMount() {
   if (icBox()) return;
-  const b = document.createElement('div'); b.id = 'icbox';
-  b.innerHTML = '<div class="icpanel" hidden><div class="ichead"><span>Game chat</span><button type="button" class="icclose" aria-label="Close chat">×</button></div><div class="iclist"></div><div class="icsay"><input type="text" maxlength="200" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button type="button" class="icsend">Send</button></div></div><button type="button" class="icopen"><span class="iccount">Chat</span></button>';
-  b.querySelector('.icclose').onclick = () => { IC.open = false; icDraw(); };
-  document.body.append(b);
-  b.querySelector('.icopen').onclick = () => { IC.open = !IC.open; IC.unread = IC.open ? 0 : IC.unread; icDraw(); if (IC.open) icPull(); };
+  const f = document.createElement('div'); f.id = 'icfeed'; f.setAttribute('role', 'log'); f.setAttribute('aria-label', 'Game chat');
+  const b = document.createElement('div'); b.id = 'icbox'; b.hidden = true;
+  b.innerHTML = '<div class="icsay" hidden><input type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Say something" aria-label="Chat message"><button type="button" class="icsend" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 20.5 21.5 12 3 3.5v6.6L15 12 3 13.9z"/></svg></button></div><button type="button" class="icopen" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>';
+  document.body.append(f, b);
+  b.querySelector('.icopen').onclick = () => icOpen(!IC.open);
   b.querySelector('.icsend').onclick = icSend;
-  const inp = b.querySelector('input');
-  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); icSend(); } });
 }
+// The line to type in keeps its keys: the game's own shortcuts (Space, letters, arrows, Escape) must not see them.
+addEventListener('keydown', e => {
+  if (!e.target.closest?.('#icbox input')) return; e.stopImmediatePropagation();
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); icSend(); } else if (e.key === 'Escape') { e.preventDefault(); icOpen(false); }
+}, true);
+for (const k of ['resize', 'scroll']) window.visualViewport?.addEventListener?.(k, icPlace);
 
 async function icPull() {
   if (IC.busy || !LV.id) return; IC.busy = 1; const id = LV.id;
   try {
     const d = await OL.rpc('live_chat_get', { p_id: id, p_after: IC.last }); if (LV.id !== id) return;
-    IC.off = 0; const inn = d.msgs || [];
-    IC.msgs = [...IC.msgs, ...inn].slice(-100); IC.last = Math.max(IC.last, ...inn.map(m => m.id));
-    if (!IC.open) IC.unread += inn.filter(m => !m.you).length; icDraw();
+    IC.off = 0; const inn = (d.msgs || []).map(m => ({ ...m, t: Date.now() }));
+    IC.msgs = [...IC.msgs, ...inn].slice(-30); IC.last = Math.max(IC.last, ...inn.map(m => m.id)); if (inn.length) icDraw();
   } catch (e) {
-    if (/does not exist|schema cache|Could not find/i.test(e.message)) { IC.off = 1; icDraw(); }
+    if (/does not exist|schema cache|Could not find/i.test(e.message)) IC.off = 1;
     else if (e.message === 'game_gone') IC.id = '';
   } finally { IC.busy = 0; IC.tried = Date.now(); }
 }
@@ -72,13 +78,14 @@ async function icSend() {
   IC.sending = 1;
   try { await OL.rpc('live_chat_say', { p_id: id, p_body: t }); if (inp.value.trim() === t) inp.value = ''; IC.tried = 0; await icPull(); }
   catch (e) { toast(icWhy(e)); }
-  finally { IC.sending = 0; inp.focus(); }
+  finally { IC.sending = 0; if (IC.open) inp.focus(); }
 }
 
 function icTick() {
-  if (!LV.id || !Cloud.signedIn()) { if (icBox()) icBox().remove(); if (IC.id) { IC.id = ''; IC.msgs = []; IC.last = 0; IC.unread = 0; } return; }
+  if (!LV.id || !Cloud.signedIn()) { icBox()?.remove(); icFeed()?.remove(); IC.id = ''; IC.msgs = []; IC.last = 0; IC.open = false; return; }
   icMount();
-  if (IC.id !== LV.id) { IC.id = LV.id; IC.msgs = []; IC.last = 0; IC.unread = 0; IC.off = 0; icDraw(); }
-  if (!document.hidden && !IC.off && Date.now() - IC.tried > (IC.open ? 2500 : 6000)) { IC.tried = Date.now(); icPull(); }
+  if (IC.id !== LV.id) { IC.id = LV.id; IC.msgs = []; IC.last = 0; IC.off = 0; IC.open = false; IC.tried = 0; }
+  icDraw();
+  if (!document.hidden && !IC.off && Date.now() - IC.tried > 3000) { IC.tried = Date.now(); icPull(); }
 }
 setInterval(icTick, 1000);

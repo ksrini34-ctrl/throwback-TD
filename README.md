@@ -1,6 +1,10 @@
-## Version 4.2.4 (build 4.7.4): defenses adapt and give up fewer yards
+## Version 4.2.5 (build 4.7.5): defenses adapt and give up fewer yards
 
 Keep feeding one receiver and the defense doubles them and fights harder for the ball. Defenses give up a bit less after contact and after the catch.
+
+## Version 4.2.4 (build 4.7.4): game chat like a stream
+
+Messages in an online game lie small in the top right corner. People who watch, the player without the ball included, type through a bubble in the bottom right. Spaces can be typed now. js/ingame-chat.js, tests/gamechat-browser.cjs. No database step.
 
 ## Version 4.2.3 (build 4.7.3): fairer MVP ladder
 
