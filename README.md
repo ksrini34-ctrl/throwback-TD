@@ -1,3 +1,7 @@
+## Version 4.2.8 (build 4.7.8): quarterback arms and accuracy, new potential
+
+Real quarterbacks have hand-set arm and accuracy, and every player has a new potential. Online leagues under way get both (league_up in supabase/schema.sql, v 321).
+
 ## Version 4.2.7 (build 4.7.7): variety matters, better scrambling
 
 Lean on passes, runs, one back or your quarterback's legs and the defense sits on it. Quarterbacks get away more often and run farther.

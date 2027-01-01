@@ -79,4 +79,4 @@ ACT.s231rosterback=()=>{UI.s231Tab='career';ACT.cu('franchise')};
 
 // A button or dropdown change should not replay the entry animation on the whole page.
 document.documentElement.setAttribute('data-settings-build','260');
-R23.version='4.7.7';render();
+R23.version='4.7.8';render();
