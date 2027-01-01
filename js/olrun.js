@@ -49,8 +49,8 @@ const OR = {
   },
   // ==== the club: the pages of js/clublook.js, for this team ====
   club() {
-    const k = UI.sub.club || 'home', h = omClub(OL.tid, () => { const c = clubOf(); return [({ tix: clubTixPage, build: clubBuildPage, move: clubMovePage, books: clubBooksPage }[k] || clubHomePage)(c), `${esc(c.st.n)}, ${esc(T(OL.tid).city)}`]; }, 1);
-    return omPage('club', 'Stadium and city', { key: 'club' + k, sub: h[1], tools: foTabs('x', CLUB_TABS.map(([k, n]) => ['omclub|' + k, n]), 'omclub|' + k, 'Stadium and city').replace(/data-a="sub\|x\|/g, 'data-a="'), body: `<div class="cl clf bz">${h[0].replace(/data-a="sub\|club\|/g, 'data-a="omclub|').replace(' data-c="clubtix"', ' id="omtix"')}</div>` });
+    const k = UI.sub.club || 'home', h = omClub(OL.tid, () => { const c = clubOf(); return [({ build: clubBuildPage, move: clubMovePage }[k] || clubHomePage)(c), `${esc(c.st.n)}, ${esc(T(OL.tid).city)}`]; }, 1);
+    return omPage('club', 'Stadium and city', { key: 'club' + k, sub: h[1], tools: foTabs('x', CLUB_TABS.map(([k, n]) => ['omclub|' + k, n]), 'omclub|' + k, 'Stadium and city').replace(/data-a="sub\|x\|/g, 'data-a="'), body: `<div class="cl clf bz">${h[0].replace(/data-a="sub\|club\|/g, 'data-a="omclub|')}</div>` });
   },
 };
 olBodies.run = () => (OR[olUI().or] || OR.depth)();
@@ -90,15 +90,11 @@ Object.assign(ACT, {
 // The buttons of the stadium pages read and change L.club, so online they work on this team's club, and the ones that change something become moves.
 for (const k of ['clubset', 'clubbuild', 'clubfix', 'clubname', 'clubto', 'clubnick', 'clubst', 'clubmset', 'clublook', 'clubmove']) { const old = ACT[k]; ACT[k] = function (...a) { return OL.open() ? OL.busy ? undefined : omClub(OL.tid, () => old.apply(this, a), 1) : old.apply(this, a); }; }
 for (const [k, f] of Object.entries({
-  clubprice: v => omDo('Setting the price…', { t: 'tix', v: clamp(Math.round(+v), 20, 400) }, `Tickets cost $${v} from your next home game.`),
   clubnamego: () => { const n = omText($('#clubnm').value, 26); if (!n) return nope('Enter a name.'); closeModal(); return omDo('One moment…', { t: 'name', n }, 'Name saved.'); },
   clubfixgo: k => { closeModal(); return omDo('One moment…', { t: 'fix', k }, 'The builders start today.'); },
   clubbuildgo: () => { const o = clubPlan(), n = omText(o.n, 26) || clubNewName(T(OL.tid).city); closeModal(); return omDo('One moment…', { t: 'build', n, seats: o.seats, roof: +o.roof, lux: +o.lux }, 'The builders start today.').then(ok => { if (ok) { UI.clubb = null; ACT.omclub('home'); SND.play('sign'); } }); },
   clubmovego: () => { const o = omClub(OL.tid, clubOrder, 1), b = o.build; closeModal(); return omDo('Moving the team…', { t: 'move', to: o.to, name: omText(o.name, 14), c1: o.c1, c2: o.c2, ...(b ? { seats: b.seats, roof: +b.roof, lux: +b.lux, n: omText(b.n, 26) } : {}) }, 'The team has moved.').then(ok => { if (ok) { UI.clubm = null; ACT.omclub('home'); SND.play('cheer'); toast(`Welcome to ${T(OL.tid).city}.`); } }); },
-  clubpay: () => omDo('One moment…', { t: 'pay' }, 'Paid back.'),
 })) { const old = ACT[k]; ACT[k] = function (...a) { return OL.open() ? OL.busy ? undefined : f(...a) : old.apply(this, a); }; }
-document.addEventListener('input', e => { if (e.target.id === 'omtix' && OL.open()) $('#clubtix').innerHTML = omClub(OL.tid, () => clubTixBody(+e.target.value), 1); });
-document.addEventListener('change', e => { if (e.target.id === 'omtix' && OL.open()) ACT.clubprice(e.target.value); });
 
 // ==== what a manager can do with a player: { main: the big buttons, manage: [label, value, hint, buttons] } ====
 function olPlayerActs(p) {

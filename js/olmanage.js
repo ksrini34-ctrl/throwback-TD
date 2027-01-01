@@ -48,7 +48,7 @@ const omHush = f => { const n = L.news.slice(); try { return f(); } finally { L.
 const omCityTaken = k => L.teams.some(t => t.id !== me() && t.club?.town === k);
 { const old = clubMoveNo; clubMoveNo = function (o) { return L?.online && !omSet('move') ? 'The commissioner has switched moves to another city off.' : L?.online && omCityTaken(o.to) ? 'Another team plays there already.' : old(o); }; }
 { const old = bookResult; bookResult = function (g, G) { const po = G.po, r = old(g, G); if (L?.online && !g.star) for (const tid of [g.h, g.a]) if (omMine(tid) && T(tid).club && OL.who(tid)) omClub(tid, () => clubPlayed(g, G, po)); return r; }; }
-{ const old = newGame; newGame = function (h, a, o) { const G = old(h, a, o); if (omMine(h) && !L?.college && T(h)?.club) omClub(h, () => { if (G.tm[0].adv) G.tm[0].adv = clubEdge(clubNow(), L.club.tix); if (L.club.st.roof) G.wx = 'clear'; }, 1); return G; }; }
+{ const old = newGame; newGame = function (h, a, o) { const G = old(h, a, o); if (omMine(h) && !L?.college && T(h)?.club) omClub(h, () => { if (G.tm[0].adv) G.tm[0].adv = clubEdge(clubNow()); if (L.club.st.roof) G.wx = 'clear'; }, 1); return G; }; }
 { const old = startOffseason; startOffseason = function (...a) { const r = old(...a); if (L.online) for (const t of L.teams) if (t.club && OL.who(t.id)) omHush(() => omClub(t.id, clubYear)); return r; }; }
 { const old = newSeason; newSeason = function (...a) {
   const y = L.year, r = old(...a); if (L.online) for (const t of L.teams) { if (t.club) omClub(t.id, clubOpen); delete t.kn; delete t.vis; delete t.sf; delete t.scw; if (L.olhand?.[t.id] !== y) { delete t.dep; delete t.omrb; } } return r; // the computer ran this offseason, so it sets the lineup as well
@@ -78,12 +78,10 @@ OM.no = {
   ext: (a, g) => !T(a)[g.k] || !['oc', 'dc'].includes(g.k) ? 'Nobody has that job.' : T(a)[g.k].yrs >= 3 ? 'He has a long contract already.' : '',
   visit: (a, g, p) => p?.tid !== -2 ? 'He is not in this draft any more.' : T(a).kn?.[p.id] ? 'You know everything about him.' : omVisits(a) < 1 ? 'You have used all your visits this year.' : '',
   scout: (a, g, p) => ![0, 1, 2].includes(g.i) || !['', 'pro', 'med'].includes(g.f) ? 'Pick a scout and his work.' : g.p && p?.tid !== -2 ? 'He is not in this draft any more.' : '',
-  tix: (a, g) => g.v >= 20 && g.v <= 400 ? '' : 'Pick a price from $20 to $400.',
   name: (a, g) => omText(g.n, 26) ? '' : 'Enter a name.',
   fix: (a, g) => !['fix', 'seats', 'roof'].includes(g.k) ? 'Pick the work.' : omClub(a, () => clubFixNo(g.k), 1),
-  build: (a, g) => omClub(a, () => clubOf().job ? clubFixNo('fix') : !omPlan(g) ? 'Pick a size.' : clubCost(omPlan(g)) > clubMeans() + .01 ? 'You cannot pay for that yet.' : '', 1),
+  build: (a, g) => omClub(a, () => clubOf().job ? clubFixNo('fix') : !omPlan(g) ? 'Pick a size.' : '', 1),
   move: (a, g) => omClub(a, () => !(g.to in CLUB_CITIES) && !clubChoices().some(x => x.k === g.to) ? 'Pick another city.' : clubMoveNo(omTrip(g)), 1),
-  pay: a => omClub(a, () => Math.min(25, clubOf().cash, clubOf().debt) < .05 ? 'There is nothing to pay back.' : '', 1),
   set: (a, g) => ['dead', 'cpu', 'inj', 'move'].includes(g.k) ? '' : 'Unknown rule.',
 };
 const omPlayHurt = p => { const x = injOf(p), j = p.inj; return !!x?.[5] && j.w <= Math.max(2, Math.ceil(j.t / 2)); }, omVisits = a => VISITS - (T(a).vis || 0);
@@ -106,7 +104,7 @@ OM.do = {
   sch(a, g) { const t = T(a), off = !!O_SCHEME[g.s]; t.coach[off ? 'os' : 'ds'] = g.s; t[off ? 'osch' : 'dsch'] = g.s; if (t.sys) Object.assign(t.sys, off ? { o: g.s, oy: 1 } : { d: g.s, dy: 1 }); },
   hire: (a, g) => olAs(a, () => hireCoord(g.k, g.i)), ext(a, g) { T(a)[g.k].yrs = 3; }, visit(a, g, p) { const t = T(a); t.vis = (t.vis || 0) + 1; (t.kn ||= {})[p.id] = 1; },
   scout(a, g) { (T(a).scw ||= [0, 0, 0])[g.i] = { p: g.p || 0, f: g.f }; },
-  tix: (a, g) => omClub(a, () => { clubOf().tix = Math.round(g.v); }), name: (a, g) => omClub(a, () => { clubOf().st.n = omText(g.n, 26); }), fix: (a, g) => omClub(a, () => clubFix(g.k)), build: (a, g) => omClub(a, () => clubBuild(omPlan(g))), move: (a, g) => omClub(a, () => clubMove(omTrip(g))), pay: a => omClub(a, () => { clubBack(25); }),
+  name: (a, g) => omClub(a, () => { clubOf().st.n = omText(g.n, 26); }), fix: (a, g) => omClub(a, () => clubFix(g.k)), build: (a, g) => omClub(a, () => clubBuild(omPlan(g))), move: (a, g) => omClub(a, () => clubMove(omTrip(g))),
   set(a, g) { (L.olset ||= {})[g.k] = g.on ? 1 : 0; },
 };
 function omMove(m) {
