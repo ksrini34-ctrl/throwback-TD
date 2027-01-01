@@ -10,12 +10,12 @@ Object.assign(MC_ART, {
   plan: '.#########. .#.......#. .#.#.#.#.#. .#.......#. .#.##.##.#. .#.......#. .#.##.##.#. .#.......#. .#.......#. .#########. ...........',
   cup: '..#######.. ###.....### #.#.....#.# #.#.....#.# ###.....### ..#.....#.. ...#...#... ....###.... .....#..... ....###.... ..#######..',
 });
-const GP_NAV = [['home', 'Home', 'view|home', 1], ['me', 'Roster', 'view|roster', 1], ['board', 'Coaching', 'view|coaching', 1], ['swap', 'Trades', 'view|moves', 1], ['sign', 'Free agency', 'view|agency'], ['deal', 'Contracts & draft', 'view|deals'], ['team', 'Team', 'c302team'], ['league', 'League', 'polhub', 1], ['cup', 'Dynasty', 'view|dynasty'], ['settings', 'Settings', 'view|more']];
+const GP_NAV = [['home', 'Home', 'view|home', 1], ['me', 'Team', 'view|roster', 1], ['team', 'Scouting', 'fogo|scouts', 1], ['board', 'Coaching', 'view|coaching'], ['swap', 'Trades', 'view|moves', 1], ['sign', 'Free agency', 'view|agency'], ['deal', 'Contracts & draft', 'view|deals'], ['league', 'League', 'polhub', 1], ['cup', 'Dynasty', 'view|dynasty'], ['settings', 'Settings', 'view|more']];
 const GP = {
   sheet: 0, on: () => typeof ResizeObserver === 'function', // the tests that run without a browser keep the plain page
   mine: () => !!L && !L.college && v2Franchise() && !Tut.on && $('#game').hidden,
   at() { // which button of the menu is open
-    const v = UI.view; if (v === 'roster') return ROS[rosNow()]?.c ? 'board' : 'me';
+    const v = UI.view; if (v === 'roster') return 'me'; if (v === 'foment' || v === 'draft' && UI.sub.dv !== 'past') return 'team';
     return { home: 'home', coaching: 'board', coach: 'board', league: 'league', dynasty: 'cup', more: 'settings', moves: 'swap', trade: 'swap', agency: 'sign', fa: 'sign', deals: 'deal', money: 'deal', draft: 'deal', office: 'swap' }[v] || '';
   },
   rail(cur) {
@@ -60,7 +60,7 @@ function gpHome(o, acts, thin) {
 { const old = screen; screen = function (f) {
   GP.sheet = 1; try { old(f); } finally { GP.sheet = 0; } if (!GP.on()) return;
   const sh = $('#sheet').querySelector?.('.v2shell.hsset'); if (!sh || !GP.mine() || !sh.querySelector(':scope>.v2head>.hsback') || requiredOpen()) return;
-  sh.classList.add('gprail'); sh.querySelector(':scope>.v2head>.v2headteam')?.remove(); const box = document.createElement('div'), h1 = sh.querySelector('h1')?.textContent.trim(); box.innerHTML = GP.rail(h1 === 'Team' ? 'team' : /^Depth/.test(h1) ? 'me' : /^Settings|Uniforms|Keyboard/.test(h1) ? 'settings' : 'league'); sh.prepend(...box.children);
+  sh.classList.add('gprail'); sh.querySelector(':scope>.v2head>.v2headteam')?.remove(); const box = document.createElement('div'), h1 = sh.querySelector('h1')?.textContent.trim(); box.innerHTML = GP.rail(h1 === 'Team report' ? 'team' : /^Depth/.test(h1) ? 'me' : /^Settings|Uniforms|Keyboard/.test(h1) ? 'settings' : 'league'); sh.prepend(...box.children);
 }; }
 
 // ---- College Dynasty: the menu beside the page, like the careers ----

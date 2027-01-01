@@ -1,3 +1,7 @@
+## 4.3.6: Team and Scouting pages
+
+The roster is now the Team page: a depth chart you can reorder, with carries, schemes, practice and health beside it. A new Scouting page holds the scouts (each can work film, a pro day or the medical), the draft board and mentors. Building, renovating and moving a stadium cost nothing.
+
 ## Version 4.3.4 (build 4.9.3): coverage in the box score
 
 Linebackers and defensive backs show catches allowed, throws at them, yards and touchdowns in the box score (`boxLine` in js/box.js).

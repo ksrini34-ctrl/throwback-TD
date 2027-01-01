@@ -36,7 +36,7 @@ const CLUB_CITIES = {
   mex: { city: 'Mexico City', ab: 'MEX', m: 5, love: 60, pay: .2, st: [83, 0], xy: [432, 606], nick: 'Aztecs', col: ['#0f6b4a', '#d8b25a'], side: 'r' },
   lon: { city: 'London', ab: 'LDN', m: 5, love: 46, pay: .15, st: [62, 0], xy: [958, 66], nick: 'Royals', col: ['#3a1f66', '#d9c27a'], side: 'l' },
 };
-const CLUB = { debt: 400, need: 24, sizes: [[50, 'Small'], [60, 'Medium'], [70, 'Large'], [80, 'Huge']], home: 8.5, fix: 45, seats: 35, roof: 150, renovated: 90 };
+const CLUB = { debt: 400, need: 24, sizes: [[50, 'Small'], [60, 'Medium'], [70, 'Large'], [80, 'Huge']], home: 8.5, fix: 0, seats: 0, roof: 0, renovated: 90 };
 const CLUB_MARKET = ['', 'Tiny', 'Small', 'Medium', 'Large', 'Huge'], clubMarket = m => CLUB_MARKET[Math.round(m)];
 const clubOn = () => !!L && !L.college && (!L.mode || L.mode === 'franchise') && !L.online && !L.collegeCareer && !(typeof R23 !== 'undefined' && R23.ex) && me() < 32;
 
@@ -61,7 +61,7 @@ const clubWantAt = (m, fans, q) => 46 + m * 5 + (fans - 50) * .4 + (q - 50) * .0
 function clubCrowdAt(o, p, po) { const want = clubWantAt(o.m, o.fans, o.q) * (po ? 1.25 : 1); return clamp(want * (1.9 - .9 * p / clubFairAt(o.m, o.fans, o.q)), want * .1, o.seats); }
 const clubNow = () => { const c = clubOf(); return { m: clubMk(), fans: c.fans, q: c.st.q, seats: c.st.seats, roof: c.st.roof }; };
 const clubGate = (n, p) => n * (p + 27) / 1000; // millions: the ticket, and food, drinks and parking
-const clubFixedAt = o => ({ sponsors: 10 + o.m * 5 + o.q * .12 + o.fans * .1, costs: 26 + o.seats * .42 + (o.roof ? 5 : 0) });
+const clubFixedAt = o => ({ sponsors: 10 + o.m * 5 + o.q * .12 + o.fans * .1, costs: 0 });
 const clubBest = o => { let b = 20, v = 0; for (let p = 20; p <= 400; p += 5) { const x = clubGate(clubCrowdAt(o, p), p); if (x > v) { v = x; b = p; } } return b; };
 const clubSeason = (o, p) => { const f = clubFixedAt(o); return clubGate(clubCrowdAt(o, p), p) * CLUB.home + f.sponsors - f.costs; }; // a year's profit before the loan
 const clubPriceMood = (p, fair) => clamp((1 - p / fair) * 3, -2.5, 1); // fans gained or lost at one home game because of the price
@@ -76,7 +76,7 @@ function clubPlayed(g, G, po) { // after every game of yours
   c.fans = clamp(c.fans + f + (58 - c.fans) * .012, 5, 100);
 }
 function clubYear() { // the books, once a season is over
-  const c = clubOf(); if (c.y === L.year) return; c.y = L.year; const o = clubNow(), f = clubFixedAt(o), loan = c.debt * .05, back = c.debt ? Math.min(c.debt, Math.max(10, c.debt * .1)) : 0, net = c.now.m + f.sponsors - f.costs - loan;
+  const c = clubOf(); if (c.y === L.year) return; c.y = L.year; c.debt = 0; const o = clubNow(), f = clubFixedAt(o), loan = c.debt * .05, back = c.debt ? Math.min(c.debt, Math.max(10, c.debt * .1)) : 0, net = c.now.m + f.sponsors - f.costs - loan;
   c.cash += f.sponsors - f.costs - loan; c.debt -= back; c.cash -= back; if (c.cash < 0) { c.debt -= c.cash; c.cash = 0; } if (L.champ === me()) c.fans = clamp(c.fans + 8, 5, 100); c.st.q = clamp(c.st.q - 3, 25, 100);
   c.years.unshift({ y: L.year, g: c.now.g, m: c.now.m, a: c.now.g ? c.now.a / c.now.g : 0, s: o.seats, sp: f.sponsors, co: f.costs, loan, net, fans: Math.round(c.fans), p: c.tix, city: T(me()).city }); c.years.length = Math.min(c.years.length, 12); c.now = { g: 0, m: 0, a: 0 };
   news(`${L.year} club books: ${money(Math.abs(net))} ${net >= 0 ? 'profit' : 'loss'}${c.years[0].a ? `, ${Math.round(c.years[0].a * 1000).toLocaleString('en-US')} fans a game` : ''}.`, { bad: net < 0 });
@@ -90,7 +90,7 @@ const clubBack = v => { const c = clubOf(), x = Math.min(v, c.cash, c.debt); c.c
 
 // ---- building ----
 const clubPrice = o => 120 + o.seats * 4.2 + (o.roof ? 140 : 0) + (o.lux ? 120 : 0), clubShare = k => { const c = clubOf(); return k === c.town ? clamp(.15 + c.fans * .004, .15, .55) : clubTown(k).pay; }; // the part your city pays grows with the fans
-const clubCost = (o, k = clubOf().town) => clubPrice(o) * (1 - clubShare(k));
+const clubCost = () => 0; // stadiums cost nothing
 // A new stadium takes one full season. Smaller work is done in time for the next one.
 const clubReady = big => L.year + (big && L.phase !== 'pre' ? 2 : 1);
 function clubFixNo(k) {
@@ -110,7 +110,7 @@ function clubOpen() { // called when a new season starts
 }
 
 // ---- moving ----
-const clubFee = k => Math.round(40 + clubTown(k).m * 15), clubCan = () => ['off', 'pre'].includes(L.phase); // never while a season is being played
+const clubFee = () => 0, clubCan = () => ['off', 'pre'].includes(L.phase); // never while a season is being played
 // How each of the other 31 owners votes. The same plan always gets the same answer, so the page can show it before you ask.
 function clubVote(k, build) {
   const c = clubOf(), to = clubTown(k), last = c.past.at(-1), soon = last && L.year + (L.phase === 'off' ? 1 : 0) - last.y < 5, why = [], add = (x, v) => { if (Math.abs(v) >= .02) why.push([x, v]); return v; };

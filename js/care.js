@@ -81,8 +81,8 @@ function scoutWeek() { // each scout files one report a week
   const seen = [], band = p => gradeShown(p).map(v => ovrOf(v)); for (const s of L.scs) {
     const on = scoutOn(s); if (!on && String(s.at)[0] === '#') s.at = 'Best';
     const p = on || (s.at === 'Late' ? scoutLate(s, seen) : 0) || prospects().filter(p => p.fog >= .15 && !seen.includes(p) && (s.at === 'Best' || s.at === 'Late' ? 1 : s.at === 'Starred' ? p.fav : p.pos === s.at)).sort((x, y) => (y.fav ? 1 : 0) - (x.fav ? 1 : 0) || boardVal(y) + y.fog * .5 - boardVal(x) - x.fog * .5)[0]; if (!p) continue; seen.push(p);
-    const a = band(p), had = Object.keys(WEIGHT[p.pos]).filter(k => knowsAtt(p, k)); p.fog *= 1 - (.24 + s.sk * .032 + (SCOUT_SP[s.sp].includes(p.pos) ? .12 : 0)); p.sc = (p.sc || 0) + 1;
-    L.reps = [{ w: L.week, p: p.id, s: s.ln, k: scoutOrder(p).slice(0, p.sc * 2).filter(k => !had.includes(k)), a, b: band(p) }, ...(L.reps || [])].slice(0, 30); if (on && p.fog < .15) s.at = 'Best';
+    const a = band(p), had = Object.keys(WEIGHT[p.pos]).filter(k => knowsAtt(p, k)), f = s.f === 'pro' && !p.cb || s.f === 'med' && !p.med ? s.f : '', rate = .24 + s.sk * .032 + (SCOUT_SP[s.sp].includes(p.pos) ? .12 : 0); p.fog *= 1 - (f === 'pro' ? Math.min(.8, rate + .12) : f === 'med' ? rate * .5 : rate); if (f === 'pro') p.cb = 1; else if (f === 'med') p.med = 1; else p.sc = (p.sc || 0) + 1; if (p.sc && p.cb && p.med) p.fog = Math.min(p.fog, .12); // film, workout and medical make a full file
+    L.reps = [{ w: L.week, p: p.id, s: s.ln, f, k: (f === 'pro' ? Object.keys(WEIGHT[p.pos]).filter(k => knowsAtt(p, k)) : f ? [] : scoutOrder(p).slice(0, p.sc * 2)).filter(k => !had.includes(k)), a, b: band(p) }, ...(L.reps || [])].slice(0, 30); if (on && p.fog < .15) s.at = 'Best';
   }
 }
 function combine() { // the best 100 run, jump and lift in front of everyone

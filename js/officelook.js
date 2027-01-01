@@ -31,7 +31,7 @@ function foPage(o) {
   const F = FO[o.tab], t = T(me()), r = capRoom(me()), up = o.up === undefined ? o.sec === 'home' ? 'view|home' : 'view|' + F.v : o.up; UI.foTab = o.tab;
   const item = ([k, n]) => foHidden(k) ? '' : `<button class="${k === o.sec ? 'foon' : ''}" ${k === o.sec ? 'aria-current="page"' : ''} data-a="${k === 'home' ? 'view|' + F.v : 'fogo|' + k}">${n}</button>`, foot = foBar(o.foot || []);
   return `<div class="fo fopage" style="--tc:${t.c1};--tc2:${t.c2}">
-    <button class="foid" data-a="c302team" title="Team page">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
+    <button class="foid" data-a="c302team" title="Team report">${helmet(t, 52)}<span><b>${esc(t.name)}</b><small>${recStr(t)}</small></span></button>
     <nav class="fonav" aria-label="${F.n}"><h2>${F.n}</h2>${F.s.map(([h, a]) => `${h ? `<h3>${h}</h3>` : ''}${a.map(item).join('')}`).join('')}</nav>
     <div class="foswaps" role="group" aria-label="Front office">${Object.values(FO).map(x => `<button class="foswap ${x === F ? 'foon' : ''}" ${x === F ? 'aria-current="true"' : ''} data-a="view|${x.v}"><b>${x.n}</b></button>`).join('')}</div>
     <div class="fosave"><button data-a="view|home">Home</button>${manualSaveButton()}</div>
@@ -281,4 +281,4 @@ document.addEventListener('keydown', e => { // number keys open the pages of the
 // On a phone the menu is one row: keep the page you are on in sight.
 { const old = render; render = function () { old(); const n = $('#app .fonav'), b = n?.querySelector('.foon'); if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }; }
 // The team page opens each tab on its own.
-c302TeamMenu = function () { return v2Shell('Team', L.year + ' · ' + esc(weekLabel()), tmPage(c302Menu([['view|roster', 'Roster', 'Players, depth and health'], ['view|coaching', 'Coaching', 'Goals, schemes and staff'], ...Object.values(FO).map(x => ['view|' + x.v, x.n, x.d]), ['view|dynasty', 'Dynasty', 'Team history and legacy']])), polBtn('close', 'Back')); };
+c302TeamMenu = function () { return v2Shell('Team report', L.year + ' · ' + esc(weekLabel()), tmPage(c302Menu([['view|roster', 'Roster', 'Players, depth and health'], ['view|coaching', 'Coaching', 'Goals, schemes and staff'], ...Object.values(FO).map(x => ['view|' + x.v, x.n, x.d]), ['view|dynasty', 'Dynasty', 'Team history and legacy']])), polBtn('close', 'Back')); };

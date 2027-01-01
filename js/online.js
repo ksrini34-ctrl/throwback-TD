@@ -210,7 +210,7 @@ function olPages() {
 const olKeep = () => { const u = olUI(); for (const [id, k] of [['ol-name', 'name'], ['ol-who', 'who'], ['ol-code', 'code']]) { const e = document.getElementById(id); if (e && e.id === id) u[k] = e.value; } return u; };
 
 // ==== the league pages ====
-const OL_TABS = [['home', 'Home'], ['team', 'Rosters'], ['trades', 'Trades'], ['league', 'League'], ['people', 'Managers']];
+const OL_TABS = [['home', 'Home'], ['team', 'All rosters'], ['trades', 'Trades'], ['league', 'League'], ['people', 'Managers']];
 const olTag = tid => { const w = OL.who(tid); return w ? ` <i class="ol-who">${esc(w.you ? 'You' : w.name)}</i>` : ''; }, olTeam = (tid, z = 26) => `${helmet(T(tid), z)} ${esc(tname(tid))}${olTag(tid)}`;
 const olOffers = () => OL.info.trades.filter(t => t.status === 'open' && !t.mine);
 function olGame(g) { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''}">${olTeam(t)}<b>${s ?? ''}</b></span>`; return `<div class="ol-game">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}</div>`; }

@@ -8,7 +8,7 @@ Object.assign(MC_ART, {
 const OC = { id: '', msgs: [], seen: 0, last: 0, at: 0, news: null, newsAt: 0, off: 0 };
 
 // ==== the frame ====
-const OC_ICON = { home: 'home', gm: 'deal', team: 'me', trades: 'swap', fa: 'sign', chat: 'chat', league: 'league', people: 'people' }, ocNew = () => OC.id === OL.id ? OC.msgs.filter(m => !m.you && !m.old && m.id > OC.seen).length : 0;
+const OC_ICON = { home: 'home', run: 'me', scouting: 'team', gm: 'deal', team: 'me', trades: 'swap', fa: 'sign', chat: 'chat', league: 'league', people: 'people' }, ocNew = () => OC.id === OL.id ? OC.msgs.filter(m => !m.you && !m.old && m.id > OC.seen).length : 0;
 const ocLabel = () => 'Chat' + (ocNew() ? ` (${ocNew()})` : '');
 function ocFrame(html) {
   if (typeof ResizeObserver !== 'function') return html; const all = mcParse(html), sh = all?.querySelector?.('.v2shell'), head = sh?.querySelector(':scope>.v2head'), body = sh?.querySelector(':scope>.v2body'), tabs = body?.querySelector(':scope>.pol-tabs'); if (!tabs || !head) return html;

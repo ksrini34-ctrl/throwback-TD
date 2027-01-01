@@ -1,9 +1,10 @@
 // Online leagues: the pages where you run your own team, in the frame of js/oltrade.js, and what a manager can do on a player's page
 // (olPlayerActs, drawn by js/playerlook.js). What is allowed and what happens is in js/olmanage.js.
-OT_TABS.run = { n: 'My team', go: 'omgo', home: 'depth', nav: [['On the field', [['depth', 'Depth chart'], ['carries', 'Carries']]], ['During the week', [['health', 'Practice and health'], ['growth', 'Mentors and growth']]], ['The staff', [['coach', 'Schemes and coaches'], ['scout', 'Scouting']]], ['The club', [['club', 'Stadium and city']]]] };
-OL_TABS.splice(OL_TABS.findIndex(x => x[0] === 'team'), 0, ['run', 'My team']);
+OT_TABS.run = { n: 'Team', go: 'omgo', home: 'depth', nav: [['On the field', [['depth', 'Roster'], ['carries', 'Carries'], ['coach', 'Schemes and coaches']]], ['During the week', [['health', 'Practice and health']]], ['The club', [['club', 'Stadium and city']]]] };
+OT_TABS.scouting = { n: 'Scouting', go: 'omgo', home: 'scout', nav: [['', [['scout', 'Scouting'], ['growth', 'Mentors and growth']]]] };
+OL_TABS.splice(OL_TABS.findIndex(x => x[0] === 'team'), 0, ['run', 'Team'], ['scouting', 'Scouting']);
 
-const omPage = (sec, t, o) => otPage({ tab: 'run', sec, t, ...o, body: o.body });
+const omPage = (sec, t, o) => otPage({ tab: ['scout', 'growth'].includes(sec) ? 'scouting' : 'run', sec, t, ...o, body: o.body });
 const omEnergy = p => `<span class="omen" title="Energy ${Math.round(p.cond)}%">${foMeter(p.cond, 100, p.cond < 60 ? 'badc' : p.cond < 80 ? 'flag' : 'good')}<small>${Math.round(p.cond)}%</small></span>`;
 const omSuit = (p, pos, i) => olAs(OL.tid, () => schemeFit(p, schemeOf(coach(), pos)) + seatSay(p, i)), omFitTag = (p, pos, i) => { if (pos === 'K' || p.rand) return ''; const [w, c] = fitW(omSuit(p, pos, i)); return `<u class="fotag ${c === 'badc' ? 'fored' : c ? '' : 'foquiet'}">${w} fit</u>`; };
 const omBox = (t, txt, ...b) => foBox(t, `<p class="oesay">${txt}</p>${b.length ? `<div class="ombtns">${foBar(b).join('')}</div>` : ''}`), omFav = { key: () => 'td-ol-stars-' + OL.id, get() { try { return JSON.parse(localStorage.getItem(this.key())) || []; } catch (e) { return []; } }, flip(id) { const a = this.get(), b = a.includes(id) ? a.filter(x => x !== id) : [...a, id].slice(-60); try { localStorage.setItem(this.key(), JSON.stringify(b)); } catch (e) { } } };
@@ -14,7 +15,7 @@ const OR = {
     const tid = OL.tid, lu = omLine(tid), ups = omUps(tid), c = T(tid).coach, own = T(tid).dep;
     const row = (p, pos, i) => `<button class="forow omseat" data-a="omseat|${pos}|${i}"><em>${esc(omLabel(pos, i, p, lu))}</em>${p.rand ? '<span></span>' : face(p)}<span class="fon"><b>${p.rand ? 'Nobody' : esc(full(p))}</b><small>${p.rand ? 'A fill-in plays here' : `Age ${p.age}${p.inj?.play ? ', plays hurt' : ''}`}</small></span>${omFitTag(p, pos, i)}${p.rand ? '' : omEnergy(p)}<strong>${p.rand ? '' : polOverall(p)}</strong></button>`;
     const side = (n, ks) => foBox(n, foList(ks.flatMap(pos => lu[pos].map((p, i) => row(p, pos, i))), 1));
-    return omPage('depth', 'Depth chart', { sub: 'Press a spot to choose who plays there', foot: [btn('oltab|team', 'Whole roster'), btn('ombest', 'Set the best lineup', own || ups.length ? 'go' : '')], body: oeWarn(tid)
+    return omPage('depth', 'Roster', { sub: 'Press a spot to choose who plays there', foot: [btn('oltab|team', 'Whole roster'), btn('ombest', 'Set the best lineup', own || ups.length ? 'go' : '')], body: oeWarn(tid)
       + (ups.length ? foBox('Ready to step in', foList(ups.slice(0, 5).map(u => `<button class="forow" data-a="omseatgo|${u.pos}|${u.i}|${u.in.id}">${foChip(u.in.pos, foSpot(u.in))}${face(u.in)}<span class="fon"><b>${esc(full(u.in))}</b><small>${polOverall(u.in)} overall, for ${u.out.rand ? 'an empty spot' : `${esc(nm(u.out))}, ${polOverall(u.out)}`}</small></span><u class="fotag">Put him in</u></button>`), 1)) : '')
       + `<div class="fotwo">${side(`Offense <i>${c.os}</i>`, OFF_POS)}${side(`Defense <i>${c.ds}</i>`, [...DEF_POS, 'K'])}</div>${foNote(own ? 'You picked this lineup. A player you picked gets his spot back when he is healthy again.' : 'The computer puts your best healthy players in every week. Once you choose somebody for a spot, he keeps it.')}` });
   },
@@ -58,7 +59,7 @@ olBodies.run = () => (OR[olUI().or] || OR.depth)();
 
 // ==== getting around, and the small cards ====
 const omGo = or => { if (OL.busy || !OL.open()) return; Object.assign(olUI(), { page: 'run', or }); closeModal(); olDraw(1); }, omBack = p => { if (OL.open() && P(p)) olCard(P(p)); };
-{ const old = ACT.oltab; ACT.oltab = function (k) { if (k === 'run' && OL.open() && !OL.busy) olUI().or = 'depth'; old.call(this, k); }; }
+{ const old = ACT.oltab; ACT.oltab = function (k) { if ((k === 'run' || k === 'scouting') && OL.open() && !OL.busy) { olUI().or = k === 'run' ? 'depth' : 'scout'; k = 'run'; } old.call(this, k); }; }
 function omSeatCard(pos, i) {
   const lu = omLine(OL.tid), cur = lu[pos][i], a = roster(OL.tid).filter(p => p.pos === pos).sort((x, y) => healthy(y) - healthy(x) || raw(y) - raw(x)), ask = !omReal() && SEATS[pos] ? `Asks for ${andList(seatAsk(pos, i, cur).map(k => ATTR[k].toLowerCase()))}.` : 'Choose who plays here.';
   foDlg(`<h2>${pos === 'RB' ? ['Main back', 'Second back'][i] : esc(omLabel(pos, i, cur, lu))}</h2><p>${ask}</p>${foList(a.map(p => { const at = lu[pos].indexOf(p); return `<button class="forow omseat" data-a="${p === cur ? 'olcard|' + p.id : `omseatgo|${pos}|${i}|${p.id}`}" ${healthy(p) || p === cur ? '' : 'disabled'}><em>${p === cur ? 'Now' : !healthy(p) ? p.inj ? `Out ${p.inj.w}w` : p.rest ? 'Resting' : 'Out' : at >= 0 ? 'Starts' : 'Bench'}</em>${face(p)}<span class="fon"><b>${esc(full(p))}</b><small>Age ${p.age}${pos === 'DB' ? p.nat === 'S' ? ', safety' : ', corner' : pos === 'DL' ? p.spot === 'EDGE' ? ', edge' : ', inside' : ''}</small></span>${omFitTag(p, pos, i)}${omEnergy(p)}<strong>${polOverall(p)}</strong></button>`; }), 1) || foNone('You have nobody at this position.')}`, [btn('close', 'Back'), pos === 'DL' && !cur.rand && !omReal() ? btn('omspot|' + cur.id, cur.spot === 'EDGE' ? `Move ${esc(cur.ln)} inside` : `Move ${esc(cur.ln)} to the edge`) : '', cur.rand ? '' : btn('olcard|' + cur.id, 'See ' + esc(cur.ln))]);

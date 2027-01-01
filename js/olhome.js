@@ -3,7 +3,7 @@
 MC_ART.crown = '........... #....#....# ##..###..## ##..###..## ########### ########### ########### ########### ........... ########### ###########';
 OL_TABS.push(['set', 'Settings']);
 Object.assign(OC_ICON, { run: 'board', set: 'settings', gm: 'deal' });
-const OH_ORDER = ['home', 'gm', 'run', 'team', 'trades', 'fa', 'league', 'chat', 'people', 'set'], OH_MORE = ['team', 'league', 'people', 'set'], ohSort = k => (OH_ORDER.indexOf(k) + 1 || 50); // OH_MORE: not in the bar of a phone
+const OH_ORDER = ['home', 'gm', 'run', 'scouting', 'team', 'trades', 'fa', 'league', 'chat', 'people', 'set'], OH_MORE = ['team', 'league', 'people', 'set'], ohSort = k => (OH_ORDER.indexOf(k) + 1 || 50); // OH_MORE: not in the bar of a phone
 const ohTabs = () => { const n = olOffers().length; return [OL_TABS[0], ...olMore(), ...OL_TABS.slice(1)].map(([k, t]) => [k, k === 'trades' && n ? `Trades (${n})` : t]).sort((a, b) => ohSort(a[0]) - ohSort(b[0])); };
 const ohRail = () => { const t = T(OL.tid); return `<div class="mcid">${helmet(t, 56)}<div><b>${esc(t.name)}</b><small>${recStr(t)}, ${POL_RANK()}</small></div></div><div class="mcsave"><button class="r232-save" data-a="olexit">All leagues</button></div><nav class="cxnav mcnav gpnav" aria-label="Online league">${ohTabs().map(([k, n]) => `<button class="v2btn ${OH_MORE.includes(k) ? 'gpwide' : ''} ${k === 'home' ? 'selected' : ''}" ${k === 'home' ? 'aria-current="page"' : ''} data-a="oltab|${k}">${mcIcon(OC_ICON[k] || 'star')}<span>${esc(n)}</span></button>`).join('')}</nav>`; };
 
@@ -38,7 +38,7 @@ function ohWaits() {
   if (n) out.push([`You are ${n} over the roster limit. Choose who to cut before your next game, or the computer does it when the week is simmed.`, 'team', 'Your roster']);
   if (olDrafting()) out.push(['The draft is on.', 'gm', 'Open the draft']);
   if (of.length) out.push([of.length === 1 ? `${esc(OL.who(of[0].a)?.name || tname(of[0].a))} sent you a trade offer.` : `You have ${of.length} trade offers.`, 'trades', 'See the offer' + (of.length > 1 ? 's' : '')]);
-  if (ups.length) out.push([`${esc(full(ups[0].in))} is better than ${ups[0].out.rand ? 'the fill-in' : esc(nm(ups[0].out))} in your lineup.`, 'run', 'Depth chart']);
+  if (ups.length) out.push([`${esc(full(ups[0].in))} is better than ${ups[0].out.rand ? 'the fill-in' : esc(nm(ups[0].out))} in your lineup.`, 'run', 'Roster']);
   if (men.length && men.every(g => olRes(g))) out.push(['Everybody has played. You can sim the week.', '', '']); else if (OL.info.boss) { const o = olOverWho().trim(); if (o) out.push([o, '', '']); }
   return out;
 }
