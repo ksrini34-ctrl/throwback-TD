@@ -1,0 +1,24 @@
+/* One bar: the two teams with their timeouts, then quarter and clock, down and distance, and the ball spot. */
+#sb .tm>span{display:flex;flex-direction:column;justify-content:center;gap:3px}
+#sb .tos{display:flex;gap:3px;font-style:normal}#sb .tos u{width:9px;height:4px;background:currentColor;opacity:.25;text-decoration:none}#sb .tos u.on{opacity:1}
+#sb .mid{gap:0;min-width:0}
+#sb .mid .sbc{display:flex;align-items:center;justify-content:center;gap:8px;align-self:stretch;padding:0 clamp(8px,1.6vw,22px)}
+#sb .mid .sbc+.sbc{border-left:2px solid rgba(255,255,255,.16)}
+#sb .mid .dd{color:#fff}
+/* play hurt or sit */
+.hurtcard .hurtman{display:flex;align-items:center;gap:14px;margin-bottom:12px}.hurtcard .hurtman img{width:72px;height:auto}.hurtcard .hurtman h2{margin:0}.hurtcard .hurtman p{margin:4px 0 0}
+/* the report after a game */
+#sheet:has(.gmrr){max-width:min(900px,96vw)}
+.gmrr .gmrh small{color:var(--dim);font-size:16px}.gmrr .gmrh h2{margin:0 0 10px;font:400 36px/1 var(--head);text-transform:uppercase;color:var(--title)}
+.gmrsc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gmrsc>div{display:flex;align-items:center;gap:10px;padding:6px 12px;border-left:6px solid var(--tc);background:var(--deep);min-width:0;opacity:.75}.gmrsc>div.won{opacity:1;box-shadow:inset 0 -3px 0 var(--flag)}
+.gmrsc img{width:44px;height:auto;flex:none}.gmrsc span{flex:1;min-width:0;font:400 24px/1 var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gmrsc b{font:400 44px/1 var(--head)}
+.gmrstar{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--deep);border-left:6px solid var(--tc);margin-bottom:12px}
+.gmrstar>img{width:68px;height:auto;flex:none}.gmrstar>div{flex:1;min-width:0}.gmrstar small{color:var(--flag);font-size:15px}.gmrr .gmrstar h3{margin:2px 0;font:400 30px/1 var(--head)}.gmrstar i,.gmrman i{font-style:normal;color:var(--dim);font-size:.7em}.gmrr .gmrstar p{margin:0;font-size:16px}.gmrstar>.gmrl{font-size:46px}
+.gmrcols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px 22px;align-items:start}
+.gmrr h3{margin:8px 0 6px;font:400 22px/1 var(--head);text-transform:uppercase;color:var(--title)}
+.gmrplays{list-style:none;margin:0;padding:0}.gmrplays li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.25}.gmrplays small{color:var(--dim)}.gmrplays b{font:400 19px/1 var(--head)}
+.gmrgr{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:2px 6px;align-items:center;text-align:center}.gmrgr>span{text-align:left;font-size:16px}.gmrgr em{font:400 19px/1 var(--head);font-style:normal;color:var(--dim)}
+.gmrl{font:400 24px/1 var(--head);color:var(--ink);text-align:center;min-width:34px}.gmrl.hi{color:var(--good,#7af095)}.gmrl.ok{color:var(--flag)}.gmrl.lo{color:var(--bad,#ff7a6b)}
+.gmrman{display:flex;gap:10px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line);font-size:16px}.gmrman>span{flex:1;min-width:0}.gmrman small{display:block;color:var(--dim);font-size:14px}
+@media(max-width:700px){.gmrcols{grid-template-columns:minmax(0,1fr)}.gmrsc span{font-size:19px}.gmrsc b{font-size:34px}.gmrsc img{width:32px}.gmrsc>div{gap:6px;padding:5px 8px}}
