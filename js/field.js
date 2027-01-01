@@ -97,7 +97,7 @@ const BACKWARD = 2; // yards behind the passer from which a pass you aim turns i
 // Scrambles. go and lat: how fast he gets moving and slides along the line, from agility 1 to 10. look: seconds between looks for a better way out.
 // slip: the chance to spin off the first man who reaches him behind the line. late: how much longer cover men take to see it. edge: a step more speed until he is across the line, past: what is left of it down the field.
 const qbSpd = s => 1 + 9 * Math.pow(clamp((s - 1) / 9, 0, 1), .7); // QBs run on a curve: a slow one stays near 1, a fast one reaches 10
-const SCR = { go: [30, 46], lat: [5.4, 8.4], look: .1, slip: [.40, .70], late: 1, edge: [1.14, 1.2], past: 1.02, reach: 13 };
+const SCR = { go: [44, 60], lat: [6.8, 9.4], look: .1, slip: [.64, .8], late: 1.4, edge: [1.3, 1.22], past: 1.05, reach: 13 };
 const FAN = 1.8; // how far outside the runner the third man and beyond aim, in yards
 const ADAPT = [.3, .6, .9, 1.35, 1.6], SHOW = [.95, .75, .45, .12, .05];
 const kickLv = () => Math.min(dLv(), 3.4); // kicks get only a little harder past Legend, so wind and meters stay playable
@@ -182,7 +182,7 @@ const F = {
     if (lb[1].zone && !lb[1].rush && !gl && !box && chance(IQ.fake * this.iq())) lb[1].x = lb[1].hx = L0 + 2.7; // a fake: he looks like a blitzer and drops at the snap
     if(call.book)tt304DefAlign(this,call,lb,cb1,cb2,ss,fs,sd,str);
     this.def = this.ents.filter(e => e.sd); for (const e of this.def) e.ck = e.r === 'DB' && !G.tut ? Math.min(1.9, covEdge(D, e.p) + dAt(TOUGH)) : 0, e.pk = Math.min(1.2, e.ck - dAt(TOUGH) * .85); this.jumper();
-    this.doubleUp(cov);
+    this.doubleUp(cov); this.sitOn();
     // Keep going deep and the backs line up off you and stay over the top. That gives you the short throws.
     const dh = this.off = this.gl > .3 || two ? 0 : this.deepHab(); if (dh) for (const e of this.def) if (e.r === 'DB' && !e.rush && (e.man || e.zone?.x > L0 + 13)) e.x = e.hx = Math.min(114.5, e.x + (e.cb ? 5 : 4) * dh);
     // The deep men lean toward the receiver who worries them most: the best one, or whoever is hurting them today. That leaves more room on the other side.
@@ -193,6 +193,12 @@ const F = {
     if (long && !gl && chance(ds === 'Pressure Front' ? .4 : .22)) { const s = chance(.5) ? -1 : 1, q = this.def.filter(e => e.r === 'DL' && e.rush && (e.y - MID) * s > 0).sort((a, b) => (a.y - b.y) * s); if (q.length === 2) { this.stunt = 1; q[0].lane = MID + s * 4.8; q[1].lane = MID + s * .8; q[1].wait = .28; } }
     for (const e of this.def) if (e.rush) { const quick = e.ag * .5 + e.spd * .5, pow = e.pr * .6 + ((e.p.wt || 270) - 255) * .05; e.mv = chance(clamp(.5 + (quick - pow) * .12 + (Math.abs(e.y - MID) > 3 ? .18 : -.18), .12, .88)) ? 'speed' : 'power'; } for (const e of this.def) if (e.r === 'DB') e.spd += .3; this.st = 'pre'; this.lineT = 0; const c = this.camGoal(L0 - 1); if (Math.abs(c - this.cam) > 45) { this.cam = c; this.camV = 0; } this.camTo = c; this.aim = null; this.carrier = this.qb; this.moves = 0; this.passing = true;
     this.rb.run = this.routePts(this.rb, RUNS[play.run || 'inside']); for (const e of this.elig) { e.route = this.routePts(e); e.cut = e.r === 'R' ? Math.min(.98, .48 + e.ag * .06) : Math.min(.97, .39 + this.O.e(e.p, e.p.att.rte ? 'rte' : 'hnd') * .02 + e.ag * .035); }
+  },
+  // Lean on the pass, the run, one back or your legs and they sit on it: tighter cover and a faster rush, or blocks shed and linebackers a step quicker.
+  sitOn() {
+    const G = this.G, l = this.two || this.ret || G.tut ? { pass: 0, run: 0, qb: 0 } : leanOn(G); if (this.rb && !this.ret) l.run = Math.max(l.run, runnerHeat(G, this.rb.p)); this.lean = l;
+    for (const e of this.def) { if (e.r !== 'DL') e.ck = (e.ck || 0) + .6 * l.pass; if (e.r === 'LB') e.spd *= 1 + .06 * l.run; }
+    const k = l.pass > .4 ? 'pass' : l.run > .4 ? 'run' : null, j = G.sat || (G.sat = [{}, {}]); if (k && !j[G.poss][k]) { j[G.poss][k] = 1; say(G, 'The defense is sitting on the ' + k); }
   },
   // Feed one man and they send a second defender to shadow him, and fight him harder for the ball. That leaves someone else freer.
   doubleUp() {
@@ -324,7 +330,7 @@ const F = {
         d.y += dir; o.y += dir; d.ttFight=(d.ttFight||0)+dt; o.ttFight=d.ttFight; o.x += ((d.x - .85) - o.x) * .07; o.y += (d.y - o.y) * .07; d.vx = d.vy = o.vx = o.vy = 0;
         const passed = running && this.carrier.x > d.x + 1.2; if (d.et <= 0 || d.stun > 0 || passed || this.dist(d, o) > 2.2) { d.eng = null; o.eng = null; d.free = this.pt; o.stun = passed ? 0 : .75; d.imm = running || !this.passing ? .7 : clamp(.7 + (d.won = (d.te || 0) - (o.te || 0) - TRENCH.mid) * TRENCH.free, .35, 1.3); if (!running && this.passing && !this.presser) { this.presser = d; this.beat = o; } d.blk = null; } continue; }
       if (d.imm > 0) { d.imm -= dt; continue; } if (d.stun > 0) continue;
-      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6); if (run) d.et = this.runBlock(o, d, d.et); break; } }
+      for (const o of this.ents) { if (o.sd || o === this.carrier || o.eng || o.stun > 0 || (this.passing && !running && o.r !== 'OL') || o === this.qb || (o.job && this.t0 < .4)) continue; if (this.dist(o, d) < 1.05) { d.eng = o; o.eng = d; const run = running || !this.passing, big = o.r === 'OL' || o.r === 'E'; d.et = (run ? clamp(2.6 + (o.rb - d.rn) * .22 + this.late + expo(.65), .6, 4.5) : clamp(HOLD + (o.pb - d.pr) * .22 + this.late + (d.mv === 'power' ? .15 + expo(.7) : expo(1.05)), .65, 6)) * this.D.hold * (run ? 1 : this.D.heat ?? 1) * (this.passing ? 1 : 1 + GOAL.run * this.gl) * (big ? 1 : .6) * (1 - (run ? .3 * (this.lean?.run || 0) : .25 * (this.lean?.pass || 0))); if (run) d.et = this.runBlock(o, d, d.et); break; } }
     }
   },
   // The widest free defender on the side the runner is heading for. He keeps his outside shoulder free and turns the run back in to the others.
@@ -479,12 +485,12 @@ const F = {
     return best;
   },
   // A man in man coverage has his back to the quarterback, so he sees a scramble late.
-  scramble() { if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.slot = this.escape(); this.lookT = SCR.look; this.spun = 0; this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : (rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) + (e.man ? .4 : .12)) * SCR.late * this.D.react; this.ui.carrying(); } },
+  scramble() { if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.slot = this.escape(); this.lookT = SCR.look; this.spun = 0; this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : (rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) + (e.man ? .4 : .12)) * SCR.late * this.D.react * (1 - .6 * (this.lean?.qb || 0)); this.ui.carrying(); } },
   contact(dt, running) {
     const c = this.carrier; for (const d of this.def) {
       if (d.eng || d.stun > 0) continue; const r = this.dist(d, c); if (r > 1.02) continue;
       if (c === this.qb && !this.scram) { if (!this.passing) { if (r > .6) continue; } if (chance(.1 + this.O.e(c.p, 'poi') * .009 + c.ag * .009)) { d.stun = 1.2; continue; } this.res.k = 'sack'; return this.dead('sack', d); }
-      if (d.bite > 0 || d.tried > this.pt - .4) continue; if (this.dv) return this.diveHit(d); d.tried = this.pt; if (c === this.qb && this.scram && !this.spun && c.x < this.los + .5) { this.spun = 1; if (chance(clamp(byAgi(SCR.slip, c.ag) - (d.tk - 6) * .03, .05, .7) * (.55 + .45 * this.D.react))) { d.stun = .7; this.res.brk = (this.res.brk || 0) + 1; (this.res.miss || (this.res.miss = [])).push(d.p); SND.play('shed'); this.dust(c, 8); buzz(20); continue; } } if (this.cutSlip && this.cutT > 0 && chance(.04 + c.ag * .03)) { this.cutSlip=false; continue; } if ((this.hes || this.burst > 0) && chance(this.hes && !(d.hz > 0) ? .1 : .16 + .19 * agi01(c.ag))) continue; // lateral repositioning is not a free broken tackle
+      if (d.bite > 0 || d.tried > this.pt - .4) continue; if (this.dv) return this.diveHit(d); d.tried = this.pt; if (c === this.qb && this.scram && !this.spun && c.x < this.los + .5) { this.spun = 1; if (chance(clamp(byAgi(SCR.slip, c.ag) - (d.tk - 6) * .03, .05, .88) * (1 - .4 * (this.lean?.qb || 0)) * (.55 + .45 * this.D.react))) { d.stun = .7; this.res.brk = (this.res.brk || 0) + 1; (this.res.miss || (this.res.miss = [])).push(d.p); SND.play('shed'); this.dust(c, 8); buzz(20); continue; } } if (this.cutSlip && this.cutT > 0 && chance(.04 + c.ag * .03)) { this.cutSlip=false; continue; } if ((this.hes || this.burst > 0) && chance(this.hes && !(d.hz > 0) ? .1 : .16 + .19 * agi01(c.ag))) continue; // lateral repositioning is not a free broken tackle
       const pw = (c.p.att.pow ? this.O.e(c.p, 'pow') : 4) + clamp(((c.p.wt || 205) - (d.p.wt || 225)) * .018, -1.2, 1.2); if (!this.hitAt) this.hitAt = c.x;
       // A strong runner can shake off the first arm tackle, but only when one man is trying. Power against tackling decides it.
       if ((!this.broke || (this.gave && this.broke < 2 && c.x > this.los + 8)) && c !== this.qb && !this.def.some(e => e !== d && !e.eng && !(e.stun > 0) && this.dist(e, c) < (this.gave && c.x > this.los + RUN.past ? 1.4 : 1.9)) && chance(clamp(.03 + (pw - d.tk) * .016, .005, .1) + (this.gave && c.x > this.los + RUN.past ? clamp(RUN.arm + (pw - d.tk) * .02, .06, .45) : 0) * (1 - .6 * this.gl))) { this.broke = (this.broke || 0) + 1; this.brokeAt = this.pt; d.stun = .8; c.vx *= this.gave && c.x > this.los + RUN.past ? .7 : .4; if (c.rs) c.rs *= .4; this.res.brk = (this.res.brk || 0) + 1; (this.res.miss || (this.res.miss = [])).push(d.p); SND.play('shed'); this.dust(c, 8); buzz(20); continue; }
