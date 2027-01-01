@@ -129,3 +129,11 @@ function callLean(G) {
   this.pw = this.st === 'live' ? (this.pw || 0) + (want - (this.pw || 0)) * .18 : 0;
   if (this.pw > .01) { this.g.fillStyle = `rgba(0,0,0,${this.pw.toFixed(2)})`; this.g.fillRect(0, 0, this.VW, VH); }
 }; }
+
+// ==== faster passes ====
+// The ball gets there in PASS_TIME of the old time. Arm strength counts as it did. Defenders break on it sooner too, so catches are not much easier.
+const PASS_TIME = .76;
+{ const old = F.airTime; F.airTime = function (d, bullet) { return old.call(this, d, bullet) * PASS_TIME; }; }
+{ const old = F.defend; F.defend = function (e, dt, running) { // they break on it sooner and close faster while it is in the air
+  const fresh = e.br === undefined, spd = e.spd; if (this.st === 'air' && !this.hail) e.spd = spd * 1.18; old.call(this, e, dt, running); e.spd = spd; if (fresh && e.br > 0) e.br *= PASS_TIME * .6;
+}; }
