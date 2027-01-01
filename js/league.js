@@ -13,7 +13,7 @@ const recStr = t => t.w + '-' + t.l + (t.t ? '-' + t.t : '');
 // diff: on the field, gd: as a general manager, start: index into STARTS (left out = whatever the dice give).
 function createLeague(myTid, diff, gd = diff, start, year = 2026) {
   NEXT_ID = 1;
-  L = { v: 1, ratingScale: 2, year, me: myTid, diff, gd, names: TEAM_SET, phase: 'pre', week: 1, round: 0, teams: [], pl: {}, picks: [], news: [], inbox: [], promises: [], hist: [], rep: 50, legacy: [], offers: {}, rel: {}, set: { q: 180, assist: 1, sound: 1, crowd: 1, tempo: 1, kr: 0, rep: 1, pu: 0 }, kr0: 1, pu0: 1, recs: {}, links: [], tree: [], eid: 1 };
+  L = { v: 1, gv: 2, ratingScale: 2, year, me: myTid, diff, gd, names: TEAM_SET, phase: 'pre', week: 1, round: 0, teams: [], pl: {}, picks: [], news: [], inbox: [], promises: [], hist: [], rep: 50, legacy: [], offers: {}, rel: {}, set: { q: 180, assist: 1, sound: 1, crowd: 1, tempo: 1, kr: 0, rep: 1, pu: 0 }, kr0: 1, pu0: 1, recs: {}, links: [], tree: [], eid: 1 };
   TEAM_DATA.forEach((d, i) => { L.teams.push({ id: i, city: d[0], name: d[1], ab: d[2], c1: d[3], c2: d[4], conf: i >> 4, div: (i >> 2) & 3, w: 0, l: 0, t: 0, pf: 0, pa: 0, dw: 0, dl: 0, last: ri(0, 31), coach: makeCoach(), oc: makeCoord('oc'), dc: makeCoord('dc'), rb: { split: 65 } }); L.rel[i] = 0; });
   permanentCoach();
   for (const t of L.teams) genRoster(t.id);
