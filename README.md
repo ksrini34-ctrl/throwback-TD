@@ -1,3 +1,7 @@
+## Version 4.2.1 (build 4.7.1): the computer plays for you in an online game
+
+When two people meet in an online league, either one can hand their team to the computer for that game, and the commissioner can do it for anybody (Commissioner, Computer control). The other one then plays against the computer. js/olcpu.js, tests/olcpu-browser.cjs. Database: `live_open` and `league_cpu_side` in supabase/schema.sql.
+
 ## 3.22.0 — Player acquisition and friends
 
 Direct player trade packages, friend DMs, invite banners and an all-new free agency browser. [Release and deployment notes](docs/UPDATE-3.22.0.md).
