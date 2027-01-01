@@ -23,6 +23,9 @@ Object.assign(LV, {
     if (!d || d.u === this.me || !Array.isArray(d.m) || !this.on) return; const t = this.now(); if (this.fan && !d.m.some(m => m && ['set', 'f', 's', 'st', 'say'].includes(m.k))) return; // only the side that plays matters to a fan
     this.heardAt = t; const known = (this.seen ||= new Map()).get(d.u) || this.seen.set(d.u, new Set()).get(d.u), fresh = d.m.filter(m => m && typeof m.c === 'number' && !(m.i && known.has(m.i))); for (const m of fresh) if (m.i) known.add(m.i); if (known.size > 600) for (const i of [...known].slice(0, 300)) known.delete(i); if (!fresh.length) return;
     const first = d.u !== this.peer;
+    if (first && this.fan && this.peer && !fresh.some(m => m.k === 'f' || m.k === 'set')) { // a last word from the side that has just stopped playing must not take the clock back
+      for (const m of fresh) if (m.k === 'st') this.get(); else if (m.k === 'say') toast(String(m.x).slice(0, 160)); return;
+    }
     if (first) { // somebody else has the ball now, on a clock of their own: what still waits to be shown keeps its time
       const was = this.off, now = Math.min(...fresh.map(m => t - m.c)); this.peer = d.u; this.off = now; this.jit = .3; this.away2 = false;
       if (!this.fan || was == null) { this.q = []; this.head = this.cur = this.before = null; } // the old picture's time means nothing on the new clock (a reload starts it at zero) else { for (const m of new Set([...this.q, this.cur, this.before])) if (m) m.c += was - now; if (this.head != null) this.head += was - now; }
