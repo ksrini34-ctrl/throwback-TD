@@ -1,5 +1,5 @@
 // 2.3: optional real-roster starts, isolated exhibition, shared settings and local recovery.
-const R23={version:'4.2.0',ex:null,opts:{text:'normal',speed:1,hand:'right',favorite:-1,avatar:'helmet',replay:'big',keys:{}},checks:{},warned:false};
+const R23={version:'4.3.0',ex:null,opts:{text:'normal',speed:1,hand:'right',favorite:-1,avatar:'helmet',replay:'big',keys:{}},checks:{},warned:false};
 try{R23.opts={...R23.opts,...JSON.parse(localStorage.getItem('td23-prefs')||'{}')}}catch{}
 function r23Prefs(){try{localStorage.setItem('td23-prefs',JSON.stringify(R23.opts))}catch{}document.documentElement.setAttribute('data-td-text',R23.opts.text);document.documentElement.setAttribute('data-td-hand',R23.opts.hand);}
 function r23Key(k){k=k.toLowerCase();const m=Object.fromEntries(Object.entries(R23.opts.keys||{}).filter(([k])=>!['q','e','c','v','shift'].includes(k)));return Object.keys(m).find(x=>m[x]===k)||(m[k]&&m[k]!==k?'unbound':k)}

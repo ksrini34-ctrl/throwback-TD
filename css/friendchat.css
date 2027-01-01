@@ -1,4 +1,4 @@
-/* 4.2.0 — friends chat page. Colors come from the theme variables, so every theme reads. */
+/* 4.3.0 — friends chat page. Colors come from the theme variables, so every theme reads. */
 .fc40log{display:grid;gap:8px;max-height:52dvh;min-height:180px;overflow:auto;padding:4px 2px;margin-bottom:10px}
 .fc40log .fc322muted{color:var(--dim);margin:auto}
 .fc40log .fc322message{max-width:78%;justify-self:start;background:var(--deeper);color:var(--title);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
