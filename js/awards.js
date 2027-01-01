@@ -55,15 +55,15 @@ function lastYearOut(p) {
 // MVP. What he did is measured against a normal best season at his position (MVP_TOP), then positions are weighed: quarterbacks first,
 // then running backs, then defensive linemen, then everybody else alike. Only a season well above the usual best makes up for that.
 // The team's record is a tiebreaker: 13-4 against 9-8 is worth less than a tenth of a great season. Check: node tests/mvp.cjs
-const MVP_TOP = { QB: .98, RB: 1, DL: .9, WR: 1.08, DB: 1.05, LB: .97, TE: .68 }, MVP_POS = { QB: 0, RB: .09, DL: .22, WR: .31, DB: .31, LB: .31, TE: .31 };
-// Few tight ends catch many passes, so for this award half of a tight end's case is measured against the receivers.
-const mvpWorth = (f, n) => f.p.pos === 'TE' ? (f.d + (seasonWorth(f.p) - n.WR[0]) / n.WR[1] / BEST.WR) / 2 : f.d;
+const MVP_TOP = { QB: .98, RB: 1, DL: .9, WR: 1.08, DB: 1.05, LB: .97, TE: 1.08 }, MVP_POS = { QB: 0, RB: .09, DL: .22, WR: .31, DB: .31, LB: .31, TE: .31 };
+// A tight end is measured against the receivers, on the same scale: fewer catches, yards and touchdowns can't beat more just because few tight ends get that many.
+const mvpWorth = (f, n) => f.p.pos === 'TE' ? (seasonWorth(f.p) - n.WR[0]) / n.WR[1] / BEST.WR : f.d;
 // Each award: who can win it, and his case in three parts. d: what he did, w: what his team did, s: the story around him.
 const CASE = {
   MVP: f => f.p.pos in MVP_POS && { d: f.v / MVP_TOP[f.p.pos] * 1.2 - MVP_POS[f.p.pos], w: f.win * .2 + (f.win < 0 ? -.1 : 0) + (f.seed === 0 ? .03 : 0), s: f.led.length * .05 + (f.rate ? .05 : 0) + f.rec.length * .1 - f.miss * .03 - (f.won.some(a => a.endsWith('MVP')) ? .05 : 0) },
-  'Offensive player': (f, A) => ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.d * 1.15 - (f.p.pos === 'QB' ? .3 : f.p.pos === 'TE' ? .3 : 0), w: f.win * .1, s: f.led.length * .08 + f.rec.length * .15 - f.miss * .03 - (A.MVP === f.p.id && f.p.pos === 'QB' ? .22 : 0) },
+  'Offensive player': (f, A) => ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.v * 1.15 - (f.p.pos === 'QB' ? .3 : 0), w: f.win * .1, s: f.led.length * .08 + f.rec.length * .15 - f.miss * .03 - (A.MVP === f.p.id && f.p.pos === 'QB' ? .22 : 0) },
   'Defensive player': (f, A) => DEF_POS.includes(f.p.pos) && { d: f.d * 1.15 + (f.p.pos === 'DL' ? .04 : -.03), w: f.win * .14, s: f.led.filter(l => l[0] !== 'tk').length * .09 + f.rec.length * .15 - f.miss * .03 - (f.won.some(a => a.includes('Defensive player')) ? .05 : 0) + (A.MVP === f.p.id ? .5 : 0) },
-  'Offensive rookie': f => f.p.exp === 0 && ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.d + (f.p.pos === 'QB' ? .32 : 0), w: f.win * .1, s: f.led.length * .1 - f.miss * .025 },
+  'Offensive rookie': f => f.p.exp === 0 && ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.v + (f.p.pos === 'QB' ? .32 : 0), w: f.win * .1, s: f.led.length * .1 - f.miss * .025 },
   'Defensive rookie': f => f.p.exp === 0 && DEF_POS.includes(f.p.pos) && { d: f.d * 1.1, w: f.win * .08, s: f.led.length * .1 - f.miss * .025 },
   'Comeback player': f => { const n = f.out ?? (f.out = lastYearOut(f.p)); return n >= 6 && f.p.pos !== 'K' && f.d > .12 && { d: f.d * .9 + (f.p.pos === 'QB' ? .22 : ['OT', 'IOL'].includes(f.p.pos) ? -.1 : 0), w: f.win * .12, s: Math.min(17, n) * .02 + Math.min(4, stars(f.p)) * .03 - f.miss * .03 }; },
   Blocker: f => ['OT', 'IOL'].includes(f.p.pos) && f.p.st.pbs >= Math.max(80, 15 * played(f.t)) && { d: f.d * .55 + (1 - (f.p.st.pra || 0) / f.p.st.pbs) * 2.0 - (f.p.st.ska || 0) / f.p.st.pbs * 18 + (f.p.st.pan || 0) / Math.max(1, f.p.st.rbs || 0) * 1.5, w: f.win * .10, s: -f.miss * .06 },
