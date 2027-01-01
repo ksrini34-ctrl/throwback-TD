@@ -93,7 +93,7 @@ function v21Offseason(s){
  if(s==='coach'){if(!T(me()).oc||!T(me()).dc)return 'Fill your coordinator vacancies first.';combine();L.scm=null;L.stage='scout';const board=ranking(),p=prospects().filter(p=>p.cb&&board[p.id]>40&&p.att.spd>=7.5).sort((a,b)=>b.att.spd-a.att.spd)[0];if(p)news('Combine sleeper: '+full(p)+' ('+p.pos+', ranked '+board[p.id]+') runs a '+drill(p).forty.toFixed(2)+'-second 40.',{p:p.id});return '';}
  if(s==='scout'){endContracts();rumors();L.stage='tag';L.heat=marketHeat();if(typeof offseasonStories==='function')offseasonStories();return '';}
  if(s==='tag'){aiTags();L.tagDeadline=true;L.stage='resign';return '';}
- if(s==='udfa'){finishUdfa();const before=Object.fromEntries(roster(me()).map(p=>[p.id,raw(p)]));camp();L.campReport=roster(me()).map(p=>({id:p.id,n:full(p),pos:p.pos,delta:raw(p)-before[p.id]})).filter(p=>p.delta>.015).sort((a,b)=>b.delta-a.delta);L.campDone=true;L.stage='camp';return '';}
+ if(s==='udfa'){finishUdfa();const before=Object.fromEntries(roster(me()).map(p=>[p.id,oneStep()&&p.ry===L.year?p.r0:raw(p)]));camp();L.campReport=roster(me()).map(p=>({id:p.id,n:full(p),pos:p.pos,delta:raw(p)-before[p.id]})).filter(p=>p.delta>.015).sort((a,b)=>b.delta-a.delta);L.campDone=true;L.stage='camp';return '';}
  if(s==='camp'){L.stage='roster';return '';}
  if(s==='roster'){if(rosterProblem()&&!L.auto)return rosterProblem();newSeason();return '';}
  return null;

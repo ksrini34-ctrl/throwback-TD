@@ -601,3 +601,9 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 - In My Career and as a position coach the head coach decides and takes one request; a coordinator picks the offense only. A computer opponent takes its own coach's picks.
 - The second half starts by itself after 20 seconds until something is touched, and always after 30 in a live game. There the side without the ball sends its changes over the channel (`adj`).
 - Tests: `node tests/halftime-browser.cjs`, and `node tests/halftime-live-browser.cjs` for two people.
+
+## One ratings change a year (4.1, build 4.6.0)
+`js/offseason.js`. Ratings do not move during the season. When contracts run out every player gets one step: the season's growth, a year of age, lasting injuries, and the form he finished with (`p.dy`, so +2 and a drop of 3 is a drop of 1). The yearly give-back of a league that climbed too far is part of it (`L.lvUp`), and training camp only reports. Training you choose yourself (XP in My Career, sessions as a coach) still counts right away.
+- `oneStep()` (js/data.js): every single-player save, and online leagues with `L.gv` 3 (made in 4.6.0 or later). Older online leagues keep weekly growth, the old team ratings and ratings set 312.
+- Travis Hunter starts at cornerback and receiver (`p.two`); `twoOf(p)` is the same man seen as a receiver. Team ratings: `TEAM_WT` in js/sim.js. Ratings set 313 lifts quarterbacks and rookies; `NFL_OVR5` has their numbers before it.
+- Test: `node tests/offseason.cjs`.

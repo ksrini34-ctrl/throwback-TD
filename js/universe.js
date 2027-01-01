@@ -50,7 +50,7 @@ const rookiesNow = () => { setRookies(Object.values(L.pl).filter(p => p.exp === 
 const LEVEL = 3.08;
 function levelLeague() {
   if (realPool()) return; // js/nflout.js does it there
-  const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - LEVEL; if (up <= 0) return;
+  const a = Object.values(L.pl).filter(p => p.tid >= 0 && !p.career), up = avg(a, raw) - LEVEL; if (oneStep()) { L.lvUp = Math.max(0, up); return; } if (up <= 0) return;
   for (const p of a) if (p.exp > 0) { const cut = Math.min(.12, up * .6); setSkill(p, raw(p) - cut); p.pot = clamp(p.pot - cut, raw(p), 5); }
 }
 { const plain = makeClass; makeClass = function () { plain(); if (L.mode === 'player' || L.qbPast) { if (L.phase === 'pre' && L.hist.length) levelLeague(); setRookies(prospects()); } }; }
@@ -110,7 +110,7 @@ const lessAndLess = v => clamp(1.3 - Math.max(0, v - 4) * .115, .42, 1.3);
   const plainPush = pushes; pushes = function (p, g, of) { const out = plainPush(p, g, of); if (opt('dev') && p.fm !== undefined && g > 5) { const v = clamp((p.fm - 5.3) * .07, -.14, .14); if (Math.abs(v) >= .03) out.push([v > 0 ? 'he keeps playing well' : 'he had a poor season', v]); } return out; };
   const plainBack = comeBack; comeBack = function (p) {
     const out = p.inj?.t || 1, fix = p.inj?.fix; plainBack(p); if (!opt('dev') || fix || out < 5) return; p.wr = r2(Math.min(1, (p.wr || 0) + out / 60));
-    if (chance((out > 11 ? .45 : .16) + Math.max(0, p.age - 28) * .03)) { const k = pick(['spd', 'agi'].filter(k => p.att[k])); if (k) { const v = rnd(.15, out > 11 ? .6 : .3); p.att[k] = clamp(p.att[k] - v, 1, 10); if (p.athCap?.[k]) p.athCap[k] = Math.max(p.att[k], p.athCap[k] - v * .6); if (inMe(p)) news(`${full(p)} has lost some ${ATTR[k].toLowerCase()} after his injury.`, { p: p.id, bad: 1 }); } }
+    if (chance((out > 11 ? .45 : .16) + Math.max(0, p.age - 28) * .03)) { const k = pick(['spd', 'agi'].filter(k => p.att[k])); if (k) { const v = rnd(.15, out > 11 ? .6 : .3); if (oneStep()) (p.gx ||= {})[k] = (p.gx[k] || 0) + v; /* in the offseason step */ else p.att[k] = clamp(p.att[k] - v, 1, 10); if (p.athCap?.[k]) p.athCap[k] = Math.max(p.att[k], p.athCap[k] - v * .6); if (inMe(p)) news(`${full(p)} has lost some ${ATTR[k].toLowerCase()} after his injury.`, { p: p.id, bad: 1 }); } }
   };
 }
 const phaseOf = p => isTest(p) ? 'Set by you' : !opt('dev') ? outlook(p)[0] : p.age > craftPeak(p) ? 'Declining' : p.age > bodyPeak(p) ? iqOf(p) >= 7 ? 'Veteran: mind over body' : 'Losing a step' : p.age <= growAge(p) && raw(p) < p.pot - .1 ? stuck(p) ? 'On a plateau' : 'Developing' : 'In his prime';

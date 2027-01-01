@@ -1,5 +1,5 @@
 // Shared helpers, teams, positions, salary curves and player generation.
-const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 4.0.0'; // change this line to rename the game
+const GAME_TITLE = 'Throwback TD', GAME_VERSION = 'Version 4.1'; // change this line to rename the game
 const TITLE_GAME = 'Championship Bowl';
 const RANDOM_COST = 1.5, MAX_RESERVE = 5;
 Object.defineProperty(globalThis, 'CAP', { get: () => L?.online && L.scap || 185 }); // the salary cap; an online league has its own (js/olcap.js)
@@ -72,7 +72,7 @@ const DECLINE = { QB: 34, RB: 27, WR: 30, TE: 30, OT: 32, IOL: 32, DL: 30, LB: 3
 const NAT = { IOL: ['LG', 'C', 'RG'], OT: ['LT', 'RT'], DL: ['EDGE', 'IDL'], DB: ['CB', 'S'] };
 // Corners cover and run, safeties tackle. The star rating is the same mix for both.
 const DB_LEAN = { CB: { cov: .4, agi: .3, tkl: -1 }, S: { cov: -.5, agi: -.4, tkl: 1 } };
-const spotOf = p => p.pos === 'DB' ? p.spot || 'DB' : p.pos, spotName = p => p.spot === 'CB' ? 'Cornerback' : p.spot === 'S' ? 'Safety' : POS_NAME[p.pos];
+const spotOf = p => p.pos === 'DB' ? p.spot || 'DB' : p.pos, spotName = p => p.two ? 'Cornerback and receiver' : p.spot === 'CB' ? 'Cornerback' : p.spot === 'S' ? 'Safety' : POS_NAME[p.pos];
 
 const D_SCHEME = { 'Pressure Front': { DL: .5, DB: -.2 }, 'Zone Shell': { DB: .5, LB: .1, DL: -.2 }, 'Blitz Happy': { LB: .5, DB: -.1 } };
 // Two separate difficulties share these rows. On the field: spd, react, opp, atk (extra for their offense only), run (how late they read a handoff), iq (how well they read routes, disguise blitzes and learn your jukes; 1 on Legend), hold, soft (text d). As a general manager:
@@ -182,7 +182,8 @@ const ovrOf = (v, college = !!L?.college) => Math.round(ovrLine(v, college ? OVR
 const rawAt = (o, college = false) => ovrLine(o, (college ? OVR_COL : OVR_PRO).map(([x, y]) => [y, x])); // the other way around
 // Form, "a bit of dynamic ratings" (KS, 2026-12-30): how many points his play has moved him this season, -3 to 3 (js/form.js). It counts in the overall people
 // see and in games. raw() leaves it out, so contracts, trades, depth and growth go by what he is, and online trades replay the same on every device.
-const hotPts = p => p.dy && L && p.dy[0] === L.year && L.phase !== 'off' ? clamp(Math.round(p.dy[1]), -3, 3) : 0;
+const oneStep = () => !!L && (!L.online || L.gv >= 3); // ratings change once a year, in the offseason (js/offseason.js)
+const hotPts = p => p.dy && L && p.dy[0] === L.year && (L.phase !== 'off' || oneStep()) ? clamp(Math.round(p.dy[1]), -3, 3) : 0;
 const ovrNow = p => clamp(ovrOf(raw(p)) + hotPts(p), 40, 99);
 const potOf = p => Math.max(ovrOf(Math.max(p.pot || 0, raw(p))), ovrNow(p)); // what he can become
 // Realistic ceilings: small late gains are possible; training cannot turn a 300-lb guard into a sprinter.

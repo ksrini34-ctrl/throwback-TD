@@ -48,7 +48,7 @@ function healWeek(p) {
 }
 function comeBack(p) {
   const j = p.inj, r = j.r ?? 1, big = (j.t || 1) >= 12; p.inj = null; if (j.fix) { p.hi = (p.hi || []).slice(1); if (!p.hi.length) delete p.hi; if (inMe(p) && L.phase !== 'off') news(`${full(p)} is back after surgery and feels as good as new.`, { p: p.id }); return; } p.sore = [0, 2, 5][r]; if (!p.sore) delete p.sore;
-  if (big) { p.lag = [4, 7, 9][r]; if (chance([.12, .28, .45][r])) for (const k in PHYS) if (p.att[k]) p.att[k] = clamp(p.att[k] - .5, 1, 10); }
+  if (big) { p.lag = [4, 7, 9][r]; if (chance([.12, .28, .45][r])) { if (oneStep()) p.gi = (p.gi || 0) + 1; /* it shows in the offseason step */ else for (const k in PHYS) if (p.att[k]) p.att[k] = clamp(p.att[k] - .5, 1, 10); } }
   if (inMe(p) && L.phase !== 'off') news(big ? `${full(p)} is back from a ${j.n}. He will need ${wks(p.lag)} to find his legs again.` : `${full(p)} is healthy again.`, { p: p.id });
 }
 // ---- mentors: 30 or older, teaching a rookie or a reserve under 25 ----
