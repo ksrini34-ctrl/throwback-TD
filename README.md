@@ -1,3 +1,7 @@
+## Version 4.3.4 (build 4.9.3): coverage in the box score
+
+Linebackers and defensive backs show catches allowed, throws at them, yards and touchdowns in the box score (`boxLine` in js/box.js).
+
 ## Version 4.3.3 (build 4.9.2): pixel font and old box score back, players chat
 
 The pixel font is used everywhere again and the box score pop-up looks as it did before 4.3. In an online game both players can type in the chat (the one with the ball between plays), and what the two players write is highlighted. No database change.
