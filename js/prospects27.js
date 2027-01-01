@@ -22,9 +22,10 @@ function real27() {
   L.reps = []; L.p27 = 1; NEED.key = ''; return true; // old reports are about the men who were there before
 }
 { const old = makeClass; makeClass = function (...a) { delete L.p27; const r = old.apply(this, a); real27(); return r; }; }
-// Existing leagues: yours when you open it, an online one when it is simmed, because every device has to see the same class.
-{ const old = updateLeague; updateLeague = function (...a) { const r = old.apply(this, a); if (!L.online) real27(); return r; }; }
-{ const old = olSim; olSim = async function (...a) { real27(); return old(...a); }; }
+// Existing leagues get it when opened. An online one rolls dice that depend only on its own class, so every device that opens the same save
+// sees the same men before anybody has simmed it; the next sim stores them.
+{ const old = updateLeague; updateLeague = function (...a) { const r = old.apply(this, a); if (L.online) olDice(Number(L.cls?.[0]) || 0, real27); else real27(); return r; }; }
+{ const old = olSim; olSim = async function (...a) { olDice(Number(L.cls?.[0]) || 0, real27); return old(...a); }; }
 // Where he really played, and what he did there when we know it.
 { const old = college; college = function (p) { const r = old(p), d = p27Of(p); return d ? { ...r, n: d.c, small: false, line: `${P27_YR[d.yr]}${d.st ? `. 2026 season: ${d.st[0].toLowerCase() + d.st.slice(1)}` : ''}` } : r; }; }
 // His real photo, as NFL players have theirs. If it does not load, face() shows the drawn one.
