@@ -7,7 +7,12 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
   const url = 'http://localhost:' + srv.address().port + '/', b = await chromium.launch({ args: ['--no-sandbox'] }), ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }); await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
   const page = await ctx.newPage(); page.on('pageerror', e => errs.push(String(e.stack || e))); await page.goto(url);
   const k = await page.evaluate(() => { slot = freeSlot(); R23.seedReal = true; createLeague(5, 1, 1); R23.seedReal = false; L.mode = 'franchise'; kickoffSeason(); UI.onClose = null; closeModal(); for (let i = 0; i < 3; i++) { UI.onClose = null; closeModal(); if (myGame()) ACT.simGame(); else ACT.bye(); } save(); return slot; });
-  root = NEW; await page.goto(url); const board = () => prospects().sort((a, b) => lgVal(b) - lgVal(a)).map((p, i) => [i + 1, full(p), spotOf(p), college(p).n, ovrOf(raw(p)), ovrOf(p.pot), p.p27, p.att.spd?.toFixed(1)]);
+  const league = await page.evaluate(() => { L = olMake(true) || L; const s = olPack(); L = null; return s; });
+  root = NEW; await page.goto(url);
+  // an online league made before the class: two devices open it and see the same men, before any sim
+  const open = async () => { const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e.stack || e))); await pg.goto(url); const r = await pg.evaluate(async raw => { Cloud.unpack = async x => x; OL.rpc = async f => f === 'league_get' ? { rev: 3, data: raw, moves: [], people: [{ you: true, tid: 0 }], meta: {}, trades: [], chat: [], games: [] } : { ok: false }; await OL.pull('t', true); return prospects().map(p => [p.id, p.p27, full(p), raw && JSON.stringify(p.att), p.pot, p.bias]); }, league); await pg.close(); return r; };
+  const one = await open(), two = await open(); assert.equal(one.length, 150); assert(one.every(x => x[1])); assert.deepEqual(one, two); console.log('online league opened: same 150 on both');
+  const board = () => prospects().sort((a, b) => lgVal(b) - lgVal(a)).map((p, i) => [i + 1, full(p), spotOf(p), college(p).n, ovrOf(raw(p)), ovrOf(p.pot), p.p27, p.att.spd?.toFixed(1)]);
   const a = await page.evaluate(([k, f]) => { ACT.load(k); UI.onClose = null; closeModal(); const t = (0, eval)('(' + f + ')')(); save(); return { t, week: L.week, clv: L.clv }; }, [k, String(board)]); console.log('old save, week', a.week, JSON.stringify(a.clv)); console.log(a.t.slice(0, 45).map(x => x.join(' ')).join('\n'));
   assert.equal(a.t.length, 150); assert(a.t.every(x => x[6])); assert(a.week > 1);
   // Saves round every rating to four places, so two men who are level on the board may swap and an overall may move by one. Nothing else may change.
