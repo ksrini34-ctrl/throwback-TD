@@ -1,3 +1,7 @@
+## Version 4.3.0 (build 4.9.0): new look
+
+Every mode has the same pop-ups and buttons (Back left, main action right, Escape closes), a Next bar on home with the rest under More, one potential bar, and trades that lead with what the other team thinks he is worth. Phone buttons are at least 44 px and online leagues look like single player. Code: js/uipass.js, css/uipass.css. No rule, rating or database change.
+
 ## Version 4.2.8 (build 4.7.8): quarterback arms and accuracy, new potential
 
 Real quarterbacks have hand-set arm and accuracy, and every player has a new potential. Online leagues under way get both (league_up in supabase/schema.sql, v 321).
