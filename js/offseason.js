@@ -1,12 +1,18 @@
 // One change a year. Ratings stay put during the season; when the contracts run out, every player gets a single step that holds the growth of the season,
 // a year of age, and the form he finished with (KS, 2026-12-31: "No weekly growth; just one change for regression and progression in the offseason ...
 // Make dynamic ratings carry over. So if you're a +2 at the end of the season, and normally gonna decrease by -3, it's only a -1").
-// Online leagues made before 4.6.0 keep the weekly growth (L.gv below 3). oneStep() is in data.js. Test: node tests/offseason.cjs
+// Online leagues made before 4.6.0 change over at their next sim (KS, 2026-12-31: yes to leagues under way). Until then L.gv is below 3 and oneStep() (data.js) is off,
+// so every move made before that sim replays by the rules it was made with. Test: node tests/offseason.cjs
 const OS_WEEKS = 20, OS_COLLEGE = 14; // how many weeks of growth the step is worth
 const osLeft = n => Math.max(0, n - (L.osw?.y === L.year ? L.osw.w : 0)); // a save from an older version has had some of them already
 const osSeason = () => ['reg', 'post'].includes(L.phase);
 { const old = olMake; olMake = function (...a) { const r = old(...a); L.gv = 3; return r; }; }
-{ const old = updateLeague; updateLeague = function (...a) { const r = old(...a); if (!L.online && !L.osw) L.osw = { y: L.year, w: L.phase === 'off' ? OS_WEEKS : L.phase === 'post' ? 17 : L.phase === 'reg' ? Math.max(0, L.week - 1) : 0 }; return r; }; }
+const osHad = () => ({ y: L.year, w: L.phase === 'off' ? OS_WEEKS : L.phase === 'post' ? 17 : L.phase === 'reg' ? Math.max(0, L.week - 1) : 0 }); // weeks of growth under the old rules this year
+{ const old = updateLeague; updateLeague = function (...a) { const r = old(...a); if (!L.online && !L.osw) L.osw = osHad(); return r; }; }
+{ const old = olSim; olSim = async function (...a) {
+  if (!(L.gv >= 3)) { L.osw = osHad(); L.gv = 3; L.rt = 313; nfl306Rerate(); for (const p of Object.values(L.pl)) twoWay(p); }
+  return old(...a);
+}; }
 // What he learns from a story during the season is kept for the step (p.gb).
 const osGrow = grow; grow = function (p, amt) { if (oneStep() && osSeason() && !p.career) { p.gb = Math.round(((p.gb || 0) + amt) * 1000) / 1000; return; } return osGrow(p, amt); };
 const osWeek = weeklyDev; weeklyDev = function (p) { if (!oneStep()) return osWeek(p); };
@@ -52,7 +58,7 @@ const osDiff = p => p.r0 === undefined ? 0 : ovrOf(raw(p)) - ovrOf(p.r0);
 
 // ==== two-way player ====
 // Travis Hunter plays receiver and cornerback in every game. He is one man: the offense sees him through twoOf(), which says WR, and everything else
-// (injuries, energy, stats, contract) is the player himself. New leagues and all single-player saves; online leagues under way stay as they are.
+// (injuries, energy, stats, contract) is the player himself. Online leagues from before 4.6.0 get him at their next sim (olSim above).
 const TWO_WAY = { ref: 819, pos: 'WR', rte: 4.9, ctc: 5.5, sta: 10 }, TWINS = new WeakMap();
 const twoOf = p => { let t = TWINS.get(p); if (!t) TWINS.set(p, t = new Proxy(p, { get: (o, k) => k === 'pos' ? o.two : k === 'spot' || k === 'nat' ? undefined : o[k] })); return t; };
 function twoWay(p) {
