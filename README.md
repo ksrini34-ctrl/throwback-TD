@@ -1,3 +1,7 @@
+## 4.3.9: Surer tackling in the secondary
+
+Cornerbacks and safeties miss far less, are harder to break tackles against and give up fewer yards after the catch and on long runs. Ratings are unchanged.
+
 ## 4.3.8: Scout choices online
 
 In online leagues each team now has three scouts of its own. Point each at a prospect and choose film, a pro day or the medical. What they find is private.
