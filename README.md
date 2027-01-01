@@ -1,3 +1,7 @@
+## Version 4.2.4 (build 4.7.4): defenses adapt and give up fewer yards
+
+Keep feeding one receiver and the defense doubles them and fights harder for the ball. Defenses give up a bit less after contact and after the catch.
+
 ## Version 4.2.3 (build 4.7.3): fairer MVP ladder
 
 Tight ends are measured against receivers, on the same scale, for MVP, Offensive Player and Offensive Rookie of the Year. Better receiving stats rank higher.
