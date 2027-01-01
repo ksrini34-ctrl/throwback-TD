@@ -1,3 +1,7 @@
+## Version 4.2.3 (build 4.7.3): fairer MVP ladder
+
+Tight ends are measured against receivers, on the same scale, for MVP, Offensive Player and Offensive Rookie of the Year. Better receiving stats rank higher.
+
 ## Version 4.2.2 (build 4.7.2): checkdowns to running backs gain much less after the catch
 
 When two people meet in an online league, either one can hand their team to the computer for that game, and the commissioner can do it for anybody (Commissioner, Computer control). The other one then plays against the computer. js/olcpu.js, tests/olcpu-browser.cjs. Database: `live_open` and `league_cpu_side` in supabase/schema.sql.
