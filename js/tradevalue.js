@@ -22,7 +22,7 @@ const starTrade = () => bigTrade() && (!L.online || L.tv >= 14); // stars at 90+
 const rbTrade = () => starTrade(); // runners (RB) at .5 in trade prices, with the same step as the stars
 const iolTrade = () => youthTrade() && (!L.online || L.tv >= 12); // interior linemen at .85 in trade prices (3.19.0): its own step // the youth premium (tradelogic.js): its own step, so leagues on 3.19.0 and older keep their prices
 { const old = olMake; olMake = function (...a) { const r = old(...a); if (L) L.tv = 15; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.tv = 15; L.rt = 312; nfl306Rerate(); return old(...a); }; }
+{ const old = olSim; olSim = async function (...a) { L.tv = 15; L.rt = Math.max(L.rt || 0, 312); nfl306Rerate(); return old(...a); }; }
 
 // Overall to value, before position and age: 97 is 85, 92 about 52, 88 about 32, 84 about 18, 80 about 9, 76 about 3.
 // A passer who cannot start is easy to find, so for them it falls off sooner: 86 is about 22, 82 about 9, 79 about 4.

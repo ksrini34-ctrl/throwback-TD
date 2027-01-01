@@ -1,6 +1,6 @@
 // How players improve, age and retire: ceilings that move with what happens to them, training focus, camp, bodies that age at
-// their own pace, and the talk before a veteran retires. The weekly growth itself is weeklyDev() in league.js, mentors are in care.js.
-const markStart = () => { for (const p of Object.values(L.pl)) if (p.tid >= -1) p.r0 = Math.round(raw(p) * 100) / 100; };
+// their own pace, and the talk before a veteran retires. The growth itself is weeklyDev() in league.js, all at once in the offseason (js/offseason.js), mentors are in care.js.
+const markStart = () => { for (const p of Object.values(L.pl)) if (p.tid >= -1 && !(oneStep() && p.ry === L.year - 1)) p.r0 = Math.round(raw(p) * 100) / 100; };
 const canGrow = p => p.age <= growAge(p) && raw(p) < p.pot - .03, gainOf = p => p.r0 === undefined ? null : raw(p) - p.r0;
 // Work on one rating: a bit over a third of what he would gain goes there, and everything else grows more slowly. Speed and agility are hard to teach.
 function devGrow(p, amt) {
