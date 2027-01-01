@@ -89,6 +89,8 @@ const AUDIBLES = {
 const HOLD = 1.7; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
 const RB_LEAK = 5; // extra zone reach for a running back leaking into a zone
+// A narrower roll for catches and reaches: a sure hand (or a sure reach) almost always works, a poor one almost never, and the middle is less of a coin flip.
+const narrow = () => .5 + (Math.random() - .5) * .6;
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
 const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
 // Scrambles. go and lat: how fast he gets moving and slides along the line, from agility 1 to 10. look: seconds between looks for a better way out.
@@ -562,7 +564,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const contested=dd<(b.up?2.55:2.12),ballReach=valid&&physical<=reach;
     const miss=()=>!t?'No receiver in range':t.stun>0?'Receiver was down':b.tx-t.x>reach*.65?'Overthrown':t.x-b.tx>reach*.65?'Behind receiver':Math.abs(b.ty-t.y)>reach*.65?'Thrown wide':'Just out of reach';
     if(!ballReach){
-      if(dd<1.4&&chance(clamp(.12+(hn-5)*.025+(dd<.5?.06:0)+.08*clamp((b.touch??1)-1,0,1.5),.025,.4)))return this.pick(nd);
+      if(dd<1.4&&narrow()<clamp(.12+(hn-5)*.025+(dd<.5?.06:0)+.08*clamp((b.touch??1)-1,0,1.5),.025,.4))return this.pick(nd);
       return this.incomplete(miss());
     }
     const stretch=clamp((physical-.42)/Math.max(.5,reach-.42),0,1),hard=b.lay||b.up||stretch>.52+(dd>this.room(t)?.12*this.glide(t,b.d):0);
@@ -570,7 +572,7 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     // the run or going up in traffic is a harder catch, not necessarily a drop.
     const stride=clamp(Math.hypot(t.vx,t.vy)/Math.max(1,t.spd),0,1),deep=clamp((b.d-18)/25,0,1),rte=this.O.e(t.p,"rte")||5;
     const reachProb=clamp(1-stretch*stretch*(b.lay?.32:.48)-stretch*stride*deep*.12+(ag-5)*.012+(rte-5)*.008+(gameArcade()?.05:0),.44,.998);
-    if(!chance(reachProb)){
+    if(!(narrow() < reachProb)){
       if(contested&&dd<physical&&chance(.09+hn*.009))return this.pick(nd);
       return this.incomplete(miss());
     }
@@ -581,14 +583,14 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const errant=clamp(((b.wild||0)-.9)*(.27-.016*hnd),0,.5);
     const hands=clamp(.959+(hnd-6)*.014-(hard?.07:0)-errant-stretch*.04-deep*stretch*.035-deny-jump-wxRule(this.G).hands*(1.5-.08*hnd)+(gameArcade()?.02:0),.18,.995);
     b.off=Math.max(stretch,clamp(((b.wild||0)-.5)/2,0,.8));
-    if(chance(hands)){
+    if(narrow() < hands){
       if(contested)this.wonAt=this.pt;
       const toe=!b.lay&&Math.min(t.y,W-t.y)<(L.college?1.4:1.2)&&(t.y<MID?-t.vy:t.vy)>.3; // he gets his feet down and his momentum takes him out
       if(toe){this.res.catchStyle='toe-tap';this.caught(t);if(this.st==='live')this.dead('oob');return}
       if(!b.lay){this.res.catchStyle=b.up&&b.d>14&&contested?'high point':contested?'contested':b.d>24&&t.vx>3?'over the shoulder':hard?'extended':'clean';return this.caught(t)}
       this.res.catchStyle='diving';this.early=0;this.layAt=this.pt;this.wonAt=null;this.caught(t);if(this.st==='live'){this.dead('tackle',dd<1.6?nd:undefined);t.stun=9;}return;
     }
-    if(contested){if(dd<1.6&&chance(clamp(.10+(hn-5)*.023+(dd<physical?.05:0),.02,.30)*clamp(.5+.5*(b.touch??1),.7,1.6)*Math.exp(.4*(nd.pk||0)-.35*(b.zip||0))))return this.pick(nd);this.res.pbu=nd.p;return this.incomplete('Contested - broken up');}
+    if(contested){if(dd<1.6&&narrow()<clamp(.10+(hn-5)*.023+(dd<physical?.05:0),.02,.30)*clamp(.5+.5*(b.touch??1),.7,1.6)*Math.exp(.4*(nd.pk||0)-.35*(b.zip||0)))return this.pick(nd);this.res.pbu=nd.p;return this.incomplete('Contested - broken up');}
     if(hard)return this.incomplete('Could not secure catch');
     this.res.drop=1;return this.incomplete('Dropped');
   },
