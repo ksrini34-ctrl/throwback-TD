@@ -23,6 +23,14 @@ function seasonWorth(p, s = p.st) {
     default: return impact(p, s);
   }
 }
+// Context: passing numbers piled up by a team that hardly ran count for less. passLean: 0 for a team that throws about as often as the league does,
+// up to 1 for one that throws far more. It takes up to MVP_LEAN off the MVP case of its quarterback and receivers (tight ends are graded with receivers).
+const MVP_LEAN = .25;
+function passLeans() {
+  const t = {}; for (const p of Object.values(L.pl)) { const s = p.st; if (!s || p.tid === undefined) continue; const x = t[p.tid] || (t[p.tid] = { pa: 0, ra: 0 }); if (p.pos === 'QB') x.pa += s.pa || 0; else if (p.pos === 'RB') x.ra += s.ra || 0; }
+  const all = Object.values(t), mid = sum(all, x => x.pa) / Math.max(1, sum(all, x => x.pa + x.ra));
+  return Object.fromEntries(Object.entries(t).map(([id, x]) => [id, x.pa + x.ra < 100 ? 0 : clamp((x.pa / (x.pa + x.ra) - mid - .02) / .1, 0, 1)]));
+}
 // How far above the average starter the best man at each position usually is. Dividing by it puts every position on one scale: 1 is a normal league leader.
 const BEST = { QB: 2.15, RB: 2.7, TE: 2.5, WR: 2.75, OT: 2.35, IOL: 2.45, DL: 3.3, LB: 2.85, DB: 3.05, K: 2 };
 const LEADS = [['py', 'passing yards', ['QB']], ['ptd', 'touchdown passes', ['QB']], ['ry', 'rushing yards', ['RB', 'QB', 'WR']], ['rtd', 'rushing touchdowns', ['RB', 'QB', 'WR']], ['rcy', 'receiving yards', ['WR', 'TE', 'RB']], ['rctd', 'touchdown catches', ['WR', 'TE', 'RB']], ['sk', 'sacks', DEF_POS], ['int', 'interceptions', DEF_POS], ['tk', 'tackles', DEF_POS]];
@@ -38,11 +46,11 @@ function voteRoom() {
   const all = Object.values(L.pl).filter(p => p.tid >= 0 && p.st.gp > 0), F = {}, need = p => played(T(p.tid)) * .55, reg = all.filter(p => p.st.gp >= need(p)), norm = {};
   for (const pos of POS) { const a = reg.filter(p => p.pos === pos).map(p => seasonWorth(p)), m = avg(a, x => x), sd = Math.sqrt(avg(a, x => (x - m) ** 2)) || 1; norm[pos] = [m, sd]; }
   const seeds = [0, 1].map(c => standings(c).seeds), lead = {}; for (const [k, , who] of LEADS) { const m = Math.max(1, ...all.filter(p => who.includes(p.pos)).map(p => p.st[k] || 0)); lead[k] = m; }
-  const rater = reg.filter(p => p.pos === 'QB').sort((a, b) => passerRate(b.st) - passerRate(a.st))[0], late = L.week > 17 || L.phase !== 'reg';
+  const rater = reg.filter(p => p.pos === 'QB').sort((a, b) => passerRate(b.st) - passerRate(a.st))[0], late = L.week > 17 || L.phase !== 'reg', lean = passLeans();
   for (const p of all) {
     const t = T(p.tid), [m, sd] = norm[p.pos], sd1 = seeds[t.conf].indexOf(t), miss = Math.max(0, played(t) - p.st.gp), won = (p.aw || []).filter(a => +a.slice(0, 4) === L.year - 1);
     const led = LEADS.filter(([k, , who]) => who.includes(p.pos) && p.st[k] === lead[k]), rec = late ? LEADS.filter(([k, , who]) => who.includes(p.pos) && (p.st[k] || 0) > Math.max(REC0[k], L.recs[k]?.v || 0) && p.st[k] === lead[k]) : [];
-    F[p.id] = { p, t, z: (seasonWorth(p) - m) / sd, d: (seasonWorth(p) - m) / sd / BEST[p.pos], win: (winPct(t) - .5) * 2, seed: sd1, miss, led, rec, rate: p === rater, won, ok: p.st.gp >= need(p) }; F[p.id].v = mvpWorth(F[p.id], norm);
+    F[p.id] = { p, t, z: (seasonWorth(p) - m) / sd, d: (seasonWorth(p) - m) / sd / BEST[p.pos], win: (winPct(t) - .5) * 2, seed: sd1, miss, led, rec, rate: p === rater, lean: ['QB', 'WR', 'TE'].includes(p.pos) ? lean[p.tid] || 0 : 0, won, ok: p.st.gp >= need(p) }; F[p.id].v = mvpWorth(F[p.id], norm);
   }
   for (const pos of POS) Object.values(F).filter(f => f.p.pos === pos && f.ok).sort((a, b) => b.d - a.d).forEach((f, i) => f.rank = i + 1); return { F, seeds };
 }
@@ -60,7 +68,7 @@ const MVP_TOP = { QB: .98, RB: 1, DL: .9, WR: 1.08, DB: 1.05, LB: .97, TE: 1.08 
 const mvpWorth = (f, n) => f.p.pos === 'TE' ? (seasonWorth(f.p) - n.WR[0]) / n.WR[1] / BEST.WR : f.d;
 // Each award: who can win it, and his case in three parts. d: what he did, w: what his team did, s: the story around him.
 const CASE = {
-  MVP: f => f.p.pos in MVP_POS && { d: f.v / MVP_TOP[f.p.pos] * 1.2 - MVP_POS[f.p.pos], w: f.win * .2 + (f.win < 0 ? -.1 : 0) + (f.seed === 0 ? .03 : 0), s: f.led.length * .05 + (f.rate ? .05 : 0) + f.rec.length * .1 - f.miss * .03 - (f.won.some(a => a.endsWith('MVP')) ? .05 : 0) },
+  MVP: f => f.p.pos in MVP_POS && { d: f.v / MVP_TOP[f.p.pos] * 1.2 - MVP_POS[f.p.pos] - MVP_LEAN * f.lean, w: f.win * .2 + (f.win < 0 ? -.1 : 0) + (f.seed === 0 ? .03 : 0), s: f.led.length * .05 + (f.rate ? .05 : 0) + f.rec.length * .1 - f.miss * .03 - (f.won.some(a => a.endsWith('MVP')) ? .05 : 0) },
   'Offensive player': (f, A) => ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.v * 1.15 - (f.p.pos === 'QB' ? .3 : 0), w: f.win * .1, s: f.led.length * .08 + f.rec.length * .15 - f.miss * .03 - (A.MVP === f.p.id && f.p.pos === 'QB' ? .22 : 0) },
   'Defensive player': (f, A) => DEF_POS.includes(f.p.pos) && { d: f.d * 1.15 + (f.p.pos === 'DL' ? .04 : -.03), w: f.win * .14, s: f.led.filter(l => l[0] !== 'tk').length * .09 + f.rec.length * .15 - f.miss * .03 - (f.won.some(a => a.includes('Defensive player')) ? .05 : 0) + (A.MVP === f.p.id ? .5 : 0) },
   'Offensive rookie': f => f.p.exp === 0 && ['QB', 'RB', 'WR', 'TE'].includes(f.p.pos) && { d: f.v + (f.p.pos === 'QB' ? .32 : 0), w: f.win * .1, s: f.led.length * .1 - f.miss * .025 },

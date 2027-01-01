@@ -93,7 +93,8 @@ const DIFF = [
 // count, and never in an exhibition or an online league. b = the level it started from (picking another one starts over), v = how far it has moved, s = the
 // streak, big wins above 0 and losses below. Ask dLv(), dAt() or dRow() for the level in a game, not L.diff.
 const AUTO_BIG = 14, AUTO_STEP = .25, autoOff = () => !!(L?.online || R23.ex), autoOn = () => !!L?.adapt?.on && !autoOff();
-const dLv = () => autoOn() && L.adapt.b === L.diff ? clamp(L.diff + L.adapt.v, 0, DIFF.length - 1) : L.diff;
+let LVUP = 0; // levels added for the play on the field while you won't run the ball (noRun in js/sim.js)
+const dLv = () => clamp((autoOn() && L.adapt.b === L.diff ? L.diff + L.adapt.v : L.diff) + LVUP, 0, DIFF.length - 1);
 const dMix = (a, b, f) => a + (b - a) * f, dAt = list => { const x = dLv(), i = Math.floor(x); return x === i ? list[i] : dMix(list[i], list[i + 1], x - i); };
 const dRow = () => { const x = dLv(), i = Math.floor(x); if (x === i) return DIFF[i]; const a = DIFF[i], b = DIFF[i + 1]; return Object.fromEntries(Object.keys(a).map(k => [k, typeof a[k] === 'number' ? dMix(a[k], b[k], x - i) : a[k]])); };
 const autoNew = () => ({ on: 1, b: L.diff, v: 0, s: 0 });

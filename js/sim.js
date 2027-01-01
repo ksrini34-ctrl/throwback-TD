@@ -294,7 +294,7 @@ const throwSpread = (distance,acc,poi,pressure,wind=1) => {
 // Game-level scouting is by possession, not by the current play or aim.
 // Both simulation and the field engine use these calls. No changes to player ratings.
 function defMemory(G){const a=G.defHab||(G.defHab=[null,null]);return a[G.poss]||(a[G.poss]={r:0,s:0,d:0,n:0,qb:0})}
-function defNote(G,k,qb=false,wide=false){if(G.tut)return;const h=defMemory(G);for(const q of ['r','s','d','qb','o'])h[q]=(h[q]||0)*.87;h[k]+=.13;if(qb)h.qb+=.13;if(wide)h.o+=.13;h.n++}
+function defNote(G,k,qb=false,wide=false){if(G.tut)return;const h=defMemory(G);for(const q of ['r','s','d','qb','o'])h[q]=(h[q]||0)*.87;h[k]+=.13;if(qb)h.qb+=.13;if(wide)h.o+=.13;h.runs??=Math.round(h.n*(h.r||0)/((h.r||0)+(h.s||0)+(h.d||0)||1));if(k==='r'&&!qb)h.runs++;h.n++}
 function defTendencies(G){
  const h=G.defHab?.[G.poss]||(!G.defHab&&G.poss===G.my?G.hab:null),total=(h?.r||0)+(h?.s||0)+(h?.d||0)||1,strength=G.tut||!h||h.n<4?0:clamp(.45+(dLv()||0)*.15,0,1.05)*Math.min(1,h.n/7);
  return {run:(h?.r||0)/total,short:(h?.s||0)/total,deep:(h?.d||0)/total,qb:(h?.qb||0)/total,strength,box:clamp(((h?.r||0)/total-.45)*.95*strength,0,.35),tight:clamp(((h?.s||0)/total-.5)*3.5*strength,0,1.25)};
@@ -303,6 +303,11 @@ function defTendencies(G){
 function leanOn(G){const t=defTendencies(G),k=t.strength,at=(v,from,span)=>clamp((v-from)/span,0,1)*k;return {pass:clamp(at(t.short+t.deep,.66,.25),0,1),run:clamp(at(t.run,.56,.28),0,1),qb:clamp(at(t.qb,.18,.3),0,1)}}
 // The same for a back who gets nearly all of the carries.
 function runnerHeat(G,p){const s=G.box?.[p.id];if(G.tut||!s||(s.ra||0)<9||p.pos==='QB')return 0;const all=sum(Object.keys(G.box).filter(id=>G.tm[G.poss].lu.RB.some(b=>String(b.id)===id)||G.tm[G.poss].lu.QB.some(b=>String(b.id)===id)),id=>G.box[id].ra||0);return clamp((s.ra-8)/10,0,1)*clamp((s.ra/Math.max(1,all)-.6)/.3,0,1)*clamp(dAt(HEAT),0,1)}
+// Run the ball like a real NFL team, about 4 calls in 10, or the defense gets much harder: 0 at 38% handoffs or better over the whole game,
+// up to 1 at 18% or less. Your quarterback taking off does not count. Nobody is asked to run when trailing with under 4 minutes left.
+// NORUN: levels added to a played game, and what it takes off your side of a simulated one.
+const NORUN = { levels: 1.25, adv: 1.4, ok: .38, span: .2 };
+function noRun(G){const h=G.tut?null:G.defHab?.[G.poss];if(!h||h.n<7)return 0;if(G.q>=4&&G.sc[G.poss]<G.sc[1-G.poss]&&G.t/(G.spp/28)<240)return 0;return clamp((NORUN.ok-(h.runs??h.n*(h.r||0)/((h.r||0)+(h.s||0)+(h.d||0)||1))/h.n)/NORUN.span,0,1)*Math.min(1,(h.n-6)/5)}
 function defensiveCall(G,O,D,opts={}){
  const dn=opts.two?1:G.dn,tg=opts.two?2:G.tg,yl=opts.two?98:G.yl,scheme=D.c.ds,h=defTendencies(G),time=G.t/(G.spp/28),defLead=G.sc[1-G.poss]-G.sc[G.poss],short=tg<=2.5&&dn>=2,passing=dn>=3&&tg>=7,long=passing||dn===2&&tg>=11,goal=yl>=92,prevent=G.q>=4&&time<120&&defLead>=4&&yl<68;
  // Relative strengths inform risk-taking; this is not pre-snap knowledge of the play itself.
@@ -330,7 +335,7 @@ function simExtraPoint(G) { const o=G.tm[G.poss],kk=o.lu.K[0],good=chance(clamp(
 function simStep(G) {
   if(G.drive?.kr&&G.phase==='play'&&(simKickReturn(G)||G.over))return;
   if (G.pend) { tick(G, G.pend); G.pend = 0; checkClock(G); if (G.over || G.phase !== 'play') return; if (G.poss === G.my) return; }
-  const o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : 0), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
+  const o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : 0) - (G.my >= 0 && G.poss === G.my ? NORUN.adv * noRun(G) : 0), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
   if (G.phase === 'pat') {
     const kk = o.lu.K[0];
     if (G.q >= 4 && [-10, -5, -2, 1, 5, 12].includes(lead)) { const g = chance(.47); say(G, g ? 'Two-point try is good' : 'Two-point try fails'); doPat(G, g, true); }
