@@ -71,7 +71,7 @@ const makeScout = sk => ({ fn: pick(FN), ln: pick(LN), sk: sk ?? clamp(Math.roun
 function scoutStaff() { const k = Object.keys(SCOUT_SP); return k.map((x, i) => ({ ...makeScout(ri(4, 7)), sp: x, at: i === 2 ? 'Late' : 'Best' })); }
 // A report shows two skills: the best one still unknown, and the worst one.
 function scoutOrder(p) { const a = Object.keys(WEIGHT[p.pos]).filter(x => x !== 'pnt' && !(p.cb && PHYS[x])).sort((x, y) => positionLevel(p, y) - positionLevel(p, x)), o = []; while (a.length) { o.push(a.shift()); if (a.length) o.push(a.pop()); } return o; }
-const knowsAtt = (p, k) => p.tid !== -2 || p.fog < .15 || !!(p.cb && PHYS[k]) || (k !== 'pnt' && scoutOrder(p).slice(0, (p.sc || 0) * 2).includes(k));
+const knowsAtt = (p, k) => p.tid !== -2 || p.fog < .15 || !!(p.cb && PHYS[k]) || !!(L.online && olKnows(p, k)) || (k !== 'pnt' && scoutOrder(p).slice(0, (p.sc || 0) * 2).includes(k));
 // A scout can be sent to one prospect ("#" and his id). He stays until there is nothing left to learn.
 const scoutOn = s => { if (String(s.at)[0] !== '#') return null; const p = P(+s.at.slice(1)); return p && p.tid === -2 && p.fog >= .15 ? p : null; };
 const readW = p => p.fog < .15 ? 'Sure' : p.fog < .35 ? 'Good' : p.fog < .75 ? 'Rough' : 'A guess';

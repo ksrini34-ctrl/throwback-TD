@@ -1,3 +1,7 @@
+## 4.3.8: Scout choices online
+
+In online leagues each team now has three scouts of its own. Point each at a prospect and choose film, a pro day or the medical. What they find is private.
+
 ## 4.3.7: Team and Scouting pages
 
 The roster is now the Team page: a depth chart you can reorder, with carries, schemes, practice and health beside it. A new Scouting page holds the scouts (each can work film, a pro day or the medical), the draft board and mentors. Building, renovating and moving a stadium cost nothing.

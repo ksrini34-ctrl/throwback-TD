@@ -97,3 +97,27 @@ V.foment = () => {
 // What each scout does with his week.
 const SC_FOCUS = { '': ['Film', 'Shows two more skills'], pro: ['Pro day', 'Narrows his range fastest. Shows speed and strength, no new skills'], med: ['Medical', 'Shows durability. His range narrows slowly'] };
 CHG.scfocus = (v, i) => { L.scs[+i].f = v; save(); redraw(); };
+
+// ---- online leagues: three scouts of your own ----
+// T(tid).scw is what each is asked to do, T(tid).sf[id] = [film weeks, pro day, medical] what has come back. Only the team that sent them sees it.
+const olSeen = p => (L.online && p.tid === -2 && T(me())?.sf?.[p.id]) || null;
+const olKnows = (p, k) => { const x = olSeen(p); return !!x && (!!(x[1] && PHYS[k]) || (k !== 'pnt' && scoutOrder(p).slice(0, ((p.sc || 0) + x[0]) * 2).includes(k))); };
+function olRange(p) { const x = olSeen(p), was = p.fog; p.fog = was * .55 ** x[0] * (x[1] ? .42 : 1) * (x[2] ? .75 : 1); try { return gradeRange(p); } finally { p.fog = was; } }
+{ const old = scoutWeek; scoutWeek = function () {
+  old(); if (!L.online) return;
+  for (const t of L.teams) for (const s of t.scw || []) {
+    const p = s && s.p && P(s.p); if (!p || p.tid !== -2 || t.kn?.[p.id]) continue; const x = (t.sf ||= {})[p.id] ||= [0, 0, 0];
+    if (s.f === 'pro' && !x[1]) x[1] = 1; else if (s.f === 'med' && !x[2]) x[2] = 1; else x[0]++;
+    if (x[0] && x[1] && x[2]) (t.kn ||= {})[p.id] = 1; // film, workout and medical make a full file
+  }
+}; }
+function olScouts() {
+  const t = T(OL.tid), rk = lgRank(), fav = omFav.get(), a = prospects().sort((x, y) => (fav.includes(y.id) ? 1 : 0) - (fav.includes(x.id) ? 1 : 0) || rk[x.id] - rk[y.id]).slice(0, 80);
+  if (!a.length) return '';
+  const card = i => { const s = t.scw?.[i] || { p: 0, f: "" }, p = s.p && P(s.p), on = p && p.tid === -2 ? p : null, x = on && t.sf?.[on.id], done = on && t.kn?.[on.id], list = on && !a.includes(on) ? [on, ...a] : a;
+    return `<section class="${on ? 'scon' : ''}"><div class="scwho"><b>Scout ${i + 1}</b></div><label class="scfocus"><span>Looks at</span><select data-c="omscp|${i}"><option value="0">Nobody</option>${list.map(q => `<option value="${q.id}" ${q === on ? 'selected' : ''}>${esc(q.pos + ' ' + full(q))}</option>`).join('')}</select></label><label class="scfocus"><span>Work</span><select data-c="omscf|${i}">${Object.entries(SC_FOCUS).map(([k, [n]]) => `<option value="${k}" ${s.f === k ? 'selected' : ''}>${n}</option>`).join('')}</select><small>${SC_FOCUS[s.f][1]}</small></label>${on ? `<p class="scfile">${done ? 'Full file. ' : ''}${ogReach(on)}.${done || x?.[2] ? ` Durability: ${durW(on).toLowerCase()}.` : ''}${done ? '' : ` Film ${x?.[0] ? 'done' : 'missing'}, workout ${x?.[1] ? 'done' : 'missing'}, medical ${x?.[2] ? 'done' : 'missing'}.`}</p>` : ''}</section>`; };
+  return foBox('Your scouts', `<div class="foscouts">${[0, 1, 2].map(card).join('')}</div>${foNote('Each scout files a report after every week of the season.')}`);
+}
+const omScoutSet = (i, p, f) => omDo('Sending your scout…', { t: 'scout', i: +i, p: +p, f }, p ? 'Scout sent.' : 'Scout called back.').finally(() => OL.open() && olDraw());
+CHG.omscp = (v, i) => omScoutSet(i, v, T(OL.tid).scw?.[i]?.f || '');
+CHG.omscf = (v, i) => omScoutSet(i, T(OL.tid).scw?.[i]?.p || 0, v);

@@ -51,7 +51,7 @@ const omCityTaken = k => L.teams.some(t => t.id !== me() && t.club?.town === k);
 { const old = newGame; newGame = function (h, a, o) { const G = old(h, a, o); if (omMine(h) && !L?.college && T(h)?.club) omClub(h, () => { if (G.tm[0].adv) G.tm[0].adv = clubEdge(clubNow(), L.club.tix); if (L.club.st.roof) G.wx = 'clear'; }, 1); return G; }; }
 { const old = startOffseason; startOffseason = function (...a) { const r = old(...a); if (L.online) for (const t of L.teams) if (t.club && OL.who(t.id)) omHush(() => omClub(t.id, clubYear)); return r; }; }
 { const old = newSeason; newSeason = function (...a) {
-  const y = L.year, r = old(...a); if (L.online) for (const t of L.teams) { if (t.club) omClub(t.id, clubOpen); delete t.kn; delete t.vis; if (L.olhand?.[t.id] !== y) { delete t.dep; delete t.omrb; } } return r; // the computer ran this offseason, so it sets the lineup as well
+  const y = L.year, r = old(...a); if (L.online) for (const t of L.teams) { if (t.club) omClub(t.id, clubOpen); delete t.kn; delete t.vis; delete t.sf; delete t.scw; if (L.olhand?.[t.id] !== y) { delete t.dep; delete t.omrb; } } return r; // the computer ran this offseason, so it sets the lineup as well
 }; }
 // A new coach never throws out the scheme a manager chose.
 { const old = carousel; carousel = function (...a) { const r = old(...a); if (L?.online) for (const t of L.teams) if (t.coach) { if (t.osch) t.coach.os = t.osch; if (t.dsch) t.coach.ds = t.dsch; } return r; }; }
@@ -77,6 +77,7 @@ OM.no = {
   hire: (a, g) => olAs(a, () => { const c = ['oc', 'dc'].includes(g.k) && L.coords?.[g.k]?.[g.i]; return !c || c.ln !== g.n ? 'He is no longer free.' : !coordOpen(g.k) ? 'Coordinators change jobs after the season, and in the preseason.' : coordWants(c); }),
   ext: (a, g) => !T(a)[g.k] || !['oc', 'dc'].includes(g.k) ? 'Nobody has that job.' : T(a)[g.k].yrs >= 3 ? 'He has a long contract already.' : '',
   visit: (a, g, p) => p?.tid !== -2 ? 'He is not in this draft any more.' : T(a).kn?.[p.id] ? 'You know everything about him.' : omVisits(a) < 1 ? 'You have used all your visits this year.' : '',
+  scout: (a, g, p) => ![0, 1, 2].includes(g.i) || !['', 'pro', 'med'].includes(g.f) ? 'Pick a scout and his work.' : g.p && p?.tid !== -2 ? 'He is not in this draft any more.' : '',
   tix: (a, g) => g.v >= 20 && g.v <= 400 ? '' : 'Pick a price from $20 to $400.',
   name: (a, g) => omText(g.n, 26) ? '' : 'Enter a name.',
   fix: (a, g) => !['fix', 'seats', 'roof'].includes(g.k) ? 'Pick the work.' : omClub(a, () => clubFixNo(g.k), 1),
@@ -104,6 +105,7 @@ OM.do = {
   blk(a, g, p) { p.olb = p.olb === a ? undefined : a; if (p.olb === undefined) delete p.olb; }, prac(a, g) { T(a).prac = g.i; },
   sch(a, g) { const t = T(a), off = !!O_SCHEME[g.s]; t.coach[off ? 'os' : 'ds'] = g.s; t[off ? 'osch' : 'dsch'] = g.s; if (t.sys) Object.assign(t.sys, off ? { o: g.s, oy: 1 } : { d: g.s, dy: 1 }); },
   hire: (a, g) => olAs(a, () => hireCoord(g.k, g.i)), ext(a, g) { T(a)[g.k].yrs = 3; }, visit(a, g, p) { const t = T(a); t.vis = (t.vis || 0) + 1; (t.kn ||= {})[p.id] = 1; },
+  scout(a, g) { (T(a).scw ||= [0, 0, 0])[g.i] = { p: g.p || 0, f: g.f }; },
   tix: (a, g) => omClub(a, () => { clubOf().tix = Math.round(g.v); }), name: (a, g) => omClub(a, () => { clubOf().st.n = omText(g.n, 26); }), fix: (a, g) => omClub(a, () => clubFix(g.k)), build: (a, g) => omClub(a, () => clubBuild(omPlan(g))), move: (a, g) => omClub(a, () => clubMove(omTrip(g))), pay: a => omClub(a, () => { clubBack(25); }),
   set(a, g) { (L.olset ||= {})[g.k] = g.on ? 1 : 0; },
 };
@@ -113,7 +115,7 @@ function omMove(m) {
 }
 { const old = olGm; olGm = m => Object.hasOwn(OM.no, m.get?.t) ? omMove(m) : old(m); }
 { const old = olMake; olMake = function (...a) { const r = old(...a); L.olmg = 1; return r; }; }
-{ const old = olSim; olSim = async function (...a) { L.olmg = 1; for (const t of L.teams) if (!OL.who(t.id)) for (const k of ['dep', 'omrb', 'prac', 'osch', 'dsch', 'kn', 'vis']) delete t[k]; return old(...a); }; }
+{ const old = olSim; olSim = async function (...a) { L.olmg = 1; for (const t of L.teams) if (!OL.who(t.id)) for (const k of ['dep', 'omrb', 'prac', 'osch', 'dsch', 'kn', 'vis', 'scw', 'sf']) delete t[k]; return old(...a); }; }
 // In a game you play yourself the carries can be changed on the field, so your plan becomes the ordinary one there.
 { const old = LV.enter; LV.enter = function (...a) { const r = old.apply(this, a), t = T(me()); if (t?.omrb) { t.rb = { ...t.rb, ...t.omrb }; delete t.omrb; } return r; }; }
 // Somebody who changed teams starts over there.
