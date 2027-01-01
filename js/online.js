@@ -329,7 +329,7 @@ document.addEventListener('input', e => { if (e.target.id === 'olq' && OL.open()
 document.addEventListener('change', e => { if (!OL.open()) return; const v = +e.target.value; if (e.target.id === 'ol-team') { olUI().team = v; olDraw(1); } if (e.target.id === 'ol-with') { Object.assign(olDeal(), { tid: v, get: [], side: 'get' }); olDraw(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !L && UI.step === 'online' && ['ol-code', 'ol-name', 'ol-who'].includes(e.target.id)) { e.preventDefault(); ACT[{ join: 'olfind', new: 'olmake', pick: 'oljoin' }[olUI().page]]?.(); } });
 if (OL.on()) {
-  setInterval(() => OL.check(), OL.POLL); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - OL.at > 3000) OL.check(); });
+  (function olTick() { OL.check(); const live = OL.info?.games?.some(g => g.status === 'live'); setTimeout(olTick, live ? 4000 : OL.POLL); })(); // every 4 s while a league game is live, else every OL.POLL document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - OL.at > 3000) OL.check(); });
   // A reload comes back to the league that was open.
   let was = ''; try { was = sessionStorage.getItem(OL.HERE); } catch (e) { } if (was && !L && Cloud.signedIn()) { UI.step = 'online'; UI.ol = { page: 'list' }; OL.enter(was); } else if (!L) titleScreen();
 }
