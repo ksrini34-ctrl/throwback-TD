@@ -15,7 +15,7 @@ Object.assign(LV, {
     this.re = { f, i: -1, c: f[0].c, set: F.ents.length ? this.tape?.set : null, now: this.cur }; this.lined = ''; this.lineUp({ ...t.set, d: null, l: '' }); F.rp = { watch: 1 }; F.cam = F.camGoal(F.los - 1); F.camV = 0; F.ghosts = []; this.tips(); Game.hud();
   },
   backLive() { // to where the game is now
-    const R = this.re; if (!R) return; this.re = null; F.rp = null; this.lined = ''; this.cur = this.before = null; F.ents = []; F.st = 'idle'; F.parts = []; F.shake = 0;
+    const R = this.re; if (!R) return; this.re = null; F.rp = null; this.lined = ''; this.head = null; this.cur = this.before = null; F.ents = []; F.st = 'idle'; F.parts = []; F.shake = 0;
     if (R.set) { this.lineUp(R.set); if (R.now) { this.cur = R.now; this.frameNow(R.now, R.now.s); } } this.tape && (this.tape.ents = F.ents); this.saw = false; Game.hud(); this.tips();
   },
   rerun(dt) {

@@ -123,7 +123,7 @@ const LV = {
   tick() {
     if (!this.id) return; const t = this.now(), hid = document.hidden; this.hid = hid ? this.hid ?? t : null; if (hid && t - this.hid > 45) return; const wait = t - (this.askedAt ?? -99);
     if (!this.on) { if (wait > 2.4) this.get(); return; } if (this.over) return; const quiet = t - (this.heardAt ?? -99) > 4;
-    if (this.watching ? wait > (this.fan ? quiet ? 4 : 9 : quiet ? 2.5 : 7) : wait > 12) this.get(); if (this.inbox) this.apply(hid); if (!this.live) return; if (!(this.beat > t - 5)) { this.beat = t; this.emit({ k: 'hi' }); } if (!this.watching) { this.stopClock(); this.hurry(t); } this.tips();
+    if (this.watching ? wait > (this.fan ? quiet ? 4 : 9 : quiet ? 2.5 : 7) : wait > 12) this.get(); if (this.inbox) this.apply(hid); if (!this.live) return; if (!(this.beat > t - 5)) { this.beat = t; this.emit({ k: 'hi', z: hid ? 1 : 0 }); } if (!this.watching) { this.stopClock(); this.hurry(t); } this.tips();
   },
   // Nobody waits forever: with 40 seconds gone and nothing chosen, the play starts by itself.
   hurry(t) {
@@ -173,12 +173,7 @@ function lvResult(G) { // what the shared league keeps
 // Sounds of the play itself. Steps and pads make themselves while drawing.
 const LV_SND = new Set('snap handoff catch juke hesi hit sack int fumble recover first td two whistle kick good miss doink drop bat bounce power dive land throw bullet safety shed broke stiff truck steal timeout'.split(' ')), lvN = (v, k = 100) => Math.round((v || 0) * k) / k;
 Object.assign(LV, {
-  emit(m) { if (this.fan || !this.joined || !this.live && !this.crowd.length) return; m.c = lvN(m.c ?? this.now(), 1000); this.out.push(m); },
-  flush() { if (!this.out.length || !this.joined) return; const m = this.out; this.out = []; this.say({ u: this.me, m }); },
-  // ---- the side that plays ----
-  film(dt) {
-    if (F.ents !== this.fe) { this.fe = F.ents; this.fst = null; if (F.ents.length) this.emit(this.scene()); } const slow = F.st === 'pre' || F.st === 'idle'; this.fa = (this.fa || 0) + dt; if (F.st === this.fst && this.fa < (slow ? .5 : .055)) return; this.fa = 0; this.fst = F.st; if (F.ents.length) this.emit(this.frame());
-  },
+  // Sending and playing back these pictures is in js/livecast.js.
   scene() { return { k: 'set', los: F.los, togo: F.togo, two: F.two ? 1 : 0, ret: F.ret ? 1 : 0, kick: F.st === 'kick' ? 1 : 0, ps: Game.G.poss, d: [Game.G.yl, Game.G.dn, Game.G.tg], l: Game.G.log.at(-1)?.x, e: F.ents.map(e => [e.p.id, e.sd, e.r, lvN(e.x), lvN(e.y), lvN(e.hx), lvN(e.hy)]) }; },
   frame() {
     const x = {}, f = { k: 'f', s: F.st, t: lvN(Game.G.t, 10), p: F.ents.flatMap(e => [Math.round(e.x * 50), Math.round(e.y * 50)]), ca: F.ents.indexOf(F.carrier) }; if (F.how !== undefined && F.st === 'dead') f.how = F.how; if (F.msg) f.msg = [F.msg.t, F.msg.big];
@@ -190,26 +185,8 @@ Object.assign(LV, {
     if (['live', 'dead'].includes(F.st) && F.res?.k) { const r = F.res, o = { k: r.k }; for (const k of ['y', 'td', 'loose', 'strip', 'oob', 'drop', 'dtd', 'ret', 'saf']) if (r[k]) o[k] = r[k]; for (const k of ['tgt', 'car', 'tack', 'by']) if (r[k]) o[k] = r[k].id; f.r = o; } return f;
   },
   // ---- the side that watches ----
-  heard(d) { // what came in over the channel
-    if (!d || d.u === this.me || !Array.isArray(d.m) || !this.on) return; const t = this.now(); if (this.fan && !d.m.some(m => m && ['set', 'f', 's', 'st', 'say'].includes(m.k))) return; // only the side that plays matters to a fan
-    this.heardAt = t; if (d.u !== this.peer) { // somebody else has the ball now, on a clock of their own: what still waits to be shown keeps its time
-      const was = this.off, c = d.m.filter(m => typeof m?.c === 'number').map(m => t - m.c); this.peer = d.u; this.off = c.length ? Math.min(...c) : null; if (!this.fan || was == null || this.off == null) this.q = []; else for (const m of new Set([...this.q, this.cur, this.before])) if (m) m.c += was - this.off;
-    }
-    const last = d.m.at(-1); if (typeof last?.c === 'number' && this.off !== null) { const j = clamp(t - last.c - this.off, 0, 1); this.jit = j > this.jit ? j : this.jit + (j - this.jit) * .04; this.want = clamp(.34 + this.jit, .45, 1.1); } // an uneven connection gets a longer head start
-    for (const m of d.m) {
-      if (!m || typeof m.c !== 'number') continue; const lag = t - m.c; if (this.off === null || lag < this.off) this.off = lag; else if (m.k === 'hi') this.off += Math.min(.02, (lag - this.off) * .1); // their clock against ours, from the quickest message so far
-      if (m.k === 'hi') continue; if (m.k === 'to') { if (this.fan) { if (typeof m.n === 'number') Game.G.to[1 - Game.G.poss] = clamp(m.n, 0, 3); Game.hud(); } else if (!this.watching) { this.wantTO = true; this.stopClock(); } else if (typeof m.n === 'number') { Game.G.to[this.seat] = clamp(m.n, 0, 3); Game.pre(); Game.hud(); } continue; } if (m.k === 'need') { this.fe = null; continue; } if (m.k === 'st') this.get(); if (this.watching || m.k === 'st' || m.k === 'say') this.q.push(m);
-    }
-    if (this.q.length > 900) this.q = this.q.filter(m => m.k !== 'f' && m.k !== 's');
-  },
-  play(dt) { // draws the other side's play about half a second behind them, which hides an uneven connection
-    this.LATE += clamp(this.want - this.LATE, -.04 * dt, .3 * dt);
-    F.t += dt; F.pt = (F.pt || 0) + dt; F.shake = F.shake > .3 ? F.shake * Math.pow(.002, dt) : 0; F.parts = F.parts.filter(p => (p.l -= dt) > 0); for (const p of F.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; } if (F.st === 'pre') F.lineT += dt; if (F.st === 'dead') F.deadT -= dt;
-    const at = this.now() - (this.off ?? 0) - this.LATE, q = this.q; while (q.length && q[0].c <= at) { this.show(q.shift()); if (!this.watching) return; }
-    const a = this.cur, n = q.findIndex(m => m.k === 'f' || m.k === 'set'), b = n >= 0 && q[n].k === 'f' && a && q[n].c - a.c < .4 ? q[n] : null; if (a && F.ents.length) this.pose(a, b, b ? clamp((at - a.c) / (b.c - a.c || 1), 0, 1) : 0, dt, this.before, b && q[n + 1]?.k === 'f' ? q[n + 1] : null, at - a.c); F.pan(dt);
-  },
   show(m) {
-    if (m.k === 'f') { if (!F.ents.length || m.p?.length !== F.ents.length * 2) { this.cur = null; if (!(this.needAt > this.now() - 2)) { this.needAt = this.now(); this.emit({ k: 'need' }); this.flush(); } return; } const was = F.st; this.before = this.cur; this.cur = m; this.frameNow(m, was); return; }
+    if (m.k === 'f') { if (!F.ents.length || m.p?.length !== F.ents.length * 2) { this.cur = null; return; } const was = F.st; this.before = this.cur; this.cur = m; this.frameNow(m, was); return; }
     if (m.k === 'set') return this.lineUp(m); if (m.k === 's') { if (LV_SND.has(m.n)) SND.play(m.n, typeof m.x === 'number' ? m.x : undefined); return; } if (m.k === 'say') return toast(String(m.x).slice(0, 160)); if (m.k === 'st') this.apply(this.inbox?.seq >= m.n);
   },
   lineUp(m) {
@@ -230,7 +207,7 @@ Object.assign(LV, {
     const mix = (x, y) => x + (y - x) * k, ok = (p, q, i) => p && q && p.p.length === q.p.length && q.c - p.c < .3 && Math.hypot(p.p[i * 2] - q.p[i * 2], p.p[i * 2 + 1] - q.p[i * 2 + 1]) < 150, k2 = k * k, k3 = k2 * k, coast = b || !['live', 'air'].includes(F.st) ? 0 : Math.min(past, .15);
     const curve = (i, j, x0, x1, s) => { const n = i * 2 + j, m0 = ok(o, a, i) ? (b.p[n] - o.p[n]) / 50 / (b.c - o.c) * s : x1 - x0, m1 = ok(b, z, i) ? (z.p[n] - a.p[n]) / 50 / (z.c - a.c) * s : x1 - x0; return (2 * k3 - 3 * k2 + 1) * x0 + (k3 - 2 * k2 + k) * m0 + (3 * k2 - 2 * k3) * x1 + (k3 - k2) * m1; };
     F.ents.forEach((e, i) => {
-      const x0 = a.p[i * 2] / 50, y0 = a.p[i * 2 + 1] / 50, x1 = b ? b.p[i * 2] / 50 : x0, y1 = b ? b.p[i * 2 + 1] / 50 : y0, s = b ? b.c - a.c || .05 : 1, A = a.x?.[i] || {}, B = b?.x?.[i], jump = Math.hypot(x1 - x0, y1 - y0) > 3; if (b && !jump) { e.x = curve(i, 0, x0, x1, s); e.y = curve(i, 1, y0, y1, s); e.vx = (x1 - x0) / s; e.vy = (y1 - y0) / s; } else if (coast && !jump) { e.x = x0 + e.vx * coast; e.y = y0 + e.vy * coast; } else { e.x = x0; e.y = y0; e.vx *= .8; e.vy *= .8; }
+      const x0 = a.p[i * 2] / 50, y0 = a.p[i * 2 + 1] / 50, x1 = b ? b.p[i * 2] / 50 : x0, y1 = b ? b.p[i * 2 + 1] / 50 : y0, s = b ? b.c - a.c || .05 : 1, A = a.x?.[i] || {}, B = b?.x?.[i], jump = Math.hypot(x1 - x0, y1 - y0) > Math.max(3, 14 * s); if (b && !jump) { e.x = curve(i, 0, x0, x1, s); e.y = curve(i, 1, y0, y1, s); e.vx = (x1 - x0) / s; e.vy = (y1 - y0) / s; } else if (coast && !jump) { e.x = x0 + e.vx * coast; e.y = y0 + e.vy * coast; } else { e.x = x0; e.y = y0; e.vx *= .8; e.vy *= .8; }
       e.stun = A.s || 0; e.bite = A.b || 0; e.eng = A.e ? e : null; if (A.h) e.thr = A.h; const w = A.a, y = B?.a; e.an = w && MOVES[w.n] || w?.n === 'tuck' ? { ...w, t: y && y.n === w.n && y.t >= w.t ? mix(w.t, y.t) : w.t } : null;
     });
     if (F.ball && a.b && b?.b) for (const q of ['x', 'y', 'h', 't']) if (typeof a.b[q] === 'number' && typeof b.b[q] === 'number') F.ball[q] = mix(a.b[q], b.b[q]); if (F.st === 'kick' && F.K && b?.K && b.K.ph === a.K?.ph) for (const q of ['t', 'a', 'p']) F.K[q] = mix(a.K[q] || 0, b.K[q] || 0);
@@ -250,8 +227,8 @@ Object.assign(LV, {
     if (this.ws || typeof WebSocket !== 'function' || !this.id) return; const id = this.id; this.ws = 1; let tok; try { tok = await Cloud.token(); } catch (e) { this.ws = null; return; } if (this.id !== id) { return; }
     const topic = 'realtime:live:' + id, ws = this.ws = new WebSocket(CLOUD_CONFIG.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CLOUD_CONFIG.key) + '&vsn=1.0.0'); let ref = 1, seen = this.now(); const send = (event, payload, to = topic, join) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: to, event, payload, ref: String(++ref), join_ref: join || '1' })); };
     this.say = p => send('broadcast', { type: 'broadcast', event: 'g', payload: p }); ws.onopen = () => { ws.send(JSON.stringify({ topic, event: 'phx_join', ref: '1', join_ref: '1', payload: { config: { private: true, broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [] }, access_token: tok } })); };
-    const down = () => { clearInterval(beat); if (this.ws !== ws) return; this.ws = null; this.joined = false; this.tries = (this.tries || 0) + 1; setTimeout(() => { if (this.id === id && (this.info?.live || this.crowd.length)) this.connect(); }, Math.min(20000, 1000 * 2 ** this.tries)); };
-    const beat = setInterval(async () => { if (this.ws !== ws || this.now() - seen > 60) { try { ws.close(); } catch (e) { } return down(); } send('heartbeat', {}, 'phoenix'); try { const t = await Cloud.token(); if (t !== tok) { tok = t; send('access_token', { access_token: t }); } } catch (e) { } }, 20000);
+    const down = () => { clearInterval(beat); if (this.ws !== ws) return; this.ws = null; this.joined = false; this.tries = (this.tries || 0) + 1; setTimeout(() => { if (this.id === id && (this.info?.live || this.crowd.length)) this.connect(); }, Math.min(20000, 250 * 2 ** this.tries)); };
+    const beat = setInterval(async () => { if (this.ws !== ws || this.now() - seen > 20) { try { ws.close(); } catch (e) { } return down(); } send('heartbeat', {}, 'phoenix'); try { const t = await Cloud.token(); if (t !== tok) { tok = t; send('access_token', { access_token: t }); } } catch (e) { } }, 8000);
     ws.onmessage = e => {
       seen = this.now(); let d; try { d = JSON.parse(e.data); } catch (z) { return; } if (this.ws !== ws) return; if (d.event === 'phx_reply' && d.ref === '1') { if (d.payload?.status === 'ok') { this.joined = true; this.tries = 0; this.fe = null; this.beat = 0; } else { console.warn('Live channel', d.payload?.response); try { ws.close(); } catch (z) { } } return; }
       if (d.topic !== topic) return; if (d.event === 'broadcast') { try { this.heard(d.payload?.payload); } catch (z) { Safe.note(z); } } else if (d.event === 'phx_error' || d.event === 'phx_close') try { ws.close(); } catch (z) { }

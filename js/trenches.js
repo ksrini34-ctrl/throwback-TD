@@ -125,7 +125,7 @@ function callLean(G) {
 
 // ==== pressure warnings ====
 { const old = F.draw; F.draw = function () {
-  old.call(this); const G = this.G, VW = this.VW; if (!G || G.tut || !this.def || !this.qb) return;
+  old.call(this); const G = this.G, VW = this.VW; if (!G || G.tut || !this.def || !this.qb || typeof LV !== 'undefined' && LV.on && LV.watching) return; // the warnings belong to the person playing
   if (this.st === 'pre') {
     const blitz = this.def.some(e => e.r === 'LB' && e.x < this.los + 3.1) && this.gl < .3;
     if (blitz) this.text('BLITZ LOOK', VW / 2, 66, '#ff9a8a', 18);
