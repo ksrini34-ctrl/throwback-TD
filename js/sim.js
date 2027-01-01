@@ -81,7 +81,7 @@ function side(tid, extra = 0, star = 0) {
   const staff = {}; for (const pos of POS) staff[pos] = staffBoost(T(tid), pos);
   const lift = {}, bench = allStarTeam(tid) ? 0 : nextUp(c); if (!allStarTeam(tid)) for (const pos of POS) lu[pos].forEach((p, i) => { if (!p.rand) lift[p.id] = staffLift(T(tid), p, i) + (PLAYBOOK[c.os].key.includes(pos) ? need * NEED_LIFT : 0); });
   const tr = {}; // how tired each player is in this game: 0 is fresh, about 1 is worn out
-  const e = (p, a) => { let v = own(p, a); if (p.pos === 'QB' && (a === 'spd' || a === 'agi') && p.att[a] !== undefined) v = clamp(v + qbMove(p, a) - p.att[a], 1, 10.5); if (!star || a === 'arm' && p.att.arm === undefined) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
+  const e = (p, a) => { let v = own(p, a); if (p.pos === 'QB' && (a === 'spd' || a === 'agi' || a === 'arm' || a === 'acc') && p.att[a] !== undefined) v = clamp(v + qbMove(p, a) - p.att[a], 1, 10.5); if (!star || a === 'arm' && p.att.arm === undefined) return v; const top = ABS_ATTR[a] ? starBody(p, a) : STAR_DAY; return v < top ? v + (top - v) * star : v; };
   const own = (p, a) => {
     // The arm is a body, not a skill: the rating on the card is what he throws with. A man without one counts as NO_ARM.
     if (a === 'arm') return p.att.arm === undefined ? NO_ARM : clamp(p.att.arm - (tr[p.id] || 0) * .3 - (p.inj || p.lag ? hurtCost(p, a) : 0), NO_ARM, 10);
