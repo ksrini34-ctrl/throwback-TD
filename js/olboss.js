@@ -112,7 +112,7 @@ function cmTry(d) {
 }
 
 // ==== the pages ====
-OT_TABS.boss = { n: 'Commissioner', go: 'cmgo', get home() { return OL.info?.boss ? 'home' : 'log'; }, get nav() { return OL.info?.boss ? [['', [['home', 'Overview']]], ['Tools', [['trade', 'Force a trade'], ['men', 'Players'], ['games', 'Scores'], ['teams', 'Teams']]], ['What was done', [['log', 'Log']]]] : [['', [['log', 'Log']]]]; } };
+OT_TABS.boss = { n: 'Commissioner', go: 'cmgo', get home() { return OL.info?.boss ? 'home' : 'log'; }, get nav() { return OL.info?.boss ? [['', [['home', 'Overview']]], ['Tools', [['trade', 'Force a trade'], ['men', 'Players'], ['games', 'Scores'], ['teams', 'Teams'], ['cpu', 'Computer control']]], ['What was done', [['log', 'Log']]]] : [['', [['log', 'Log']]]]; } };
 OL_TABS.push(['boss', 'Commissioner']); OH_ORDER.splice(OH_ORDER.indexOf('set'), 0, 'boss'); OH_MORE.push('boss'); OC_ICON.boss = 'crown';
 const cmUI = () => olUI().cm ||= { a: OL.tid, b: (OL.tid + 1) % 32, give: [], get: [], side: 'give', pos: 'All', q: '', team: 'all', mpos: 'All', mq: '' }, cmReady = () => L.cm ? '' : 'The league is being brought up to date. Try again in a moment.', cmName = tid => `${esc(tname(tid))}${OL.who(tid) ? ` <i class="ol-who">${ohName(tid)}</i>` : ''}`;
 const cmPage = (sec, t, o) => otPage({ tab: 'boss', sec, t, ...o, body: o.body });
@@ -130,7 +130,7 @@ const CB = {
   home() {
     const a = L.clog || [];
     return cmPage('home', 'Commissioner', { sub: 'Change anything in the league', body: `<p class="oewarn cmwarn">What you do here counts for the whole league right away and cannot be undone. You see a warning before every change, and everybody can read it in the log.</p>`
-      + foAlso([['cmgo|trade', 'Force a trade', 'Any two teams, at any time of the year. Nobody has to agree.'], ['cmgo|men', 'Players', 'Ratings, contracts, injuries. Move, sign or release anybody.'], ['cmgo|games', 'Scores', 'Set this week’s scores, or correct one from earlier this season.'], ['cmgo|teams', 'Teams', 'The salary cap, cap room, names and colors.']])
+      + foAlso([['cmgo|trade', 'Force a trade', 'Any two teams, at any time of the year. Nobody has to agree.'], ['cmgo|men', 'Players', 'Ratings, contracts, injuries. Move, sign or release anybody.'], ['cmgo|games', 'Scores', 'Set this week’s scores, or correct one from earlier this season.'], ['cmgo|teams', 'Teams', 'The salary cap, cap room, names and colors.'], ['cmgo|cpu', 'Computer control', 'Let the computer run somebody’s team this week, so the other manager can play.']])
       + foBox('Latest changes', a.length ? a.slice(0, 6).map(cmLogRow).join('') : foNone('You have not changed anything yet.'), foBtn('cmgo|log', 'Whole log')) });
   },
   trade() {
