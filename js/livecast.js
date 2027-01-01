@@ -25,7 +25,7 @@ Object.assign(LV, {
     const first = d.u !== this.peer;
     if (first) { // somebody else has the ball now, on a clock of their own: what still waits to be shown keeps its time
       const was = this.off, now = Math.min(...fresh.map(m => t - m.c)); this.peer = d.u; this.off = now; this.jit = .3; this.away2 = false;
-      if (!this.fan || was == null) { this.q = []; this.head = null; } else { for (const m of new Set([...this.q, this.cur, this.before])) if (m) m.c += was - now; if (this.head != null) this.head += was - now; }
+      if (!this.fan || was == null) { this.q = []; this.head = this.cur = this.before = null; } // the old picture's time means nothing on the new clock (a reload starts it at zero) else { for (const m of new Set([...this.q, this.cur, this.before])) if (m) m.c += was - now; if (this.head != null) this.head += was - now; }
     }
     let need = 0;
     for (const m of fresh) {
