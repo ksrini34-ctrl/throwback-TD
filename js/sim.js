@@ -131,6 +131,8 @@ const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? 
 const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
 // How often a pass goes to a running back in a normal passing play, as a share of the normal weight. Lower = fewer checkdowns.
 const BACK_SHARE = .4;
+// A checkdown to a running back is a safe short gain, not a big one: how much of a normal receiver's yards after the catch he gets, and how often he breaks one for a long way.
+const BACK_YAC = .46, BACK_BREAK = .28;
 function newGame(h, a, o = {}) {
   const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? dRow().opp : 0, star = ex ? dRow().star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
@@ -350,7 +352,7 @@ function simStep(G) {
       d.air=air;d.cov = back ? pick(D.lu.LB) : chance(.6) ? tg.pos === 'TE' && chance(.7) ? D.lu.LB[0] : on(tg) : wpick([...D.lu.DB, D.lu.LB[0]], p => p.pos === 'LB' ? (tg.pos === 'TE' ? 2 : .3) : 1);
       const pc = clamp((L.college?.735:.711) + (gameArcade()?.045:0) - depthLoss(air,o.e(q,'poi'))*(gameArcade()?.78:1) + (accMid() - 6.6) * .022 + (o.e(q, 'acc') - accMid()) * .022 + clamp((o.own(q, 'acc') - accMid()) * .02, -.07, .028) + (sk(tg) - 6) * .025 + (grab(o, tg) - 5.5) * .01 - (D.e(d.cov, 'cov') - 6) * .014 - covEdge(D, d.cov) * .06 + armDeep(arm, air + 6) * .085 - (hawkOf(D, d.cov) - 5.5) * .006 - (D.e(d.cov, 'agi') - 6) * .005 - (D.cov - 6) * .012 - (press ? .15 - o.e(q, 'poi') * .008 : 0) + adv * .045 + (scr ? .06 : 0) + (act ? .015 : 0) - rz * .04 + (call.shell ? air > 15 ? -.047 : .02 : call.box ? air>12?.045:-.015 : call.blitz ? air>10?.025:0 : 0) - wxSim(G, air), .12, .93);
       if (chance(pc)) {
-        d.k = 'pass'; let yac = expo(2.25 + o.e(tg, 'spd') * .105 + o.e(tg, 'agi') * .105 + (L.college?.22:0)) * (scr ? 1.9 : back ? 1.35 : 1) * bs.yac * (1 + adv * .22) * (call.blitz ? 1.12 : call.shell ? .92 : 1) * clamp(1 - D.chase * .09, .7, 1.3); if (chance(.011 + o.e(tg, 'spd') * .0026)) yac += expo(16);
+        d.k = 'pass'; let yac = expo(2.25 + o.e(tg, 'spd') * .105 + o.e(tg, 'agi') * .105 + (L.college?.22:0)) * (scr ? 1.9 : back ? BACK_YAC : 1) * bs.yac * (1 + adv * .22) * (call.blitz ? 1.12 : call.shell ? .92 : 1) * clamp(1 - D.chase * .09, .7, 1.3); if (chance((.011 + o.e(tg, 'spd') * .0026) * (back ? BACK_BREAK : 1))) yac += expo(16);
         d.y = Math.min(max, Math.round(air + yac*(gameArcade()?1.18:1))); d.yac = Math.max(0,d.y-air); if (chance(.12)) { d.brk = 1; d.miss = [tackler(D, d.y)]; }
         d.tack = tackler(D, d.y,'pass'); d.td = d.y >= max; txt = scr ? `Screen to ${nm(tg)} for ${d.y}` : act && d.y > 7 ? `Play action, ${nm(q)} to ${nm(tg)} for ${d.y}` : `${nm(q)} to ${nm(tg)} for ${d.y}`;
       } else {
