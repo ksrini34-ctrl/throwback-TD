@@ -27,7 +27,8 @@ function uiFoot(d) {
   return bar;
 }
 function uiDialog(d) {
-  if (d.dataset.ui || d.querySelector('.rbp')) return; d.dataset.ui = 1;
+  if (d.dataset.ui || d.querySelector('.rbp,.bxh')) return; // free agent cards and the box score keep their own layout
+  d.dataset.ui = 1;
   const must = typeof requiredOpen === 'function' && requiredOpen() || d.querySelector('[data-required]'), bar = uiFoot(d); let back = null;
   if (bar) { const r = uiBar(bar, uiKids(bar, 1)); back = r.back; if (!bar.nextElementSibling) bar.classList.add('ui-end'); }
   // A short question is a small box, not a wide one.

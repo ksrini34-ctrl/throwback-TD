@@ -152,4 +152,4 @@ function tt304RosterDirectory(){
 }
 {const old=nflSnapshotScreen;nflSnapshotScreen=function(){return L?.realRoster&&!L.college?tt304RosterDirectory():old()}}
 nfl252Shortcut=function(){return '<div class="v2row nfl252-shortcut">'+polBtn('nflsnapshot|own','NFL depth chart','v2primary')+polBtn('nflsnapshot|ir','Unavailable players ('+roster(me()).filter(p=>!healthy(p)).length+')')+'</div>'}
-R23.version='4.9.1';render();
+R23.version='4.9.2';render();

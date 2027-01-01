@@ -1,3 +1,7 @@
+## Version 4.3.3 (build 4.9.2): pixel font and old box score back, players chat
+
+The pixel font is used everywhere again and the box score pop-up looks as it did before 4.3. In an online game both players can type in the chat (the one with the ball between plays), and what the two players write is highlighted. No database change.
+
 ## Version 4.3.2 (build 4.9.1): redo a game
 
 Online leagues: on Commissioner, Scores, a game of this week that was played or started has "Redo game". Its score, stats and injuries are removed, nothing goes in the log. Run supabase/redo.sql once.

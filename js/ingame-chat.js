@@ -1,36 +1,38 @@
 // Chat during an online game, like the chat over a stream: one board for the two players and everybody from the league who watches.
-// The newest messages lie small in the top right corner for everybody and never catch a tap. Whoever is watching (a spectator, or the
-// player without the ball) also has a bubble in the bottom right that opens one line to type in. The player with the ball only reads.
+// The newest messages lie small in the top right corner for everybody and never catch a tap. Everybody has a bubble in the bottom right
+// that opens one line to type in. The player with the ball has it between plays; it goes away while the ball is moving. What the two
+// players write is highlighted.
 // Messages come from live_chat_get / live_chat_say in supabase/ingame-chat.sql. It does not touch the game itself. Loads after js/watch.js.
 const IC = { id: '', msgs: [], last: 0, tried: 0, busy: 0, off: 0, open: false, sending: 0, SHOW: 5, STAY: 20000 };
 (() => {
   const st = document.createElement('style');
-  st.textContent = '#icfeed{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));top:90px;z-index:30;width:min(270px,34vw);display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;font:500 14px/1.25 system-ui,-apple-system,sans-serif}' +
+  st.textContent = '#icfeed{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));top:90px;z-index:30;width:min(270px,34vw);display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;font:400 17px/1.15 "Jersey 15",monospace}' +
     '#icfeed p{margin:0;max-width:100%;padding:3px 8px;border-radius:8px;background:rgba(8,12,24,.62);color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 2px #000;transition:opacity .6s}' +
-    '#icfeed p.old{opacity:0}#icfeed b{margin-right:5px;font-weight:700}' +
-    '#icbox{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:6px;font:500 16px/1.3 system-ui,-apple-system,sans-serif}' +
+    '#icfeed p.old{opacity:0}#icfeed b{margin-right:6px;font-weight:400}#icfeed p.play{background:rgba(74,54,0,.86);box-shadow:inset 3px 0 #ffd23f;padding-left:11px}' +
+    '#icbox{position:fixed;right:calc(8px + max(var(--nr,0px),env(safe-area-inset-right)));bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:6px;font:400 18px/1.3 "Jersey 15",monospace}' +
     '#icbox[hidden],#icbox .icsay[hidden]{display:none}' +
     '#icbox button{flex:none;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,12,24,.85);color:#fff;box-shadow:none;cursor:pointer}' +
     '#icbox svg{width:22px;height:22px;fill:currentColor}' +
-    '#icbox .icsay{display:flex;gap:6px}#icbox input{width:min(300px,48vw);height:44px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(8,12,24,.92);color:#fff;font:16px system-ui,sans-serif;user-select:text;-webkit-user-select:text}' +
+    '#icbox .icsay{display:flex;gap:6px}#icbox input{width:min(300px,48vw);height:44px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(8,12,24,.92);color:#fff;font:19px "Jersey 15",monospace;user-select:text;-webkit-user-select:text}' +
     '@media(orientation:landscape){body:has(#icbox:not([hidden])) #pre{right:calc(60px + max(var(--nr,0px),env(safe-area-inset-right)))}}' + // the timeout button makes room
     'body:has(#icbox .icsay:not([hidden])) #pre{visibility:hidden}' + // and is out of the way while typing
-    '@media(max-height:480px),(max-width:600px){#icfeed{font-size:13px;gap:2px;max-height:66px;overflow:hidden;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 24px);mask-image:linear-gradient(transparent,#000 24px)}#icfeed p{flex:none;padding:2px 7px;line-height:16px}}';
+    '@media(max-height:480px),(max-width:600px){#icfeed{font-size:16px;gap:2px;max-height:66px;overflow:hidden;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 24px);mask-image:linear-gradient(transparent,#000 24px)}#icfeed p{flex:none;padding:2px 7px;line-height:16px}}';
   document.head.append(st);
 })();
 
 const icBox = () => document.getElementById('icbox'), icFeed = () => document.getElementById('icfeed');
-const icMay = () => !!LV.id && (LV.fan || LV.watching); // who gets the bubble
+const icMay = () => !!LV.id && (LV.fan || LV.watching || !['live', 'air', 'kick'].includes(F.st)); // who gets the bubble: not the player with the ball during a play
+const icPlays = m => !!LV.info?.names?.includes(m.name) || m.you && !LV.fan; // one of the two players wrote it
 const icWhy = e => ({ chat_fast: 'That is a lot of messages. Wait a minute.', chat_empty: 'Write something first.' })[e.message] || 'Could not send that. Try again.';
 const icColor = n => ['#ffd23f', '#7af095', '#7cc7ff', '#ff9d8a', '#d9a8ff', '#ffb347', '#6fe3d6', '#ff9ed2'][[...n].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 8];
 
 function icDraw() {
   const f = icFeed(), b = icBox(); if (!f || !b) return; const may = icMay();
-  if (!may && IC.open) { IC.open = false; b.querySelector('input').blur(); } // they have the ball now: the keys belong to the game again
+  if (!may && IC.open) { IC.open = false; b.querySelector('input').blur(); } // a play is on: the keys belong to the game again, and what was typed stays for later
   b.hidden = !may; b.querySelector('.icsay').hidden = !IC.open; b.querySelector('.icopen').setAttribute('aria-expanded', IC.open);
   f.replaceChildren(...IC.msgs.slice(-IC.SHOW).map(m => {
-    const p = document.createElement('p'), n = document.createElement('b'); n.textContent = m.name; n.style.color = icColor(m.name); p.append(n, m.body);
-    if (!IC.open && Date.now() - m.t > IC.STAY) p.className = 'old'; return p;
+    const p = document.createElement('p'), n = document.createElement('b'); n.textContent = m.name; n.style.color = icColor(m.name); p.append(n, m.body); if (icPlays(m)) p.classList.add('play');
+    if (!IC.open && Date.now() - m.t > IC.STAY) p.classList.add('old'); return p;
   }));
   icPlace();
 }

@@ -1,4 +1,4 @@
-// Real browsers: the chat during a live game. Messages lie in the top right for everybody; whoever watches types through the bubble in the bottom right.
+// Real browsers: the chat during a live game. Messages lie in the top right for everybody; everybody types through the bubble in the bottom right.
 // Run like tests/watch-browser.cjs (PG, CHROMIUM_PATH, NODE_PATH; SHOTS=dir saves pictures).
 const assert=require('assert'),nap=ms=>new Promise(r=>setTimeout(r,ms)),ok=n=>console.log('ok  '+n);let bye=async()=>{};
 (async()=>{const {shot,person,errs,bye:end}=await require('./online-service.cjs')('gamechat');bye=end;
@@ -10,9 +10,11 @@ await A.evaluate(()=>{ACT.oltab('set');ACT.ohset('league')});await A.click('[dat
 await A.click('[data-a=lvplay]');await check(B);await B.click('[data-a=lvplay]');await Promise.all([A,B].map(p=>p.waitForFunction(()=>LV.on&&LV.seq>0&&LV.joined,null,{timeout:20000})));await C.waitForFunction(()=>OL.at&&!OL.busy);await check(C);
 await C.click('[data-a^="lvwatch|"]');await C.waitForFunction(()=>LV.on&&LV.fan&&LV.joined,null,{timeout:20000});await nap(1500);
 const W=await A.evaluate(()=>LV.watching)?A:B,P=W===A?B:A,sees=(p,t)=>p.waitForFunction(t=>document.querySelector('#icfeed')?.textContent.includes(t),t,{timeout:9000});
-assert.equal(await P.locator('#icbox').isVisible(),false);for(const p of [W,C])assert.equal(await p.locator('#icbox .icopen').isVisible(),true);ok('only the people watching get the bubble');
+await P.waitForFunction(()=>!['live','air','kick'].includes(F.st));for(const p of [W,P,C])assert.equal(await p.locator('#icbox .icopen').isVisible(),true);ok('players and spectators all get the bubble');
+const pst=await P.evaluate(()=>F.st);await P.click('#icbox .icopen');await P.keyboard.type('my ball now');await P.keyboard.press('Enter');for(const p of [W,C])await sees(p,'my ball now');assert.equal(await P.evaluate(()=>F.st),pst);await P.evaluate(()=>{window.st0=F.st;F.st='live';icDraw()});assert.equal(await P.locator('#icbox').isVisible(),false);await P.evaluate(()=>{F.st=window.st0;icDraw()});assert.equal(await P.locator('#icbox').isVisible(),true);ok('the player with the ball can type between plays');
 const to=await P.evaluate(()=>Game.G.to.join());await C.click('#icbox .icopen');await C.keyboard.type('what a throw to the tight end');assert.equal(await C.inputValue('#icbox input'),'what a throw to the tight end');await C.keyboard.press('Enter');
 await W.click('#icbox .icopen');await W.keyboard.type('we will stop you this time');await shot(W,'chat-typing');await W.keyboard.press('Enter');for(const p of [W,P,C])for(const t of ['what a throw to the tight end','we will stop you this time'])await sees(p,t);ok('spaces work, and everybody sees the messages');
+for(const p of [W,P,C])assert.deepEqual(await p.$$eval('#icfeed p',a=>a.map(e=>[e.textContent.includes('tight end'),e.classList.contains('play')])),[[false,true],[true,false],[false,true]]);ok('only what the two players write is highlighted');
 assert.equal(await P.evaluate(()=>Game.G.to.join()),to);await C.keyboard.press('Escape');assert.equal(await C.locator('#icbox input').isVisible(),false);assert.equal(await C.evaluate(()=>$('#modal').hidden),true);ok('typing never reaches the game');
 for(const p of [W,P,C])assert.equal(await p.evaluate(()=>{const r=$('#icfeed').getBoundingClientRect();return r.right>innerWidth*.9&&r.top<innerHeight*.35&&r.bottom<innerHeight*.75&&getComputedStyle($('#icfeed')).pointerEvents==='none'}),true);
 await shot(P,'chat-player');await shot(W,'chat-defense');await shot(C,'chat-phone');
