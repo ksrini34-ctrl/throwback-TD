@@ -88,7 +88,7 @@ const AUDIBLES = {
 // blitzing linebacker gives it away by creeping up before the snap.
 const HOLD = 1.7; // seconds a pass block lasts before luck and ratings, about a second longer on average
 const TOUGH = [.5, .7, .8, .8, .8]; // by difficulty: how much better every defensive back covers than his rating alone says, in covEdge steps. It buys them breakups, not extra picks.
-const RB_LEAK = 3; // extra zone reach for a running back leaking into a zone
+const RB_LEAK = 5; // extra zone reach for a running back leaking into a zone
 const LAY = { t: .26, v: 1.4, hands: .6 }; // the diving catch: how early he jumps, how much faster than running, and how sure his hands are in the air
 const BACKWARD = 2; // yards behind the passer from which a pass you aim turns into a scramble
 // Scrambles. go and lat: how fast he gets moving and slides along the line, from agility 1 to 10. look: seconds between looks for a better way out.
