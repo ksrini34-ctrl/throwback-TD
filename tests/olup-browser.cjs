@@ -16,6 +16,8 @@ await open(B);assert.deepEqual(await ev(B,()=>[L.over,L.tv,L.olmg,L.cm,L.week]),
 assert.deepEqual(await ev(B,()=>[L.irl,L.rt,Object.values(L.pl).filter(p=>nflBioFor(p)&&p.nflSkillVersion!==313).length]),[1,313,0]);
 // new potential (up move v 321), the same for every player
 assert.equal(await ev(B,()=>L.pv),2);
+// the league is marked with a build that knows the new commissioner moves, so tabs left on an older one are told to reload
+assert.equal((await pool.query("select meta->>'build' b from public.leagues where id=$1",[id])).rows[0].b,'4.10.0');
 // the cap goes to 200M at once, and what was done before still counts by the old one
 assert.deepEqual(await ev(B,()=>[L.scap,CAP]),[200,200]);
 const words=await ev(B,()=>{const bad=[];for(const [t,xs] of [['run',['home','health','lineup','staff']],['fa',['home','men']],['rost',['home']]])try{ACT.oltab(t);if(/next sim. You|up to date|after the (commissioner|next)/i.test($('#app')?.innerText||document.body.innerText))bad.push(t)}catch(e){}return bad});assert.deepEqual(words,[]);

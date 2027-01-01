@@ -211,12 +211,12 @@ function cwPage() {
   return polPanel(mv ? `Coaching moves after ${mv.y}` : 'Coaching moves', mv?.list.length ? [...mv.list].sort((a, b) => own(a) - own(b)).map(line).join('') : '<p>Nothing yet. Coaches move after the season.</p>')
     + polPanel('Coordinators today', L.teams.map(staff).join(''));
 }
-function plPage() {
+function wdPlansPage() {
   const order = { con: 0, buy: 1, sell: 2, reb: 3 };
   const card = t => { const p = plOf(t.id); return `<div class="wd-card" style="--a:${t.c1};--b:${t.c2}"><div class="wd-head">${wdTag(t.id)}<span class="wd-rec">${STG[p.k].n}</span></div><p>${PL_SAY[p.k]}</p><p class="v2muted">Looking for: ${p.need.map(x => POS_NAME[x].toLowerCase()).join(', ')}.</p>${(p.mv || []).slice(0, 3).map(x => `<p class="v2muted">${esc(x)}</p>`).join('')}</div>`; };
   return polPanel('Team plans', `<div class="wd-grid">${[...L.teams].sort((a, b) => (b.id === me()) - (a.id === me()) || order[plOf(a.id).k] - order[plOf(b.id).k]).map(card).join('')}</div>`);
 }
-const WD_TABS = { rivals: ['Rivalries', rvPage], carousel: ['Coaches', cwPage], plans: ['Plans', plPage] };
+const WD_TABS = { rivals: ['Rivalries', rvPage], carousel: ['Coaches', cwPage], plans: ['Plans', wdPlansPage] };
 polLeagueTabs.push(...Object.entries(WD_TABS).map(([k, [n]]) => [k, n]));
 { const old = polLeagueBody; polLeagueBody = function () { const h = old.apply(this, arguments), t = WD_TABS[UI.polLeague]; return t && rvOn() ? h + t[1]() : h; }; }
 // The page before a rivalry game says what is on the line.
