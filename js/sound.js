@@ -12,7 +12,7 @@ const SND = {
     this.hiss = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const a = this.hiss.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; // one noise buffer, shared by all
     this.verb = null; if (c.createConvolver) { const n = Math.round(c.sampleRate * 1.5), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let low = 0; for (let i = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * .45; d[i] = low * Math.pow(1 - i / n, 2.6) * (i < c.sampleRate * .02 ? 0 : 1); } }
       this.verb = c.createConvolver(); this.verb.buffer = ir; const g = c.createGain(); g.gain.value = .5; this.verb.connect(g).connect(lim); }
-    this.babble = this.voices(c); this.beds = null;
+    this.babble = this.voices(c); this.washes = [this.wash(c), this.wash(c)]; this.beds = null;
   },
   // Four seconds of a crowd talking, made once: hundreds of short vowel-like blips that wrap round, so it loops without a seam.
   voices(c) {
@@ -20,6 +20,13 @@ const SND = {
     for (let k = 0; k < 700; k++) { const len = Math.round(rate * (.06 + Math.random() * .22)), at = Math.floor(Math.random() * n), f = 140 + Math.random() * Math.random() * 620, v = .25 + Math.random() * .75, glide = (Math.random() - .5) * .35, h = 2 + Math.floor(Math.random() * 3); let ph = 0;
       for (let i = 0; i < len; i++) { const q = i / len; ph += 6.2832 * f * (1 + glide * q) / rate; d[(at + i) % n] += (Math.sin(ph) + .55 * Math.sin(ph * h) + .25 * Math.sin(ph * (h + 2))) * v * Math.sin(3.1416 * q) ** 2; } }
     let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .9 / (top || 1); return b;
+  },
+  // The sound of a big crowd heard from far off, for under the game: soft noise with no voices in it, slowly rising and
+  // falling. Eight seconds that wrap round without a seam; one for each side so the two never move together.
+  wash(c) {
+    const rate = c.sampleRate, n = rate * 8, b = c.createBuffer(1, n, rate), d = b.getChannelData(0), swell = [1, 3, 5].map(k => [6.2832 * k / n, Math.random() * 6.2832, .3 / Math.sqrt(k)]);
+    let p = 0, q = 0, r = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = .997 * p + w * .03; q = .96 * q + w * .11; r = .6 * r + w * .2; let a = 1; for (const [f, o, v] of swell) a += v * Math.sin(i * f + o); d[i] = (p + q + r) * a * .31; } // three colors of noise, mixed toward the low end
+    return b;
   },
   init() {
     try {
@@ -61,15 +68,15 @@ const SND = {
   pea(d, v, at = 0) { for (let i = 0; i < d / .035; i++) { const t = at + i * .035; this.tone(2350 + (i % 2) * 110, .045, 'sine', v, null, t, .006); this.tone(2790 + (i % 2) * 130, .045, 'sine', v * .4, null, t, .006); } this.noise(d, v * .5, 2600, at, .01, null, 'bandpass', 8); },
   // one fan: "woo"
   woo(v, at = 0) { const f = 420 + Math.random() * 380, p = this.pan; this.pan = Math.random() * 1.6 - .8; this.tone(f, .45, 'triangle', v, f * 1.7, at, .12); this.tone(f * 1.7, .3, 'triangle', v * .7, f * 1.1, at + .4, .02); this.pan = p; },
-  // The stadium under everything: a low rumble, two layers of talking that swell into a roar, and rain or wind on top.
+  // The stadium under everything: a low rumble, a wide wash of distant crowd that opens up into a roar, and rain or wind on top.
   // Every call also books its own fade-out, so if the game stops for any reason the stands go quiet by themselves.
   bed(level, wx) {
     try {
       if (!this.ready() || L.set.crowd === 0) return; const c = this.ctx, t = c.currentTime; if (t - (this.bedAt ?? -9) < .2) return; this.bedAt = t;
       if (!this.beds || this.beds.ctx !== c) { const mk = (buf, rate, kind, f, q, pan, wet) => { const s = c.createBufferSource(), m = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; m.type = kind; m.frequency.value = f; m.Q.value = q; g.gain.value = 0; s.connect(m).connect(g); let end = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; end = g.connect(p); } end.connect(this.out); if (wet && this.verb) { const w = c.createGain(); w.gain.value = wet; end.connect(w).connect(this.verb); } s.start(0, Math.random()); return g.gain; };
-        this.beds = { ctx: c, rumble: mk(this.hiss, .5, 'lowpass', 240, .5), left: mk(this.babble, .92, 'lowpass', 1500, .4, -.55, .3), right: mk(this.babble, 1.17, 'lowpass', 2100, .4, .55, .3), roar: mk(this.hiss, .83, 'bandpass', 900, .8, 0, .2), rain: mk(this.hiss, 1, 'highpass', 3800, .5), wind: mk(this.hiss, .3, 'bandpass', 520, 2.2, -.2) }; }
+        this.beds = { ctx: c, rumble: mk(this.hiss, .5, 'lowpass', 240, .5), left: mk(this.washes[0], .94, 'lowpass', 1100, .5, -.6, .35), right: mk(this.washes[1], 1.06, 'lowpass', 1300, .5, .6, .35), roar: mk(this.hiss, .83, 'bandpass', 900, .8, 0, .2), rain: mk(this.hiss, 1, 'highpass', 3800, .5), wind: mk(this.hiss, .3, 'bandpass', 520, 2.2, -.2) }; }
       const to = (p, v) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .3); p.setTargetAtTime(0, t + .9, .35); }, B = this.beds, w = 1 + .16 * Math.sin(t * 1.7) + .1 * Math.sin(t * .63);
-      to(B.rumble, .018 + level * .04); to(B.left, (.035 + level * .16) * w); to(B.right, (.025 + level * level * .2) * (2 - w)); to(B.roar, level * level * .06 * w); to(B.rain, wx === 'rain' ? .014 : 0); to(B.wind, wx === 'snow' ? .02 * w * w : 0);
+      to(B.rumble, .018 + level * .04); to(B.left, (.05 + level * .13 + level * level * .1) * w); to(B.right, (.05 + level * .13 + level * level * .1) * (2 - w)); to(B.roar, level * level * .045 * w); to(B.rain, wx === 'rain' ? .014 : 0); to(B.wind, wx === 'snow' ? .02 * w * w : 0);
     } catch (e) { }
   },
   notes(a, step, d, type, v, at = 0) { a.forEach((f, i) => f && this.tone(f, d, type, v, null, at + i * step)); },
