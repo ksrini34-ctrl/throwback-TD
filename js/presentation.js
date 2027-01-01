@@ -17,13 +17,13 @@ const PV_COLLEGE = { roster: 'Roster & depth', strategy: 'Coaching', training: '
   return h.replace(/<footer class="v2foot">\s*<button[^>]*data-a="c260exit"[^>]*>[^<]*<\/button>\s*<\/footer>/, '');
 }; }
 
-// ---- Starting a franchise: rosters, start date and difficulty are picked on the first page, so the last page only sums them up ----
+// ---- Starting a franchise: rosters and difficulty are picked on the first page, so the last page only says which players ----
 { const old = setupPage; setupPage = function (s) {
   let h = old(s); const at = h.indexOf('<main class="v2body">') + 21, cols = h.indexOf('<div class="v2setupcols">'); if (at < 21 || cols < at) return h;
   h = h.slice(0, at) + h.slice(cols);
   const setting = k => new RegExp('<div class="v2setting"><div><b>[^<]*</b><small>[^<]*</small></div><div class="v2row">(?:<button[^>]*data-a="nw\\|' + k + '\\|\\d+"[^>]*>[^<]*</button>)+</div></div>');
   h = h.replace(setting('diff'), '').replace(setting('gd'), '');
-  const sum = polRow('Players', s.real ? 'Real NFL players' : 'Fictional players') + (s.real ? polRow('Start date', s.today ? 'Today · Week 16' : 'Start of season') : '') + polRow('Games you play', DIFF[s.diff].n) + polRow('GM difficulty', DIFF[s.gd].n);
+  const sum = polRow('Players', s.real ? 'Real NFL players' : 'Fictional players') + (s.real ? polRow('Start date', s.today ? 'Today · Week 16' : 'Start of season') : '');
   return h.replace(/(<h2>Game setup<\/h2>)/, '$1' + sum);
 }; }
 

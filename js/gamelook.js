@@ -20,7 +20,7 @@ const GP = {
   },
   rail(cur) {
     const t = T(me()), item = ([k, n, a, bar]) => `<button class="v2btn ${bar ? '' : 'gpwide'} ${k === cur ? 'selected' : ''}" ${k === cur ? 'aria-current="page"' : ''} data-a="${a}">${mcIcon(k)}<span>${PH.on ? n.replace(/ & (draft|city)$/, '') : n}</span></button>`;
-    return `<div class="mcid">${helmet(t, 56)}<div><b>${esc(t.name)}</b><small>${recStr(t)}, ${POL_RANK()}</small></div></div><div class="mcsave">${manualSaveButton()}</div><nav class="cxnav mcnav gpnav" aria-label="Franchise">${GP_NAV.map(item).join('')}</nav>`;
+    return `<div class="mcid">${teamLogo(t, 52)}<div><b>${esc(t.name)}</b><small>${recStr(t)}, ${POL_RANK()}</small></div></div><div class="mcsave">${manualSaveButton()}</div><nav class="cxnav mcnav gpnav" aria-label="Franchise">${GP_NAV.map(item).join('')}</nav>`;
   },
 };
 const POL_RANK = () => { const n = power().findIndex(x => x.id === me()) + 1; return `${n}${sfx(n)} of 32`; };
@@ -70,7 +70,7 @@ function gpDynasty(html) {
   const t = T(me()), nav = document.createElement('nav'), cur = UI.c260tab || 'home'; nav.className = 'cxnav mcnav gpnav gpdyn'; nav.setAttribute('aria-label', 'College Dynasty'); nav.append(...old.querySelectorAll('button')); old.remove();
   for (const b of nav.children) { const k = b.dataset.a.split('|')[1]; b.innerHTML = `${mcIcon(MC_ART[GP_DYN[k]] ? GP_DYN[k] : 'star')}<span>${b.innerHTML}</span>`; }
   const keep = mcBox('mcsave', ...head.querySelectorAll('.r232-save')), id = mcBox('mcid'); if (!keep.children.length) keep.innerHTML = manualSaveButton(); head.querySelector('.v2headteam')?.remove(); foot?.querySelector('[data-a="c260exit"]')?.remove(); if (foot && !foot.children.length) foot.remove();
-  id.innerHTML = helmet(t, 56) + `<div><b>${esc(t.city)}</b><small>${recStr(t)}, ${L.year}</small></div>`; const h1 = head.querySelector('h1'), n = nav.querySelector('.selected'), sub = GP_SUB[cur]; if (n) n.setAttribute('aria-current', 'page'); if (h1) h1.textContent = cur === 'home' ? t.city : sub || n?.textContent.trim() || t.city;
+  id.innerHTML = teamLogo(t, 52) + `<div><b>${esc(t.city)}</b><small>${recStr(t)}, ${L.year}</small></div>`; const h1 = head.querySelector('h1'), n = nav.querySelector('.selected'), sub = GP_SUB[cur]; if (n) n.setAttribute('aria-current', 'page'); if (h1) h1.textContent = cur === 'home' ? t.city : sub || n?.textContent.trim() || t.city;
   if (sub && n && n.dataset.a !== 'c260tab|' + cur) h1.parentElement.insertAdjacentHTML('beforebegin', `<button class="gpback" data-a="${n.dataset.a}" aria-label="Back">${hsIcon('back')}</button>`); const p = head.querySelector('p'); if (p) p.textContent = L.year + ', ' + weekLabel();
   sh.id = 'mc'; sh.classList.add('mcgrid'); if (cur === 'home') gpDynHome(main); sh.prepend(id, keep); sh.append(nav); const out = document.createElement('div'); out.append(all); return out.innerHTML;
 }
