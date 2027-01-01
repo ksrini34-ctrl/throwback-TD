@@ -1,4 +1,4 @@
-## Version 4.2.1 (build 4.7.1): the computer plays for you in an online game
+## Version 4.2.2 (build 4.7.2): checkdowns to running backs gain much less after the catch
 
 When two people meet in an online league, either one can hand their team to the computer for that game, and the commissioner can do it for anybody (Commissioner, Computer control). The other one then plays against the computer. js/olcpu.js, tests/olcpu-browser.cjs. Database: `live_open` and `league_cpu_side` in supabase/schema.sql.
 
