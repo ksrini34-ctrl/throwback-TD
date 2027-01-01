@@ -41,11 +41,12 @@ function ohWaits() {
   if (men.length && men.every(g => olRes(g))) out.push(['Everybody has played. You can sim the week.', '', '']); else if (OL.info.boss) { const o = olOverWho().trim(); if (o) out.push([o, '', '']); }
   return out;
 }
-let ohGame = (g, st) => { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''} ${t === OL.tid ? 'me' : ''}">${helmet(T(t), 26)}<b>${esc(tname(t))}</b>${OL.who(t) ? `<i>${ohName(t)}</i>` : ''}<strong>${s ?? recStr(T(t))}</strong></span>`; return `<div class="ohgame">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}${st ? `<small>${st}</small>` : ''}</div>`; };
+let ohGame = (g, st, box = '') => { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''} ${t === OL.tid ? 'me' : ''}">${helmet(T(t), 26)}<b>${esc(tname(t))}</b>${OL.who(t) ? `<i>${ohName(t)}</i>` : ''}<strong>${s ?? recStr(T(t))}</strong></span>`, inner = `${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}${st ? `<small>${st}</small>` : ''}`; return box ? `<button class="plain ohgame ohbox" data-a="polscore|${box}">${inner}</button>` : `<div class="ohgame">${inner}</div>`; };
 function ohNow() { // this week's games with people in them
   const ppl = OL.people(), a = L.phase === 'off' ? [] : olWeek().filter(g => g.hs === undefined && (ppl.has(g.h) || ppl.has(g.a))); if (!a.length) return '';
   const st = g => { const r = olRes(g), x = olLive(g); return r ? 'Final' : x?.status === 'live' ? x.here.some(Boolean) ? 'Being played' : 'Started' : x?.here.some(Boolean) ? 'Waiting to start' : 'Not played yet'; };
-  return clBox('This week', `<div class="ohgames">${a.map(g => { const r = olRes(g); return ohGame(r ? { ...g, hs: r.sc[0], as: r.sc[1] } : g, st(g)); }).join('')}</div><p>Games nobody plays are simmed with the week.</p>`);
+  const wk = L.week, box = g => { const i = L.sched?.[wk]?.indexOf(g); return olRes(g) && i >= 0 ? `${wk}|${i}` : ''; };
+  return clBox('This week', `<div class="ohgames">${a.map(g => { const r = olRes(g), x = olLive(g), sc = !r && x?.status === 'live' && x.brief?.sc; return ohGame(r ? { ...g, hs: r.sc[0], as: r.sc[1] } : sc ? { ...g, hs: +sc[0] || 0, as: +sc[1] || 0 } : g, st(g), box(g)); }).join('')}</div><p>Games nobody plays are simmed with the week. Scores of live games update by themselves; tap a finished game for its box score.</p>`);
 }
 const ohChat = () => { if (OC.off) return '<p>The message board is not switched on yet.</p>'; const a = OC.id === OL.id ? OC.msgs.slice(-4) : []; return a.length ? a.map(m => `<div class="ohmsg">${helmet(T(m.tid), 28)}<span><small><b>${esc(m.you ? 'You' : m.name)}</b> ${esc(ocTime(m.at))}</small>${esc(m.body)}</span></div>`).join('') : `<p>${OC.id === OL.id && OC.at ? 'No messages yet. Everybody in this league can read what you write.' : 'Loading the messages…'}</p>`; };
 function ohPage() {
