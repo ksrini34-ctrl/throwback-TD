@@ -1,4 +1,4 @@
-// 4.3.1 — friends chat is a page of its own, not a pop-up over the game.
+// 4.4.0 — friends chat is a page of its own, not a pop-up over the game.
 // Opened from a friend's row on the Friends page ("Chat"). Uses the same RPCs and
 // the same element ids as release322.js (fc322form, fc322text, fc322messages, fc322older),
 // so sending, loading older messages and polling keep working unchanged.

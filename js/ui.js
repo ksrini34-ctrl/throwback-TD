@@ -19,7 +19,7 @@ function saves() { // every franchise on this device, last played first
 }
 const freeSlot = () => { try { return SLOTS.find(k => !localStorage.getItem(k)); } catch (e) { return SAVE_KEY; } };
 function openGame() { Object.assign(UI, { view: 'home', sub: {}, pg: {}, tr: null, edit: null, deal: null, ci: 0, step: '' }); closeModal(); render(); if (L.live) Game.resume(); }
-const save = () => { if(typeof R23!=='undefined'&&R23.ex||L?.online)return true; if (typeof Web !== 'undefined' && Web.off) return true; try { L.build='4.3.1';L.r23BackupYear??=L.year;const old=ttSavePrior(slot),raw=JSON.stringify({ L, NEXT_ID }, trim);ttSaveWrite(slot,raw);if(typeof r23AfterSave==='function')r23AfterSave(slot,old); setInfo(slot, describe({ L })); warn(0); return true; } catch (e) { warn(1); return false; } };
+const save = () => { if(typeof R23!=='undefined'&&R23.ex||L?.online)return true; if (typeof Web !== 'undefined' && Web.off) return true; try { L.build='4.4.0';L.r23BackupYear??=L.year;const old=ttSavePrior(slot),raw=JSON.stringify({ L, NEXT_ID }, trim);ttSaveWrite(slot,raw);if(typeof r23AfterSave==='function')r23AfterSave(slot,old); setInfo(slot, describe({ L })); warn(0); return true; } catch (e) { warn(1); return false; } };
 const canStore = () => { try { localStorage.setItem('rb2-t', 1); localStorage.removeItem('rb2-t'); return true; } catch (e) { return false; } };
 // Stays on screen while the game cannot save, because closing it then would lose progress.
 const warn = on => { const w = $('#warn'); if (!!on === !w.hidden) return; w.hidden = !on; w.innerHTML = on ? `<span>${canStore() ? 'Not saved: storage on this device is full. Delete a franchise you no longer play, or make a backup.' : 'Not saved: this browser is not letting the game store anything. Leave private browsing, or make a backup before you close it.'}</span>${btn('backup', 'Backup', 'sm')}` : ''; };
@@ -40,7 +40,9 @@ const ovrHP = p => { const n = ovrNow(p); return `<span class="ovrn${n >= 90 ? '
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const bar = (v, max = 100, c = '') => `<div class="bar ${c}"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></div>`;
 const moodW = m => m >= 80 ? 'Thrilled' : m >= 62 ? 'Happy' : m >= 45 ? 'Okay' : m >= 28 ? 'Unhappy' : 'Furious';
-const upside = p => { const d = p.pot - raw(p); return p.age > 27 ? 'At peak' : d > 1.2 ? 'Huge' : d > .6 ? 'Strong' : d > .2 ? 'Some' : 'Little'; };
+// Upside is how many overall points he can still gain (his ceiling's overall minus his overall now), not a guess from the raw gap.
+const upGain = p => Math.max(0, ovrOf(Math.max(p.pot || 0, raw(p))) - ovrOf(raw(p)));
+const upside = p => { if (p.age > 27) return 'At peak'; const g = upGain(p), w = g >= 8 ? 'Huge' : g >= 4 ? 'Strong' : g >= 2 ? 'Some' : 'Little'; return g >= 2 ? `${w} (+${g})` : w; };
 
 
 function theme() { const t = L ? T(me()) : { c1: '#c8102e', c2: '#fff' }, r = document.documentElement.style; r.setProperty('--t1', t.c1); r.setProperty('--t2', t.c2); r.setProperty('--ti', inkOn(t.c1)); }
