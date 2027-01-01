@@ -1,0 +1,11 @@
+/* Situation plays (js/situations.js) use the trick play panel's look (css/tricks.css). */
+#game #panel .sitp .call{position:relative}#game #panel .sitp .call em{display:block;margin-top:5px;font:600 15px/1 var(--body);font-style:normal;color:var(--flag)}
+.bs-badge em{display:block;font-style:normal;font-size:19px;line-height:1.15;color:#fff;margin-top:2px}
+.bs-open{position:absolute;z-index:5;left:50%;top:34%;transform:translate(-50%,-50%);width:max-content;max-width:min(92%,620px);box-sizing:border-box;padding:14px 26px;text-align:center;color:#fff;background:var(--a);border:3px solid var(--b);pointer-events:none;animation:bsopen 3.2s both}
+.bs-open small{display:block;font-size:17px;color:var(--b)}.bs-open b{display:block;font-size:34px;line-height:1.05;margin:3px 0 6px}.bs-open span{display:block;font-size:18px;line-height:1.3}
+@keyframes bsopen{0%{opacity:0;transform:translate(-50%,-62%)}10%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){.bs-open{animation:none}}
+@media(max-height:480px) and (orientation:landscape){.bs-open{padding:8px 16px}.bs-open b{font-size:25px}.bs-open span{font-size:15px}.bs-badge em{display:inline;font-size:15px;margin-left:7px}#game #panel .sitp .call em{display:none}}
+/* One more button in the row: the tip goes above it on a computer. */
+@media(min-height:481px) and (orientation:landscape){#game:not(.tut):has(#pre .sitb) #tip{top:auto;bottom:64px}}
+@media(orientation:portrait){#panel .sitp .trkh>span{display:none}#game #pre:has(.sitb) button{white-space:nowrap;padding:4px 7px}#game #pre:has(.sitb) b{margin-left:-3px}.bs-badge em{font-size:15px}}
