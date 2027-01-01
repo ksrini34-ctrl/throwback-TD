@@ -1,3 +1,7 @@
+## 4.4.0: Run the ball
+
+Run like a real team (about 4 calls in 10) or the defense gets much harder. Quarterbacks and receivers on very pass-heavy teams count for less in MVP.
+
 ## 4.3.9: Surer tackling in the secondary
 
 Cornerbacks and safeties miss far less, are harder to break tackles against and give up fewer yards after the catch and on long runs. Ratings are unchanged.
