@@ -58,6 +58,25 @@ function pvBackButton() {
   return old.call(this);
 }; }
 
+// ---- A click never throws you back to the top ----
+// Pages are rebuilt after a click, which starts every scrolled area at the top again. Note where each one was before the click, and put it
+// back if the same page is still showing. A new page (another title, or a page opened over this one) starts at the top as before.
+const PV_ROOTS = ['app', 'sheet', 'game'];
+const pvPage = () => $('#modal').hidden + PV_ROOTS.map(id => $('#' + id)?.querySelector('h1,h2')?.textContent.trim() || '').join('|');
+const pvKind = e => e.tagName + (e.classList[0] ? '.' + e.classList[0] : '') + (e.dataset.s ? `[data-s="${e.dataset.s}"]` : '');
+let pvKept = null;
+function pvKeep() {
+  const at = [];
+  for (const id of PV_ROOTS) { const root = $('#' + id); if (!root) continue; for (const e of [root, ...root.querySelectorAll('*')]) if (e.scrollTop > 0 || e.scrollLeft > 0) { const k = pvKind(e); at.push({ e, root, k, n: e === root ? -1 : [...root.querySelectorAll(k)].indexOf(e), y: e.scrollTop, x: e.scrollLeft }); } }
+  pvKept = { page: pvPage(), at, w: window.scrollY };
+}
+function pvPutBack() {
+  const was = pvKept; pvKept = null; if (!was || was.page !== pvPage()) return;
+  for (const s of was.at) { const e = s.n < 0 ? s.root : s.e.isConnected ? s.e : s.root.querySelectorAll(s.k)[s.n]; if (e && (e !== s.e || !e.scrollTop && !e.scrollLeft)) { e.scrollTop = s.y; e.scrollLeft = s.x; } }
+  if (was.w && !window.scrollY) window.scrollTo(0, was.w);
+}
+for (const type of ['click', 'change']) { document.addEventListener(type, pvKeep, true); document.addEventListener(type, pvPutBack); }
+
 // ---- Keyboard controls: press the key you want ----
 document.addEventListener('keydown', e => {
   const k = e.target?.dataset?.r23Key; if (k === undefined || e.key === 'Tab' || e.key === 'Escape' || e.ctrlKey || e.metaKey || e.key === 'Unidentified') return;
