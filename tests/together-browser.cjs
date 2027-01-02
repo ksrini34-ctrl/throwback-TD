@@ -34,7 +34,7 @@ const bot = () => {
       if ($('#game').hidden) return; const G = Game.G; if (!G) return;
       if (!Prac.on) { const s = G.sc.join('-'); if (!G.sc.every(Number.isFinite) || !Number.isFinite(G.t) || !Number.isFinite(G.yl)) B.wrong('bad numbers ' + JSON.stringify([G.sc, G.t, G.yl])); if (/-/.test($('#sb .ck')?.textContent || '')) B.wrong('clock below zero on screen: ' + $('#sb .ck').textContent); if (G.t < 0 && !G.pend) B.neg = (B.neg || 0) + 1; else B.neg = 0; if (B.neg === 1) B.note('NEG ' + JSON.stringify([G.t, G.q, F.st, G.poss === Game.mine, G.over, G.phase, G.log.at(-1)?.x])); }
       if (!$('#modal').hidden) { const b = all('#sheet button.go')[0] || all('#sheet [data-a=close]')[0] || all('#sheet button')[0]; B.note('window: ' + $('#sheet').innerText.slice(0, 80).replace(/\n/g, ' / ')); if (b) click(b); return; }
-      if (F.st === 'pre' || F.st === 'live' || F.st === 'kick' || F.st === 'dead' || F.st === 'air') return B.field(); if (!Prac.on && (G.poss === Game.mine || !all('#panel .drive').length)) B.panel(); else if (!Prac.on) { const b = all('#panel .call')[0]; if (b) click(b); }
+      if (F.st === 'pre' || F.st === 'live' || F.st === 'kick' || F.st === 'dead' || F.st === 'air') return B.field(); if (!Prac.on && (G.poss === Game.mine || !all('#panel .drive').length)) B.panel(); else if (!Prac.on) { const b = all('#panel .call')[0] || Game.asking() && all('#panel button').find(b => b.textContent === 'Let it run'); if (b) click(b); }
     } catch (e) { B.wrong('bot: ' + e.stack); }
   };
   setInterval(B.tick, 50);
