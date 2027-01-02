@@ -143,6 +143,23 @@ function sitWords(c, G) { return c.two ? 'Two-point try' : `${['', '1st', '2nd',
   old.call(this); if (!sitOk()) return; const n = sitList(this.G, F.two).length + canSpike(this.G); if (!n) return; const at = $('#pre')?.querySelector?.('[data-a=tricks]') || $('#pre')?.querySelector?.('[data-a=newplay]');
   at?.insertAdjacentHTML?.('afterend', `<button data-a="sits" class="sitb ${F.play?.sit ? 'trkon' : ''}" aria-label="Plays for this situation, ${n} to choose from">Situation <b>${n}</b></button>`);
 }; }
+// ---- changing your mind on 4th down: after "Go for it" you can still punt or kick, until the snap ----
+// Only when you made the call yourself. The play you were shown is kept, so going back for it is not a free "New play".
+const fourthKey = () => [Game.G.h, Game.G.a, Game.G.q, Game.G.plays].join();
+const fourthMine = () => !!Game.G && Game.G.dn === 4 && Game.G.poss === Game.mine && !Game.G.over && !Tut.on && !LV.watching && Game.went4 === fourthKey();
+{ const old = Game.pre; Game.pre = function () {
+  old.call(this); if (!fourthMine() || F.st !== 'pre' || F.ret || F.two) return;
+  $('#pre')?.insertAdjacentHTML?.('afterbegin', `<button data-a="back4" aria-label="Change your mind and kick instead">${this.G.yl >= 75 ? 'Kick instead' : 'Punt / kick'}</button>`);
+}; }
+{ const old = Game.act.go4; Game.act.go4 = function () {
+  const G = Game.G, again = Game.held4 === fourthKey(); Game.went4 = fourthKey(); Game.held4 = '';
+  if (!again || F.st !== 'idle') return old.apply(this, arguments);
+  Game.paid = 0; F.st = 'pre'; Game.panel(''); Game.tip(''); Game.hud();
+}; }
+Game.act.back4 = () => {
+  if (!fourthMine() || F.st !== 'pre') return; Game.held4 = fourthKey(); F.st = 'idle'; Game.paid = 1; Game.tip(''); Game.panel(''); Game.hud(); Game.fourthCalls();
+};
+
 const sitDone = t => { Game.panel(''); Game.hud(); Game.tip(t || ''); };
 Object.assign(Game.act, {
   sits() { if (sitOpen()) return Game.panel(''); if (sitOk()) Game.panel(sitMenu()); },
