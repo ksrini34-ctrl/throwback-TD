@@ -62,7 +62,7 @@ const FD_TG = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30], FD_OPEN = [.76, .71, .59, .535
 function fdMake(G) {
   const O = G.tm[G.poss], D = G.tm[1 - G.poss], tg = clamp(G.tg, 1, 30); let i = 0; while (i < FD_TG.length - 2 && FD_TG[i + 1] < tg) i++;
   const f = (tg - FD_TG[i]) / (FD_TG[i + 1] - FD_TG[i]), a = G.yl + G.tg >= 99.5 ? FD_GOAL : FD_OPEN, p = a[i] * (1 - f) + a[i + 1] * f, run = O.rbk - D.runD, pass = (O.pb - D.rush) * .6 + (O.own(O.lu.QB[0], 'acc') - accMid()) * .6 - (D.cov - 6) * .4, w = tg <= 2 ? .65 : .2;
-  const edge = O.adv - D.adv + (G.played && G.my >= 0 ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : 0);
+  const edge = O.adv - D.adv + (G.played && G.my >= 0 ? G.poss === G.my ? dAt(PLAY_EDGE) : dRow().atk : G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : 0);
   return clamp(1 / (1 + (1 - p) / p * Math.exp(-(clamp(run * w + pass * (1 - w), -3, 3) * .1 + clamp(edge, -1.2, 1.2) * .25))), .01, .9);
 }
 // The chance to win after each choice: { go, fg, punt }. fg is null out of range.

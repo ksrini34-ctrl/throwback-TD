@@ -127,11 +127,11 @@ const teamRate = tid => offRate(tid) * (oneStep() ? .54 : .5) + defRate(tid) * (
 // ---- game state ----
 // Simulated games use the gameplay difficulty too. SIM_LV: what each level, Rookie to GOAT, gives your side of a simulated game (below 0 it helps theirs).
 // SIM_REST: what your offense gets when you sim the rest of a game you started, where their side already has opp and atk from DIFF. Both are set so that a
-// simulated game is won about as often as a played one. If the on-field game gets easier or harder, tune them again.
+// game simmed from the kickoff on is won about as often as one skipped altogether (76, 45, 26, 13 and 6%). If the play on the field or the sim changes, tune them again.
 // Not used in an All-Star game you skip, or in the season before you arrive. G.lv marks a game simulated at your level.
 // In a career, games you do not play follow the "Keeping your job" difficulty instead: Easy, Normal, Hard.
 const CAR_SIM = [.3, .12, 0], simLv = () => !L.mode || L.mode === 'franchise' ? dAt(SIM_LV) : CAR_SIM[opt('car')];
-const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [3.6, 2.6, 1.6, .9, .6];
+const SIM_LV = [1.05, .05, -.7, -1.25, -1.9], SIM_REST = [4.8, 3.6, 5, 4.7, 4.5], PLAY_EDGE = [3.6, 2.6, 1.6, .9, .6]; // PLAY_EDGE: what the 4th down advice in a played game counts your offense as
 // How often a pass goes to a running back in a normal passing play, as a share of the normal weight. Lower = fewer checkdowns.
 const BACK_SHARE = .4;
 // A checkdown to a running back is a safe short gain, not a big one: how much of a normal receiver's yards after the catch he gets, and how often he breaks one for a long way.
