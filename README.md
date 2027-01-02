@@ -1,3 +1,7 @@
+## 4.4 (build 4.10.5): edges dim under pressure
+
+Under pressure only the edges of the screen darken; the middle of the field stays clear.
+
 ## 4.4 (build 4.10.3): online fixes
 - Everybody is told when the commissioner moves the week on.
 - The "simmed automatically" note on the online home page opens the schedule.
