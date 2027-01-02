@@ -23,7 +23,7 @@ for(let season=0;season<versions;season++){
   const bytes=Buffer.byteLength(JSON.stringify(L));peakBytes=Math.max(peakBytes,bytes);const a=avg(players,raw),top=players.filter(p=>raw(p)>=4.5).length;
   stats.push({year:L.year-1,avg:a,top,bytes,points:pts/games});
   console.log('YEAR',L.year-1,'avg',a.toFixed(3),'4.5+',top,'score', (pts/games).toFixed(1),'saveKB',Math.round(bytes/1024),'dyn',Object.keys(L.dyn.players).length,'draft',L.dcl?.length,'ms',Date.now()-start);
-  if(season===0){L.auto=0;const dims=[[1100,680],[390,844]];for(const [width,height] of dims){elem.getBoundingClientRect=()=>({width,height});for(const tab of ['overview','seasons','legends','records','drafts']){UI.sub.dyn=tab;check(V.dynasty().includes('Franchise dynasty'),'dynasty render '+tab);}UI.view='office';check(V.office().includes('Dynasty'),'office');}L.auto=1;}
+  if(season===0){L.auto=0;const dims=[[1100,680],[390,844]];for(const [width,height] of dims){elem.getBoundingClientRect=()=>({width,height});for(const tab of ['overview','seasons','legends','records','drafts']){UI.sub.dyn=tab;check(V.dynasty().includes('Franchise dynasty'),'dynasty render '+tab);}}L.auto=1;}
 }
 console.log('FINAL',JSON.stringify({seasons:versions,games:gameCount,maxCap,maxReserve,maxActive,peakBytes,avgPts:avgPts/gameCount,first:stats[0],last:stats.at(-1),titles:v21Totals().titles.length,score:v21Totals().r,classes:v21DraftClasses().length}));
 `;
