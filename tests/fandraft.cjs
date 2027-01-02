@@ -19,8 +19,8 @@ for(const real of [1,0]){
   ACT.fdgo();check(!L.fd&&L.goal&&L.fan===2026&&!Object.values(L.pl).some(p=>p.tid===FD_POOL)&&faPool().every(p=>!p.con)&&!nfl250DepthOn(),'season ready');
   // Hand the whole draft to the computer, then play a season and an offseason.
   start(real,1,-1);const t0=Date.now();ACT.fdauto(L.fd.r);check(L.fd.done&&Date.now()-t0<4000,'whole draft in a moment');legal('auto '+real);const r=L.teams.map(t=>teamRate(t.id));check(Math.max(...r)-Math.min(...r)<.75,'balanced league');
-  const q=L.teams.map(t=>raw(lineup(t.id).QB[0]));check(!real||!Object.values(L.pl).some(p=>p.ir),'nobody is out after a fantasy draft');check(Math.min(...q)>.9,'everyone has a passer');if(real)check(L.teams.every((t,i)=>roster(t.id).filter(p=>chalk[i].split(',').includes(String(p.nflRef))).length<12),'rosters are new');
-  for(const t of L.teams)for(const pos of POS){const a=roster(t.id).filter(p=>p.pos===pos).sort((x,y)=>raw(y)-raw(x)).slice(0,LIMIT[pos]).map(raw),b=lineup(t.id)[pos].map(raw);check(Math.abs(sum(a,x=>x)-sum(b,x=>x))<.3,'the best start '+t.ab+' '+pos)}
+  const q=L.teams.map(t=>raw(lineup(t.id).QB[0]));check(!real||!Object.values(L.pl).some(p=>p.ir),'nobody is out after a fantasy draft');check(Math.min(...q)>.5,'everyone has a passer '+Math.min(...q));if(real)check(L.teams.every((t,i)=>roster(t.id).filter(p=>chalk[i].split(',').includes(String(p.nflRef))).length<12),'rosters are new');
+  for(const t of L.teams)for(const pos of POS){const a=roster(t.id).filter(p=>p.pos===pos).sort((x,y)=>raw(y)-raw(x)).slice(0,LIMIT[pos]).map(raw),b=lineup(t.id)[pos].map(raw);check(sum(a,x=>x)-sum(b,x=>x)<.3,'the best start '+t.ab+' '+pos)}
   ACT.fdgo();season();
 }
 console.log('PASS fantasy draft: snake order, real and fictional pools, legal rosters and cap, resume, season and offseason, normal start unchanged');

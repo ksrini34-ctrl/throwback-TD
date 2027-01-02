@@ -1,9 +1,9 @@
 const run=require('./load.cjs');run(`
 createLeague(18,1,1); L.mode='franchise'; slot='patch-test';
 check(save(),'initial save');
-ACT.saveNow();check(JSON.parse(ttSaveRead(slot)).L.build==='3.21.0','manual save');
+ACT.saveNow();check(JSON.parse(ttSaveRead(slot)).L.build===R23.version,'manual save');
 ACT.ros('Carries');check(V.roster().includes('data-a="ros|Players"'),'carries to portrait roster');
-ACT.ros('Players');check(UI.sub.ro==='Offense'&&V.roster().includes('class="pc '),'portrait roster recovered');
+ACT.ros('Players');check(UI.sub.ro==='Offense'&&V.roster().includes('class="thr '),'roster page');
 const p=roster(me()).find(p=>p.dr?.n);check(p&&draftLabel(p).includes('overall'),'generated pick exposed');
 check(draftLabel({dr:{y:2028,r:2,n:40}}).includes('#40 overall'),'exact draft pick');
 check(draftLabel({dr:{y:2028,r:2}}).includes('not recorded'),'legacy unknown');

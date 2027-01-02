@@ -16,7 +16,7 @@ const men=roster(5).filter(p=>!onIR(p)&&p.pos!=='K');for(const p of men)if(!irNo
 // ==== the computer runs every team for a season and a half ====
 createLeague(3,1,1);L.mode='franchise';L.auto=1;kickoffSeason();let most=0,sum1=0,wk=0;while(L.phase!=='off'){const g=myGame();if(g&&g.hs===undefined)bookResult(g,simOut(newGame(g.h,g.a,{po:L.phase==='post'})));finishWeek();if(L.phase==='off')break;for(const t of L.teams){most=Math.max(most,irN(t.id));check(benchN(t.id)<=5,'bench');}sum1+=sum(L.teams,t=>irN(t.id));wk++;}
 console.log('computer teams: most on IR',most,'a week in the league',(sum1/wk).toFixed(1));check(most>0&&most<=IR_MAX,'used, within the limit');
-for(let i=0;i<40&&L.phase==='off';i++){L.final=[];nextStage();}check(L.phase==='pre'&&!Object.values(L.pl).some(p=>p.irg!==undefined&&p.tid>=0),'empty in the new season');
+for(let i=0;i<40&&L.phase==='off';i++){if(L.stage==='coach')for(const c of ['oc','dc'])if(!T(me())[c])T(me())[c]={...L.coords[c][0],yrs:3};L.final=[];nextStage();}check(L.phase==='pre'&&!Object.values(L.pl).some(p=>p.tid>=0&&onIR(p)),'empty in the new season');
 // ==== online ====
 const load=s=>{const x=JSON.parse(s);L=x.L;NEXT_ID=x.NEXT_ID;NEED.key='';};
 OL.id='x';OL.tid=3;OL.info={people:[{tid:3,name:'A',you:true},{tid:9,name:'B'}],games:[]};olMake(false);const p=starter(3,'WR'),q=starter(9,'WR');for(const x of roster(3))x.inj=null;hurt(p,5);q.inj=null;

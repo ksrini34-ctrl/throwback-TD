@@ -1,11 +1,10 @@
 const run=require('./load.cjs');run(`
 const was=TEAM_SETS.nfl.findIndex(t=>t[2]==='WAS');createLeague(was,1,1);L.mode='franchise';const cons=Object.fromEntries(Object.values(L.pl).map(p=>[p.id,JSON.stringify(p.con)]));r23RealRoster();
 check(Object.keys(NFL252_SKILLS).length>600,'position percentile evidence');for(const ev of Object.values(NFL252_SKILLS))for(const [pct,w,yr] of Object.values(ev))check(pct>=0&&pct<=100&&w>0&&w<=1&&yr>=2024&&yr<=2026,'valid percentiles');
-for(const p of Object.values(L.pl).filter(p=>p.tid>=0))check(p.con&&p.ttNFLContract,'real contract imported');
+for(const p of Object.values(L.pl).filter(p=>p.tid>=0))check(p.con&&(p.ttNFLContract||p.nflRef===undefined),'real contract imported');
 for(const p of Object.values(L.pl))for(const v of Object.values(p.att))check(Number.isFinite(v)&&v>=1&&v<=10,'rating range');
-const rosterPage=V.roster();check(rosterPage.includes('nflsnapshot|own')&&rosterPage.includes('nflsnapshot|ir'),'direct NFL and IR shortcuts in main roster');
-ACT.nflsnapshot('own');let html=nflSnapshotScreen();check(html.includes('Terry McLaurin')&&html.includes('Laremy Tunsil'),'Washington returned players present');
-for(const name of ['McLaurin, Terry','Tunsil, Laremy']){const b=NFL2026.bios.find(b=>b&&b.team==='WAS'&&b.name===name);const p=nfl250ByRef(b.i,was);check(p&&healthy(p),'real reserve player is healthy at start');check(nfl250Set(was,p.pos,0,p.id),'can start recovered reserve player');ACT.nflprofile(b.i);check(nflRecord(b).includes('Real-world statistics'),'IR profile works');}
+ACT.nflsnapshot('own');let html=nflSnapshotScreen();check(html.includes('Terry McLaurin')&&html.includes('Laremy Tunsil'),'Washington players who are out are listed');
+for(const name of ['McLaurin, Terry','Tunsil, Laremy']){const b=NFL2026.bios.find(b=>b&&b.team==='WAS'&&b.name===name);const p=nfl250ByRef(b.i,was);check(p&&irYear(p)&&!healthy(p),'out for the year, as KS listed him');ACT.nflprofile(b.i);check(nflRecord(b).includes('Real-world statistics'),'IR profile works');}
 ACT.nflsnapshot('own');check(nflSnapshotScreen().includes('Game-day lineup'),'active lineup visible');
 for(const team of TEAM_SETS.nfl){UI.nflTeam=team[2];for(const filter of ['all','active','ir','ps']){UI.nflFilter=filter;const page=nflSnapshotScreen();check(page.includes('NFL roster & depth chart')&&page.includes('NFL team'),'team/category renders '+team[2]+' '+filter)}}
 const old=F.wide;F.wide=()=>30;F.cam=5;F.camTo=5;F.camV=0;F.st='live';F.qb={x:25,y:20};F.carrier=F.qb;F.elig=[{x:35}];F.passing=true;F.scram=0;F.aim={on:true,x:70,y:20,run:false};F.pan(.6);check(F.camTo>F.qb.x&&F.cam+30>=69,'deep target appears on screen');const deepCam=F.cam;

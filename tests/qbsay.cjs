@@ -2,7 +2,7 @@
 const fs = require('fs'), src = fs.readFileSync(__dirname + '/careers.cjs', 'utf8').split('\n').slice(5, 11).join('\n');
 globalThis.FAILS = 0; globalThis.PARTS = process.argv[2] ? [process.argv[2]] : ['hurt', 'bench', 'college', 'say', 'cards', 'seasons'];
 require('./load.cjs')(src + `
-const fresh = (o = {}, v = {}) => { start('player', { tier: 'great', ...v }, { stories: 0, life: 0, ...o }); clear(); ACT.v2advance(); clear(); while (!myGame()) ACT.v2advance(); v2PrepRoster(); };
+const fresh = (o = {}, v = {}) => { start('player', { tier: 'great', ...v }, { stories: 0, life: 0, ...o }); clear(); ACT.v2advance(); clear(); while (!myGame()) ACT.v2advance(); v2PrepRoster(); if (!nextQB() && (fresh.n = (fresh.n || 0) + 1) < 30) fresh(o, v); };
 const live = () => { const g = myGame(), G = newGame(g.h, g.a, { Q: 180, spp: 11, play: true }); G.drive.kr = 0; return [g, G, g.h === me() ? 0 : 1]; };
 const school = () => { wipe(); UI.c260setup = { career: true, tid: 20, diff: 1, style: 'realistic', name: 'Test Man', hs: { name: 'Test Man', school: '', hometown: '', stars: 5, archetype: 'balanced' } }; c270StartCareer(UI.c260setup); slot = SLOTS[0]; };
 const T_ = {

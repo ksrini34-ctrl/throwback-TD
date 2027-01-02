@@ -4,7 +4,7 @@ require('./load.cjs')(`
 const {createCanvas,GlobalFonts}=require('@napi-rs/canvas'),fs=require('fs'),path=require('path');
 GlobalFonts.registerFromPath(path.resolve('fonts/jersey-15-400.woff2'),'Jersey 15');
 let seed=281330;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
-const globalHandlers={},nodes={},makeNode=()=>({...elem,style:{setProperty(){}},hidden:true,children:[],classList:{add(){},remove(){},toggle(){}},getBoundingClientRect(){return {left:0,top:0,width:980,height:560}},addEventListener(k,f){(this.handlers[k]||=[]).push(f)},handlers:{},insertAdjacentHTML(){},focus(){},setPointerCapture(){}});
+const globalHandlers={},nodes={},makeNode=()=>({...elem,style:{setProperty(){}},hidden:true,children:[],classList:{add(){},remove(){},toggle(){},contains:()=>false},getBoundingClientRect(){return {left:0,top:0,width:980,height:560}},addEventListener(k,f){(this.handlers[k]||=[]).push(f)},handlers:{},insertAdjacentHTML(){},focus(){},setPointerCapture(){}});
 const cv=createCanvas(980,560);cv.getBoundingClientRect=()=>({left:0,top:0,width:980,height:560});cv.addEventListener=()=>{};nodes['#cv']=cv;
 document.querySelector=s=>/data-required/.test(s)?null:(nodes[s]||=(makeNode()));document.getElementById=s=>document.querySelector('#'+s);
 document.createElement=t=>t==='canvas'?createCanvas(1,1):makeNode();document.activeElement=null;window.focus=()=>{};addEventListener=(k,f)=>(globalHandlers[k]||=[]).push(f);

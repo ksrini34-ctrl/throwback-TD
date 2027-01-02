@@ -2,7 +2,7 @@
 require('./load.cjs')(`wxOf = () => ({ k: 'clear', w: 0 });{
 let seed=31337;Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 // one runner alone: a cut down the screen at once, then back up as soon as he can
-const alone=(ag,two=0,y=20)=>{F.reset(true);L={set:{style:'realistic'}};F.G={tut:true};Object.assign(F,{st:'live',pt:1,def:[],qb:null,scram:0,ret:0,gave:0,res:{},D:{soft:0,react:1},moves:0,dust(){}});const e={x:30,y,spd:7.8,ag,sta:7,vx:7.8,vy:0};F.carrier=e;const o={slow:9,jump:0};F.juke(1);
+const alone=(ag,two=0,y=20)=>{F.reset(true);L={diff:1,set:{style:'realistic'}};F.G={tut:true};Object.assign(F,{st:'live',pt:1,def:[],qb:null,scram:0,ret:0,gave:0,res:{},D:{soft:0,react:1},moves:0,dust(){}});const e={x:30,y,spd:7.8,ag,sta:7,vx:7.8,vy:0};F.carrier=e;const o={slow:9,jump:0};F.juke(1);
   for(let i=0;i<150;i++){const vy=e.vy;if(two&&!o.back&&i>10){F.juke(-1);if(F.moves>1){o.back=i}}F.runWithBall(e,.01);e.x+=e.vx*.01;e.y+=e.vy*.01;F.pt+=.01;if(!o.back)o.slow=Math.min(o.slow,e.vx);o.jump=Math.max(o.jump,Math.abs(e.vy-vy))}o.x=e.x-30;o.far=e.y-y;o.vy=e.vy;o.y=e.y;return o};
 const A=[2,6,10].map(a=>({...alone(a),back:alone(a,1).back}));console.log('agility 2 / 6 / 10: yards sideways',A.map(o=>o.far.toFixed(1)).join(' / '),' cuts back after',A.map(o=>o.back/100).join(' / '),' yards upfield meanwhile',A.map(o=>o.x.toFixed(1)).join(' / '));
 for(const i of [1,2])check(A[i].far>A[i-1].far*1.15&&A[i].back<A[i-1].back&&A[i].x>A[i-1].x-.1,'agility decides a cut');
