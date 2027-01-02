@@ -1,5 +1,6 @@
 // What-if seasons in a real browser: pick a situation, look at a team, start, play the season out, see the result, start over.
 // Run: NODE_PATH=<global node_modules> CHROMIUM=/usr/bin/google-chrome node tests/whatif-browser.cjs [folder for pictures]
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.argv[2];
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 (async () => {

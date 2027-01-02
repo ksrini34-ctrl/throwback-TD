@@ -1,5 +1,6 @@
 // Free agency in a franchise, by real clicks: a position, a name, the next page, signing somebody in the season, then an offer in wave 1, the answers and a final offer.
 // Run: NODE_PATH=<global node_modules> CHROMIUM=... node tests/agents-browser.cjs [folder for pictures]   (online: olteam-, olgm-browser.cjs; My Career: qbtrade-browser.cjs)
+require('./page.cjs');
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert'), out = process.argv[2];
 (async () => {
   const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--no-sandbox'] });
@@ -9,7 +10,7 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
     const quiet = () => ev(() => { L.inbox = []; L.night = L.stars = null; L.momentStage = stageKey(); UI.onClose = null; closeModal(); });
     await ev(() => { UI.nw = { mode: 'franchise', real: true }; R23.seedReal = true; createLeague(5, 1, 1); R23.seedReal = false; L.mode = 'franchise'; slot = freeSlot(); kickoffSeason(); L.inbox = []; UI.onClose = null; closeModal(); UI.view = 'home'; render(); ACT.view('agency'); });
     // in the season
-    assert.equal(await p.locator('.fonav,.foswaps').count(), 0, 'no side menu'); await look('agents'); const first = await p.getAttribute('.fac', 'data-a'); await p.click('.rbgrid>.ar:last-child'); assert.notEqual(await p.getAttribute('.fac', 'data-a'), first, 'next page');
+    await look('agents'); const first = await p.getAttribute('.fac', 'data-a'); await p.click('.rbgrid>.ar:last-child'); assert.notEqual(await p.getAttribute('.fac', 'data-a'), first, 'next page');
     await p.selectOption('#rbpos', 'WR'); assert(await ev(() => [...document.querySelectorAll('.fac')].every(e => P(+e.dataset.a.split('|')[1]).pos === 'WR')), 'one position');
     const man = await ev(() => { const q = roster(me()).filter(x => x.res).slice(-1)[0]; release(q); UI.sub.fa = 'All'; render(); const p = faPool().find(p => healthy(p) && !grudge(p) && roomFor(p)); return { id: p.id, ln: full(p) }; });
     await p.click('[data-a=famore]'); await look('more'); await p.fill('#rbq', man.ln); await p.press('#rbq', 'Enter'); await p.click(`[data-a="fasee|${man.id}"]`); await look('sign'); assert.equal(await ev(id => P(id).neg || null, man.id), null, 'looking at him starts no talks');

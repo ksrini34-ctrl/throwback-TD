@@ -1,6 +1,7 @@
 // Some browsers round the time of a frame, so two frames in a row can have the same time. That used to sack the quarterback at the snap and break the game.
 // Snaps the ball in a real game with rounded frame times and lets the play run: no error, nobody without a place on the field, no sack in the first half second.
 // Run: NODE_PATH=<global node_modules> node tests/sameframe-browser.cjs   (ROOT = another checkout to test, CHROMIUM = a browser)
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = process.env.ROOT || path.resolve(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 (async () => {

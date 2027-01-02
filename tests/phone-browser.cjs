@@ -1,6 +1,7 @@
 // A phone held sideways, in a real browser with an iPhone's camera cut-out and as a small Android phone: the main pages of every mode and the field.
 // Nothing runs off the side or under the camera, every button is big enough for a finger, upright asks to turn the phone and the ball waits,
 // and a tablet and a computer get none of it. Run: NODE_PATH=<global node_modules> CHROMIUM=/usr/bin/google-chrome node tests/phone-browser.cjs [folder for pictures]
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.argv[2];
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 const S = {

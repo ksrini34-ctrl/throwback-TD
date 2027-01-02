@@ -1,5 +1,6 @@
 // Real browser: the contract buttons on the home page, asking for a trade, hearing no, going public, the offer and the move, then extension talks and free agency.
 // Run: node tests/qbtrade-browser.cjs [desktop|phone|upright]   (needs playwright; CHROMIUM_PATH picks the browser). Pictures go to SHOTS or /tmp/qbtrade.
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.env.SHOTS || '/tmp/qbtrade';
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' }, SIZE = { desktop: { width: 1200, height: 800 }, phone: { width: 780, height: 360 }, upright: { width: 390, height: 844 } };
 (async () => {

@@ -1,5 +1,6 @@
 // Real browser: the weekly highlights show in a franchise, My Career and College Dynasty. It opens after a week, can be walked through, skipped and switched off.
 // Run: node tests/weekshow-browser.cjs [franchise|career|college]   (needs playwright; CHROMIUM_PATH picks the browser). Pictures go to SHOTS or /tmp/weekshow.
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.env.SHOTS || '/tmp/weekshow';
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 (async () => {

@@ -1,5 +1,6 @@
 // Real browser: one quarterback from 42 to his last season at 45, then the hiring cycle, a first coaching job, a season and a reload.
 // Run: node tests/secondact-browser.cjs   (needs playwright; CHROMIUM_PATH picks the browser). Pictures go to SHOTS or /tmp/secondact.
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..'), out = process.env.SHOTS || '/tmp/secondact';
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 (async () => {

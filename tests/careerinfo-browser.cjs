@@ -1,6 +1,7 @@
 // The career pages in a real browser: My Career, Coach Career and College My Career, before the season, during it and after it, on five
 // window sizes, in the light theme and with extra large text. Nothing may run off the side or be cut short, every button does something, every page is one press from home.
 // Needs Playwright; CHROMIUM can name a browser. Each career runs in its own page, side by side.
+require('./page.cjs');
 const { chromium } = require('playwright'), path = require('path');
 const START = {
   player: () => { UI.opt = { ...OPT_BASE }; v2NewSetup('player'); Object.assign(UI.v2, { tier: 'great' }); UI.v2.atts = v2SeedBuild(v2Tier()); ACT.v2begin(); L.career.rookieSigned = true; },

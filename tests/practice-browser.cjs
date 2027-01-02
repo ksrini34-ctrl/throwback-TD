@@ -1,5 +1,6 @@
 // Free practice in a real browser: every play and every defense can be picked and lines up, reps repeat and are counted, leaving touches no save.
 // Run: NODE_PATH=<global node_modules> CHROMIUM=/usr/bin/google-chrome node tests/practice-browser.cjs (SHOTS=<folder> keeps pictures). About 25 s.
+require('./page.cjs');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.resolve(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 (async () => {

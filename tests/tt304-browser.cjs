@@ -1,3 +1,4 @@
+require('./page.cjs');
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
 (async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
