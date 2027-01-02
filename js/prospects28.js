@@ -13,7 +13,7 @@ function futureClass() {
   const y = L.clv?.y; if (L.fpy === y || !FUTURE.some(x => x.y === y)) return false; L.fpy = y;
   FUTURE.forEach((d, n) => {
     if (d.y !== y) return;
-    const free = prospects().filter(p => !p.career && !p.fp && !p.p27).sort((a, b) => lgVal(b) - lgVal(a)), old = free.find(p => p.pos === d.pos) || free[0]; if (!old) return;
+    const free = prospects().filter(p => !p.career && !p.fp && !p.p27 && !p.p28).sort((a, b) => lgVal(b) - lgVal(a)), old = free.find(p => p.pos === d.pos) || free[0]; if (!old) return;
     const id = NEXT_ID, p = makePlayer(d.pos, clamp((p27Line(d.i) - 60) / 10 + 1, .8, 4), d.age, 5); NEXT_ID = id;
     p.id = old.id; p.fn = d.fn; p.ln = d.ln; p.ht = d.ht; p.wt = d.wt;
     const was = p.att.spd; p.att.spd = d.spd; p.att.agi = clamp(p.att.agi + (d.spd - was) * .6, 1, physLimit(p, 'agi')); delete p.build; if (d.spd >= 8.8) p.build = 'Deep threat'; setAthleticCeilings(p);
@@ -23,10 +23,22 @@ function futureClass() {
   });
   L.reps = []; NEED.key = ''; return true;
 }
+// The rest of the 2028 class (KS, 2027-01-02): as in 2027, every made-up prospect left hands his place to a real one. Data in prospects28-data.js.
+const p28Of = p => p?.p28 ? PROS28[p.p28 - 2] : null;
+const P28_YR = { FR: 'Redshirt sophomore', SO: 'Junior', JR: 'Senior', SR: 'Senior' };
+function real28() {
+  if (!L || L.college || L.p28 || L.year !== 2027 || L.clv?.y !== 2028 || !L.cls?.length || L.draft || L.phase === 'off' && STAGES.indexOf(L.stage) >= STAGES.indexOf('draft')) return false;
+  const was = prospects().filter(p => !p.career && !p.fp && !p.p27).sort((a, b) => lgVal(b) - lgVal(a)); if (!was.length) return false;
+  was.slice(0, PROS28.length).forEach((old, k) => { const d = PROS28[k], p = p27Player({ ...d, yr: 'JR', spd: PROS28_SPD[d.fn + ' ' + d.ln] || 0 }, old); delete p.p27; p.p28 = d.i; L.pl[old.id] = p; });
+  const n = {}; for (const p of prospects()) n[p.pos] = (n[p.pos] || 0) + 1;
+  const deep = POS.filter(p => p !== 'K').sort((a, b) => (n[b] || 0) / (CLASS_MIX[b] || LIMIT[b]) - (n[a] || 0) / (CLASS_MIX[a] || LIMIT[a])); L.clv = { ...L.clv, up: deep.slice(0, 2), dn: deep.slice(-2) };
+  L.reps = []; L.p28 = 1; NEED.key = ''; return true;
+}
+const p28All = () => { futureClass(); real28(); };
 // An online league rolls the same dice on every device that opens the same save.
-const futureDice = () => { if (L?.online) olDice((Number(L.cls?.[0]) || 0) + 28, futureClass); else futureClass(); };
-{ const old = makeClass; makeClass = function (...a) { delete L.fpy; const r = old.apply(this, a); futureClass(); return r; }; }
+const futureDice = () => { if (L?.online) olDice((Number(L.cls?.[0]) || 0) + 28, p28All); else p28All(); };
+{ const old = makeClass; makeClass = function (...a) { delete L.fpy; delete L.p28; const r = old.apply(this, a); p28All(); return r; }; }
 { const old = updateLeague; updateLeague = function (...a) { const r = old.apply(this, a); futureDice(); return r; }; }
 { const old = olSim; olSim = async function (...a) { futureDice(); return old(...a); }; }
-{ const old = college; college = function (p) { const r = old(p), d = fpOf(p); return d ? { ...r, n: d.c, small: false, line: d.line } : r; }; }
-{ const old = faceURL; faceURL = function (p) { const d = fpOf(p); return d ? `https://a.espncdn.com/combiner/i?img=/i/headshots/college-football/players/full/${d.espn}.png&w=350&h=254` : old(p); }; }
+{ const old = college; college = function (p) { const r = old(p), d = fpOf(p), e = p28Of(p); return d ? { ...r, n: d.c, small: false, line: d.line } : e ? { ...r, n: e.c, small: false, line: P28_YR[e.ex] || '' } : r; }; }
+{ const old = faceURL; faceURL = function (p) { const d = fpOf(p) || p28Of(p); return d?.espn ? `https://a.espncdn.com/combiner/i?img=/i/headshots/college-football/players/full/${d.espn}.png&w=350&h=254` : old(p); }; }
