@@ -5,9 +5,9 @@ require('./load.cjs')(`
 const mvpLine = p => p.pos === 'QB' ? p.st.py + ' yd, ' + (p.st.ptd || 0) + ' TD, ' + (p.st.pin || 0) + ' INT' : statTiles(p).map(([v, n]) => v + ' ' + n).join(', ');
 { // the ballot itself: the same season everywhere, so only the position and the record differ
   createLeague(5, 1, 1); L.mode = 'franchise';
-  const f = (pos, x = {}) => ({ p: { pos, id: 1 }, v: MVP_TOP[pos], win: .3, seed: 2, led: [], rec: [], miss: 0, won: [], ...x }), sc = a => a.d + a.w + a.s, s = (pos, x) => sc(CASE.MVP(f(pos, x)));
+  const f = (pos, x = {}) => ({ p: { pos, id: 1 }, v: mvpTop(pos), win: .3, seed: 2, led: [], rec: [], miss: 0, won: [], ...x }), sc = a => a.d + a.w + a.s, s = (pos, x) => sc(CASE.MVP(f(pos, x)));
   check(s('QB') > s('RB') && s('RB') > s('DL') && s('DL') > s('WR'), 'QB, then RB, then DL, then the rest'); for (const p of ['DB', 'LB', 'TE']) check(Math.abs(s(p) - s('WR')) < 1e-9, p + ' counts like a receiver');
-  check(s('WR', { v: MVP_TOP.WR * 1.3 }) > s('QB'), 'a standout receiver can beat an ordinary best quarterback'); check(s('QB', { v: 1.1, win: 0 }) > s('QB', { win: .5 }), 'numbers beat the standings'); check(!CASE.MVP(f('QB', { p: { pos: 'OT' } })), 'no blockers');
+  check(s('WR', { v: mvpTop('WR') * 1.3 }) > s('QB'), 'a standout receiver can beat an ordinary best quarterback'); check(s('QB', { v: 1.1, win: 0 }) > s('QB', { win: .5 }), 'numbers beat the standings'); check(!CASE.MVP(f('QB', { p: { pos: 'OT' } })), 'no blockers');
 }
 ${real ? `UI.step = 'setup'; R23.seedReal = true; createLeague(5, 1, 1); R23.seedReal = false;` : ''} L.auto = 1; L.qa = 1; L.mode = 'franchise';
 const n = {}; let topRank = 0;
