@@ -2,9 +2,9 @@
 // Run: PG=postgres://postgres@localhost:5432/postgres CHROMIUM_PATH=... NODE_PATH=<playwright, pg and ws> node tests/halftime-live-browser.cjs
 const assert=require('assert');
 (async()=>{const {shot,person,bye}=await require('./online-service.cjs')('half');
-const D=await person('Di'),E=await person('Ed',{width:390,height:844}),menu=async p=>{await p.evaluate(()=>{ACT.v2hub?.();ACT.c271league('nfl')});await p.click('[data-a="v2mode|exhibition"]')};
-await menu(D);await D.click('[data-a=lvonline]');await D.click('[data-a="lvgo|exnew"]');await D.click('[data-a="lvset|q|120"]');await D.click('[data-a="olpick|3"]');await D.click('[data-a=lvhost]');await D.waitForSelector('.ol-code');const xc=(await D.textContent('.ol-code')).trim();
-await menu(E);await E.click('[data-a=lvonline]');await E.click('[data-a="lvgo|excode"]');await E.fill('#ol-code',xc);await E.click('[data-a=lvfind]');await E.waitForSelector('[data-a=lvjoin]');await E.click('[data-a="olpick|8"]');await E.click('[data-a=lvjoin]');
+const D=await person('Di'),E=await person('Ed',{width:390,height:844}),menu=async p=>{await p.evaluate(()=>{ACT.v2hub?.();ACT.c271league('nfl');ACT.hsplay('friend')});await p.waitForSelector('[data-a=extnew]')};
+await menu(D);await D.click('[data-a="lvgo|exnew"]');await D.evaluate(()=>ACT.exset('q','120'));await D.click('[data-a="olpick|3"]');await D.click('[data-a=lvhost]');await D.waitForSelector('.ol-code');const xc=(await D.textContent('.ol-code')).trim();
+await menu(E);await E.click('[data-a="lvgo|excode"]');await E.fill('#ol-code',xc);await E.click('[data-a=lvfind]');await E.waitForSelector('[data-a=lvjoin]');await E.click('[data-a="olpick|8"]');await E.click('[data-a=lvjoin]');
 await Promise.all([D,E].map(p=>p.waitForFunction(()=>LV.on&&LV.seq>0&&LV.joined,null,{timeout:20000})));
 const first=await D.evaluate(()=>LV.watching)?E:D;await first.evaluate(()=>{clearTimeout(Game.tm);F.st='idle';F.ents=[];const G=Game.G;while(G.q<3)simStep(G);Game.next()});
 await Promise.all([D,E].map(p=>p.waitForSelector('#panel .hta')));const watch=await D.evaluate(()=>LV.watching),[P,W]=watch?[E,D]:[D,E];assert.equal(await W.evaluate(()=>LV.watching),true);assert.equal(await W.locator('#panel [data-a=half]').count(),0);

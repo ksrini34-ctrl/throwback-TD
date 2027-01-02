@@ -34,7 +34,7 @@ const FR = {
   },
 };
 const frHere = () => !L && UI.step === 'online' && ['fr', 'list', 'ex'].includes(UI.ol?.page), frLabel = () => 'Friends' + (FR.waits() ? ` (${FR.waits()})` : '');
-const frTeam = i => i.meta?.mine != null ? exTeam(i.meta, i.meta.mine) || null : null;
+const frTeam = i => i.meta?.mine != null && typeof exTeam === 'function' ? exTeam(i.meta, i.meta.mine) || null : null;
 const frSay = i => i.kind === 'tour' ? `${i.from} invites you to a tournament.` : i.kind === 'game' ? `${i.from} wants to play you${i.here ? ' and is waiting now' : ''}.` : `${i.from} invites you to ${i.name}.`;
 const frFace = f => `<span class="frface ${f.on ? 'on' : ''}" aria-hidden="true">${esc([...f.name][0].toUpperCase())}</span>`;
 const frRow = (f, small, acts) => `<div class="ol-person">${frFace(f)}<span><b>${esc(f.name)}</b><small>${small}</small></span>${acts}</div>`, frTag = f => f.tag === f.name.toLowerCase() ? '' : esc(f.tag);

@@ -135,7 +135,7 @@ Object.assign(OL, {
     const had = !fresh && this.open() && this.id === id, d = await this.rpc('league_get', { p_id: id, p_rev: had ? this.info.rev : null, p_move: had ? this.last : 0 }); if (this.left === id) return {};
     if (!d || d.gone) throw Object.assign(Error('league_gone'), { gone: true });
     if (Cloud.tooNew({ meta: { build: d.meta?.build } })) throw Error('This league runs on a newer version of the game. Reload the page.');
-    if (had && d.data) return this.pull(id, true); // saved or a game taken back: load it all again, with every move
+    if (had && d.data) { const was = this.info, out = await this.pull(id, true); if (out.any) Object.assign(out, { was, rev: d.rev !== was.rev }); return out; } // saved or a game taken back: load it all again, with every move, and still say what changed
     const was = had ? this.info : null, out = { rev: !had || d.rev !== was.rev, moves: 0 }; let raw = d.data; delete d.data;
     if (raw) { raw = await Cloud.unpack(raw); const x = JSON.parse(raw); if (!x?.L?.teams || x.L.teams.length !== 32) throw Error('This league could not be read.'); if (this.left === id) return {}; this.info = d; L = x.L; NEXT_ID = x.NEXT_ID; slot = ''; if (L.build !== R23.version) olDice(d.rev, () => olAs(L.nobody, updateLeague)); this.last = 0; }
     else if (!this.open()) return {};
