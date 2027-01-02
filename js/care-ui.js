@@ -1,5 +1,4 @@
 // Screens for injuries, mentors and scouts.
-const reserveTabs = cur => tabs('rsv', ['Reserve', 'Medical', 'Mentors'], cur);
 function medicalPage(w, h) {
   const r = roster(me()), hurt = r.filter(p => p.inj && !onIR(p)).sort((a, b) => a.inj.w - b.inj.w), off = r.filter(onIR), risk = r.filter(p => !p.inj && !p.res && (injRisk(p) >= 1.6 || p.lag || p.rest)).sort((a, b) => injRisk(b) - injRisk(a)), lost = r.filter(p => (p.hi || []).some(x => x[0] === L.year)).length;
   UI.list = [...hurt, ...risk].map(p => p.id);
@@ -16,11 +15,6 @@ function mentorPick(p) {
   modal(`<h2>Who should teach ${esc(full(p))}?</h2>${a.slice(0, 8).map(m => { const o = pupilOf(m); return `<button class="tl" data-a="setment|${m.id}|${p.id}"><em class="w3">${m.pos}</em><span>${esc(nm(m))}, ${m.age}${o ? `, teaches ${esc(o.ln)}` : ''}</span><em class="w2">+${Math.round(teachRate(m, p) * 100)}%, ${ATTR[topSkill(m)].toLowerCase()}</em></button>`; }).join('')}<div class="row end">${btn('close', 'Cancel')}</div>`);
 }
 // ---- scouting ----
-function scoutsPage(w, h, port) {
-  const opts = ['Best', 'Starred', ...POS], open = L.phase === 'off' && L.stage === 'coach';
-  const one = (s, i) => pn(`${esc(s.fn[0])}. ${esc(s.ln)}`, `${ovrH(clamp((s.sk) / 2, .5, 5))}${line('Knows', s.sp)}<label>Looks at<select data-c="scat|${i}">${opts.map(o => `<option value="${o}" ${s.at === o ? 'selected' : ''}>${{ Best: 'The best left', Starred: 'My starred players' }[o] || o}</option>`).join('')}</select></label>${open ? btn('repsc|' + i, 'Replace', 'sm') : ''}`, 'sct');
-  const rep = (L.reps || []).filter(r => P(r.p)?.tid === -2); return scroller('scts', h, `<div class="three">${L.scs.map(one).join('')}</div>${pn('Latest reports', rep.length ? rep.map(r => { const p = P(r.p); return `<button class="tl" data-a="p|${p.id}"><em class="w3">${spotOf(p)}</em><span>${esc(nm(p))}</span><em class="w2">${esc(r.s)}, ${readW(p).toLowerCase().replace('a guess', 'early')} read</em></button>`; }).join('') : '<p class="dim">Each scout files one report every week of the season. The combine follows, then your private visits.</p>')}`);
-}
 // The words a scout would use for what he has seen so far.
 function scoutNote(p) {
   const ks = Object.keys(WEIGHT[p.pos]).filter(k => k !== 'pnt' && knowsAtt(p, k)), v = k => positionLevel(p,k), n = k => ATTR[k].toLowerCase(), up = ks.filter(k => v(k) >= 6).sort((a, b) => v(b) - v(a)).slice(0, 2), dn = ks.filter(k => v(k) < 4).sort((a, b) => v(a) - v(b)).slice(0, 2);

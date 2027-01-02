@@ -114,7 +114,6 @@ function coachYear() { // called once a year, before anyone is hired or fired
 }
 const canPromote = () => false;
 function promote() { return 'You are the head coach.'; }
-const switchKey = () => L.phase === 'off' ? L.year + 1 : L.year;
 const canSwitch = () => !L.live && (L.phase === 'pre' || L.phase === 'reg' || L.phase === 'off');
 const canOffense = canSwitch;
 function switchScheme(s) {

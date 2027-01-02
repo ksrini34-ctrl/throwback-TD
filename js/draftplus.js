@@ -14,7 +14,6 @@ function fdValueRank() { // every player's place on one list, by what he is wort
   const S = fdState(); if (FDV?.L !== L || FDV.n !== Object.keys(S.v).length) { FDV = { L, n: Object.keys(S.v).length, r: {} }; Object.entries(S.v).sort((a, b) => b[1] - a[1]).forEach(([id], i) => { FDV.r[id] = i + 1; }); } return FDV.r;
 }
 function fdGrade(i) { const id = L.fd.log[i], rank = fdValueRank()[id] || i + 1, diff = i + 1 - rank, slack = 1 + fdRound(i) * .35; return { rank, diff, grade: v21Letter(Math.round(clamp(80 + clamp(diff / slack * .6, -28, 18), 45, 98))), badge: diff >= 12 * slack ? ['steal', 'Steal'] : diff <= -16 * slack ? ['reach', 'Reach'] : '' }; }
-const fdNext = tid => { for (let i = L.fd.i; i < fdTotal(); i++) if (fdTeam(i) === tid) return i; return -1; };
 
 // ---- the top of the page in a franchise's own draft ----
 function fdHero() {

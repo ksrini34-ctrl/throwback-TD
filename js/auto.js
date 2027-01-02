@@ -39,7 +39,7 @@ const AUTO_LIMIT = [
   ['lPick', 'Picks it can trade', '', [[0, 'Any'], [1, 'Not round 1'], [2, 'None']]],
   ['lTr', 'Trades it looks for', 'A season. Calls do not count.', [[0, 'No limit'], [1, '1'], [2, '2'], [4, '4']]],
 ];
-const yearsT = y => `${y} year${y > 1 ? 's' : ''}`, fullOf = id => { const p = P(id); return p ? full(p) : 'He'; };
+const yearsT = y => `${y} year${y > 1 ? 's' : ''}`;
 // Every move it can make. ok: still possible. go: do it, true or what went wrong. id: how much of it counts as the same idea.
 const DO = {
   line: { ok: () => true, go: () => { bestLineup(1); return true; } },

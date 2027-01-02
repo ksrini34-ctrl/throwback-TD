@@ -143,7 +143,7 @@ const athleteGroup = p => p.pos==='DL' ? p.nat||p.spot||'IDL' : p.pos==='DB' ? p
 const physMid = (p,k) => (ATHLETIC[athleteGroup(p)]||ATHLETIC.QB)[k==='spd'?0:k==='agi'?1:2];
 const physLimit = (p,k) => k==='spd' ? ({QB:9, RB:10, WR:10, TE:8.4, OT:4.8, IOL:4.2, EDGE:7.2, IDL:4.5, LB:8.6, CB:9.8, S:9.4, DB:9.8, K:6}[athleteGroup(p)]||10) : k==='agi' ? ({QB:9,RB:10,WR:10,TE:8,OT:5.4,IOL:5,EDGE:7.4,IDL:5,LB:8.5,CB:9.9,S:9.5,DB:9.9,K:7}[athleteGroup(p)]||10) : 10;
 const positionLevel = (p,k,v=p.att[k]) => ABS_ATTR[k] ? clamp(6.6+(clamp(v??physMid(p,k),1,10)-physMid(p,k))*1.25,3.65,10.22) : skillLevel(v??4);
-const feel = v => clamp(v,1,10); // universal physical scale
+// universal physical scale
 const agi01 = v => clamp((v-1)/9,0,1);
 // Quarterbacks' legs as people see them and as games play them: a statue is about 1, Lamar Jackson and Jayden Daniels 10. Real ones are set by hand as
 // [speed, agility]; made-up ones are spread out from their stored number. The stored number is not changed, so overalls, trades and saves stay as they were.

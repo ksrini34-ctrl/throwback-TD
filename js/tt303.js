@@ -55,7 +55,6 @@ function ttPrior(p){return TT303_RETURNS.has(full(p))?100:raw(p)*4+Math.min(6,tt
 function ttReturnStarters(){
  for(const p of Object.values(L.pl))if(TT303_RETURNS.has(full(p))){p.nflRank=1;p.ttReturn=1}
 }
-{const old=r23RealRoster;r23RealRoster=function(){const n=old();ttHealth(true);ttReturnStarters();ttSeedPicks();for(const t of L.teams)ttBackDefaults(t.id);L.realSnapshot='December 26, 2026 roster · all players healthy at start';if(UI.nw?.today&&R23.seedReal&&!R23.ex)ttStartToday();return n}}
 {const old=updateLeague;updateLeague=function(...a){const x=old(...a);if(L.realRoster&&!L.ttHealthy){ttHealth(false);if(L.year===2026&&L.week===1&&!L.live&&!L.sched?.flat().some(g=>g.hs!==undefined)){ttReturnStarters();if(!L.ttPickSnapshot)ttSeedPicks();for(const t of L.teams)ttBackDefaults(t.id)}}return x}}
 {const old=nfl250Fit;nfl250Fit=function(p,pos,lane){return old(p,pos,lane)+(p?.ttReturn?16:0)}}
 function ttBackDefaults(tid){const lu=lineup(tid),a=lu.RB.filter(p=>!p.rand);if(a.length<2)return;const [x,y]=a.sort((p,q)=>ttUsageScore(q,'carries')-ttUsageScore(p,'carries')||raw(q)-raw(p));const n=ttUsageScore(x,'carries'),m=ttUsageScore(y,'carries'),t=T(tid);t.rb={...t.rb,main:x.id,split:n+m>=10?clamp(Math.round(100*n/(n+m)),50,88):clamp(Math.round(62+(raw(x)-raw(y))*11),50,83),power:x.att.pow>=y.att.pow?x.id:y.id,third:x.att.hnd>=y.att.hnd?x.id:y.id,goal:x.att.pow>=y.att.pow?x.id:y.id,fresh:1};}

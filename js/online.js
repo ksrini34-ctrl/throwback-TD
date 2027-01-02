@@ -193,10 +193,7 @@ const olUI = () => UI.ol ||= { page: 'list' }, olBusy = () => OL.busy ? `<div cl
 const olShell = (t, sub, body, foot) => v2Shell(t, sub, body, foot, 'ONLINE LEAGUES') + olBusy();
 let olData = (m, i) => { const d = (TEAM_SETS[m.names] || TEAM_DATA)[i]; return { city: d[0], name: d[1], ab: d[2], c1: d[3], c2: d[4] }; };
 const olField = (id, label, v, o = '') => `<label class="ol-field">${label}<input id="${id}" type="text" value="${esc(v || '')}" autocomplete="off" ${o}></label>`;
-function olGrid(meta, sel, people = []) { // all 32 teams, the ones already taken with their owner's name
-  const by = new Map(people.map(p => [p.tid, p.name]));
-  return '<div class="ol-teams">' + Array.from({ length: 32 }, (_, i) => { const t = olData(meta, i), who = by.get(i); return `<button data-a="olpick|${i}" class="${sel === i ? 'selected' : ''}" aria-pressed="${sel === i}" ${who ? 'disabled' : ''}>${helmet(t, 40)}<b>${esc(t.city === t.name ? t.city : t.city + ' ' + t.name)}</b><small>${who ? esc(who) : esc(meta.rec?.[i] && meta.rec[i] !== '0-0' ? meta.rec[i] : '')}</small></button>`; }).join('') + '</div>';
-}
+let olGrid; // made in js/olhome.js
 function olPages() {
   const u = olUI(), back = polBtn('olback', 'Back');
   if (!Cloud.signedIn()) return olShell('Online leagues', 'Run a team in the same league as your friends.', polPanel('Sign in first', '<p>An online league needs an account, so everybody can find it from their own device.</p><div class="v2row">' + polBtn('cldform|', 'Sign in', 'v2primary') + polBtn('cldform|up', 'Create account') + '</div>'), back);
@@ -211,9 +208,8 @@ const olKeep = () => { const u = olUI(); for (const [id, k] of [['ol-name', 'nam
 
 // ==== the league pages ====
 const OL_TABS = [['home', 'Home'], ['team', 'All rosters'], ['trades', 'Trades'], ['league', 'League'], ['people', 'Managers']];
-const olTag = tid => { const w = OL.who(tid); return w ? ` <i class="ol-who">${esc(w.you ? 'You' : w.name)}</i>` : ''; }, olTeam = (tid, z = 26) => `${helmet(T(tid), z)} ${esc(tname(tid))}${olTag(tid)}`;
+const olTag = tid => { const w = OL.who(tid); return w ? ` <i class="ol-who">${esc(w.you ? 'You' : w.name)}</i>` : ''; };
 const olOffers = () => OL.info.trades.filter(t => t.status === 'open' && !t.mine);
-function olGame(g) { const row = (t, s, o) => `<span class="${s !== undefined && s > o ? 'won' : ''}">${olTeam(t)}<b>${s ?? ''}</b></span>`; return `<div class="ol-game">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}</div>`; }
 // Somebody over the limit: what to do about it, and who else is, for the commissioner.
 const olOverNow = () => L.over && L.phase !== 'off' ? overBy(OL.tid) : 0, olOverWho = () => { const a = L.over ? OL.info.people.filter(p => !p.you && overBy(p.tid)) : []; return a.length ? ` ${esc(andList(a.map(p => p.name)))} ${a.length > 1 ? 'are' : 'is'} over the roster limit. Whoever does not cut before their game is simmed gets cut down by the computer.` : ''; };
 let olBossText = () => 'Trades stay open between steps.';
@@ -225,14 +221,10 @@ function olSelect(id, sel, skip) { // the people's teams first
   const p = OL.people(), o = i => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(tname(i))}${OL.who(i) ? ' · ' + esc(OL.who(i).you ? 'You' : OL.who(i).name) : ''}</option>`, a = L.teams.map(t => t.id).filter(i => i !== skip), x = a.filter(i => p.has(i)), y = a.filter(i => !p.has(i)), g = (n, l) => l.length ? `<optgroup label="${n}">${l.map(o).join('')}</optgroup>` : '';
   return `<div class="fd-tools"><select id="${id}" aria-label="Team">${g('People', x)}${g('Computer teams', y)}</select></div>`;
 }
-function olRoster() {
-  const u = olUI(), tid = u.team ?? OL.tid, a = roster(tid).sort(olByPos), ks = olPicks(tid), over = tid === OL.tid ? olOverNow() : 0;
-  return olSelect('ol-team', tid) + '<div class="ol-cols"><div>' + polPanel('Starters', a.filter(p => !p.res).map(p => olRow(p)).join('')) + '</div><div>' + (over ? polPanel('Over the roster limit', `<p>Cut or trade ${over} before your next game. The bench holds ${MAX_RESERVE}. If you do not, the computer picks who goes when the week is simmed.</p>`) : '') + polPanel(esc(tname(tid)), polRow('Record', recStr(T(tid))) + polRow('Cap space', money(Math.max(0, capRoom(tid)))) + (tid === OL.tid ? '' : `<div class="v2row">${polBtn('olwith|' + tid, 'Trade with them', 'v2primary')}</div>`)) + polPanel('Bench', a.filter(p => p.res).map(p => olRow(p)).join('') || '<p>Nobody.</p>') + polPanel('Draft picks', ks.map(k => polRow(esc(pickName(k)), k.o === tid ? 'Own' : 'From ' + esc(T(k.o).ab))).join('') || '<p>None.</p>') + '</div></div>';
-}
+let olRoster; // made in js/olteam.js
 // ---- trades ----
 const olDeal = () => { const u = olUI(); u.tr ||= { tid: [...OL.people()].find(t => t !== OL.tid) ?? (OL.tid + 1) % 32, give: [], get: [], side: 'get', pos: 'All', q: '' }; const s = u.tr; if (s.tid === OL.tid) s.tid = (OL.tid + 1) % 32; s.give = s.give.filter(id => olHas(id, OL.tid)); s.get = s.get.filter(id => olHas(id, s.tid)); return s; };
 const olAsset = (id, a) => { const x = asset(id), pk = x && isPick(x), b = !x ? '<b>No longer in the league</b>' : pk ? `<b>${esc(pickName(x))}</b><small>Draft pick</small>` : `<b>${esc(full(x))}</b><small>${spotOf(x)} ${polOverall(x)} · Age ${x.age} · ${x.con ? fdDeal(x) : ''}</small>`; return `<div class="ol-asset">${x && !pk ? `<button class="ol-face" data-a="olcard|${x.id}" aria-label="${esc(full(x))}">${face(x)}</button>` : '<span class="ol-face ol-pick">PICK</span>'}<span>${b}</span>${a || ''}</div>`; };
-const olSides = (A, B, ta, tb, x) => `<div class="ol-sides"><div><h3>${ta}</h3>${A.map(id => olAsset(id, x?.(id, 'give'))).join('') || '<p class="v2muted">Nothing</p>'}</div><div><h3>${tb}</h3>${B.map(id => olAsset(id, x?.(id, 'get'))).join('') || '<p class="v2muted">Nothing</p>'}</div></div>`;
 function olList() { // what one side can put in
   const s = olDeal(), tid = s.side === 'get' ? s.tid : OL.tid, q = s.q.trim().toLowerCase(), has = new Set(s[s.side]), add = id => polBtn(`oladd|${s.side}|${id}`, has.has(id) ? 'Remove' : 'Add', has.has(id) ? 'selected' : ''), a = s.pos === 'Picks' ? [] : roster(tid).filter(p => (s.pos === 'All' || p.pos === s.pos) && (!q || full(p).toLowerCase().includes(q))).sort(olByPos), ks = q || !['All', 'Picks'].includes(s.pos) ? [] : olPicks(tid);
   return a.map(p => olRow(p, add(p.id))).join('') + ks.map(k => olAsset(k.id, add(k.id))).join('') || '<p>Nobody matches.</p>';
@@ -242,17 +234,7 @@ function olVerdict(s) { // what a computer team thinks, or whether an offer can 
   if (!s.give.length && !s.get.length) return { t: 'Add players or picks from both sides.' }; if (!s.give.length) return { t: 'Now add what you would send.', ...(OL.who(s.tid) ? olProblem(OL.tid, s.tid, s.give, s.get) ? {} : { ok: 1, t: 'You would send nothing back.' + olSoon(s) } : { more: 1 }) }; const no = olProblem(OL.tid, s.tid, s.give, s.get); if (no) return { t: no, bad: 1 }; if (OL.who(s.tid)) return { t: `${OL.who(s.tid).name} gets to say yes or no.` + olSoon(s), ok: 1 };
   return olAs(OL.tid, () => { const e = tradeProblem(s.tid, s.give, s.get); if (e) return { t: e, bad: 1 }; const r = tradeEval(s.tid, s.give, s.get).ratio; return r >= 1 ? { t: (r >= 1.2 ? 'They would say yes right away.' : 'They would say yes.') + olSoon(s), ok: 1 } : { t: realTrade() ? tradeNo(s.tid, s.give, s.get).say : r >= .85 ? 'Close. Add a little.' : r >= .6 ? 'They want more.' : 'They are not interested in that.', more: s.get.length > 0 }; });
 }
-function olTrades() {
-  const s = olDeal(), v = olVerdict(s), human = OL.who(s.tid), all = OL.info.trades, inn = olOffers(), out = all.filter(t => t.status === 'open' && t.mine), done = all.filter(t => t.status !== 'open' && !(t.status === 'withdrawn')).slice(0, 5), name = tid => esc(OL.who(tid)?.name || tname(tid));
-  const box = (t, acts, no) => `<div class="ol-offer"><p><b>${t.mine ? 'To ' + name(t.b) : 'From ' + name(t.a)}</b> · ${esc(tname(t.mine ? t.b : t.a))}</p>${olSides(t.mine ? t.give : t.get, t.mine ? t.get : t.give, 'You send', 'You get')}${no ? `<p class="fd-why">${esc(no)}</p>` : ''}<div class="v2row">${acts}</div></div>`;
-  const tabs = [['get', `${esc(T(s.tid).ab)} players`], ['give', 'Your players']];
-  return (inn.length ? polPanel('Offers to you', inn.map(t => { const no = olProblem(t.a, t.b, t.give, t.get); return box(t, (no ? '' : polBtn('olyes|' + esc(t.id), 'Accept', 'v2primary')) + polBtn('olno|' + esc(t.id), 'Decline') + (no && tradeClosed() ? '' : polBtn('olcounter|' + esc(t.id), 'Counter')), no); }).join('')) : '') +
-    (out.length ? polPanel('Waiting for an answer', out.map(t => box(t, polBtn('olpull|' + esc(t.id), 'Withdraw'), olProblem(t.a, t.b, t.give, t.get))).join('')) : '') +
-    polPanel('New trade', olSelect('ol-with', s.tid, OL.tid) + olSides(s.give, s.get, 'You send', 'You get', (id, k) => polBtn(`oladd|${k}|${id}`, '✕', 'ol-x')) + `<p class="${v.bad ? 'fd-why' : 'ol-say'}" role="status">${esc(v.t)}</p><div class="v2row">${polBtn('olsend', human ? 'Send offer' : 'Make trade', 'v2primary' + (v.ok ? '' : ' ol-off'))}${v.more ? polBtn('olmore', 'What would work?') : ''}${s.give.length + s.get.length ? polBtn('olclear', 'Clear') : ''}</div>`) +
-    polPanel('Add to the trade', polTabs(tabs, s.side, 'olside') + polTabs([['All', 'All'], ...POS.map(k => [k, k]), ['Picks', 'Picks']], s.pos, 'olpos') + `<div class="fd-tools"><input id="olq" type="search" placeholder="Search by name" aria-label="Search by name" value="${esc(s.q)}"></div><div id="ollist">${olList()}</div>`) +
-    (done.length ? polPanel('Your answered offers', done.map(t => polRow(`${t.mine ? 'To' : 'From'} ${name(t.mine ? t.b : t.a)}: ${esc(olNames(t.give))} for ${esc(olNames(t.get))}`, t.status === 'accepted' ? 'Accepted' : 'Declined')).join('')) : '') +
-    polPanel('All trades between teams', (L.olog || []).slice(0, 25).map(o => `<div class="v2newsrow"><small>${o.y} ${esc(o.w)}</small><p>${esc(tname(o.a))}${olTag(o.a)} sent ${esc(o.x[0])} to ${esc(tname(o.b))}${olTag(o.b)} for ${esc(o.x[1])}.</p></div>`).join('') || '<p>No trades yet.</p>');
-}
+let olTrades; // made in js/oltrade.js
 function olPeople() {
   const boss = OL.info.boss, a = OL.info.people;
   return polPanel('Managers', a.map(p => `<div class="ol-person olman" style="--tc:${T(p.tid).c1}">${helmet(T(p.tid), 52)}<span><b>${esc(p.name)}${p.you ? ' (you)' : ''}</b><small>${esc(tname(p.tid))} · ${recStr(T(p.tid))}${p.boss ? ' · Commissioner' : ''}</small></span>${p.you ? '' : polBtn('olwith|' + p.tid, 'Trade') + (boss ? polBtn('olmanage|' + p.tid, 'Manage') : '')}</div>`).join('') + `<p class="v2muted">The computer runs the other ${32 - a.length} teams.</p>`) +
@@ -268,11 +250,7 @@ function olDraw(top) {
   if (!OL.open()) return UI.step === 'online' && !L ? titleScreen() : undefined; const y = $('.v2body')?.scrollTop, w = window.scrollY, e = document.activeElement, id = e?.tagName === 'INPUT' ? e.id : '', at = id && e.selectionStart; render();
   if (id && !top) { const x = document.getElementById(id); if (x) { x.focus({ preventScroll: true }); try { x.setSelectionRange(at, at); } catch (z) { } } } if (!top) { const b = $('.v2body'); if (b) b.scrollTop = y || 0; } window.scrollTo?.(0, top ? 0 : w || 0);
 }
-function olCard(p) {
-  const line = seasonLine(p), mine = p.tid === OL.tid, can = p.tid >= 0 && !tradeClosed();
-  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Team', p.tid >= 0 ? olTeam(p.tid, 22) : 'Free agent') + polRow('Overall', polOverall(p)) + polRow('Potential', upBar(p)) + (p.con ? polRow('Contract', `${money(p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs === 1 ? '' : 's'} left`) : '') + (p.inj ? polRow('Injury', `Out ${p.inj.w} week${p.inj.w > 1 ? 's' : ''}`) : '')
-    + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (p.st?.gp ? `<p class="dim">${L.year}: ${esc(line)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${can ? btn(`olput|${p.id}`, mine ? 'Put in a trade' : 'Trade for him', 'go') : ''}</div>`);
-}
+let olCard; // made in js/playerlook.js
 
 // ==== wiring ====
 { const old = render; render = () => { if (!OL.open()) return old(); theme(); Menus.keepFocus(() => { $('#app').innerHTML = olPage(); }); }; }

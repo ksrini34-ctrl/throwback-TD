@@ -1,5 +1,4 @@
 // Contracts, trades, free agency, coaches and the offseason calendar. The draft is in draft.js, aging and retirement in growth.js.
-const slotsFull = tid => roster(tid).length >= ROSTER;
 // What a player asks for. Salary only: no bonuses, no dead cap.
 function askFor(p, tid) { // the reasons behind the price are in askParts, the price of each length in m (contracts.js)
   const yrs = p.age >= DECLINE[p.pos] ? 1 : p.age >= DECLINE[p.pos] - 2 ? 2 : p.age <= 25 && p.pot > raw(p) + .6 ? 3 : raw(p) > 3.4 ? 4 : 3, m = lengthCosts(p, yrs), mx = MAX_SAL[p.pos]; let v = Math.max(market(p), 1.5);
@@ -170,7 +169,6 @@ function reportCard(t, al) {
   L.card = { season: letter(L.champ === t.id ? 2 : winPct(t) / Math.max(.25, exp) + (al >= 0 ? .1 : 0)), trades: tr.length ? letter(got / Math.max(1, gave)) : '-', rookies: mine.length ? letter(1 + (rook - 1) * 2.2) : '-', deals: money1 > .84 ? 'A' : money1 > .58 ? 'B' : money1 > .3 ? 'C' : money1 > .12 ? 'D' : 'F', ...yearMoves(), gm: gmRank().indexOf(t) + 1 };
 }
 function jobOffers() { L.jobs = []; }
-function takeJob() { return 'This franchise is yours permanently.'; }
 // The strategy record is retained for compatibility with the simulation and older saves.
 // It represents YOU, not an employee. It cannot age out, leave, or be fired.
 function permanentCoach() {
@@ -194,23 +192,8 @@ const coordOpen = k => L.phase === 'pre' || !T(me())[k] || (L.phase === 'off' &&
 function coordMarket() { L.coords = {}; for (const k of ['oc', 'dc']) L.coords[k] = Array.from({ length: 6 }, () => makeCoord(k, rnd(4.5, 8.5))).sort((a, b) => b.sk - a.sk); }
 const coordWants = c => c.sk < 8.5 || L.rep >= 55 || winPct(T(me())) >= .55 ? '' : 'He wants a winning team, or a general manager with a reputation of 55.';
 function hireCoord(k, i) { const t = T(me()), c = L.coords[k][i], old = t[k]; if (!c || !coordOpen(k) || coordWants(c)) return coordWants(c || { sk: 0 }) || 'He is no longer free.'; L.coords[k].splice(i, 1); if (old) L.coords[k].push(old); t[k] = { ...c, yrs: 3 }; news(`${tname(me())} ${does(me(), 'hire')} ${c.fn} ${c.ln} as ${COORD[k].n.toLowerCase()}.`, { big: 1 }); return ''; }
-function coordCarousel() {
-  coordMarket();
-  for (const t of L.teams) for (const k of ['oc', 'dc']) {
-    const c = t[k], mine = isMine(t.id); if (!c) { if (!mine) t[k] = makeCoord(k); continue; } c.age++; c.yrs--; c.sk = clamp(c.sk + pick([0, 0, .5, -.5]), 2, 10);
-    if (mine) { // a very good one on a winning team gets a head coaching job
-      if (c.sk >= 7.5 && winPct(t) >= .6 && chance(.35)) { const to = pick(L.teams.filter(x => x.id !== me() && winPct(x) < .5)); if (to) { L.tree.push({ n: c.fn + ' ' + c.ln, tid: to.id, y: L.year }); to.coach = { ...makeCoach(c.sk - 1), fn: c.fn, ln: c.ln, age: c.age, yrs: 4, tree: true }; t[k] = null; news(`${c.fn} ${c.ln} leaves to become head coach of ${theT(to)}. You need a new ${COORD[k].n.toLowerCase()}.`, { bad: 1, big: 1 }); continue; } }
-      if (c.yrs <= 0 || c.age > 66) { t[k] = null; news(`${COORD[k].n} ${c.fn} ${c.ln} ${c.age > 66 ? 'retires' : 'is out of contract'}. You need a new one.`, { bad: 1 }); if (c.age <= 66) L.coords[k].push({ ...c, yrs: 2 }); }
-    } else if (c.age > 66 || (c.yrs <= 0 && (winPct(t) < .45 || chance(.25)))) t[k] = makeCoord(k, rnd(4.5, 8)); else if (c.yrs <= 0) c.yrs = 2;
-  }
-  for (const k of ['oc', 'dc']) L.coords[k].sort((a, b) => b.sk - a.sk);
-}
-function carousel() { // AI teams fire and hire; your coach can be poached
-  coachYear();
-  L.coaches = Array.from({ length: 7 }, () => makeCoach(rnd(4.5, 8)));
-  for (const t of L.teams) { if (t.id === me() && (!L.mode || L.mode === "franchise" || L.coachCareer?.role === "hc")) continue; t.coach && t.coach.age++; t.coach.yrs--; if (winPct(t) < .32 && chance(.6) || (t.coach.yrs <= 0 && winPct(t) < .45) || t.coach.age > 68) { const c = t.coach; if (c.age < 66 && c.off + c.def > 12) L.coaches.push({ ...c, yrs: 3, w: 0, l: 0 }); t.coach = makeCoach(rnd(4.5, 7.5)); fitCoach(t); if (chance(.3)) news(`${tname(t.id)} ${does(t.id, 'fire')} coach ${c.ln} and ${does(t.id, 'hire')} ${t.coach.fn} ${t.coach.ln}.`); } else { if (t.coach.yrs <= 0) t.coach.yrs = 3; fitCoach(t, .15); } }
-  permanentCoach();
-}
+let coordCarousel; // made in js/universe.js
+let carousel; // made in js/universe.js
 const picky = c => c.off >= 8 || c.def >= 8, coachWants = c => !picky(c) || L.coaches.every(picky) ? '' : L.rep >= 60 || winPct(T(me())) >= .55 ? '' : 'He wants a winning team, or a general manager with a reputation of 60.';
 function hireCoach() { return "You are the permanent head coach."; }
 function endContracts() {

@@ -45,18 +45,6 @@ function todoCard(done) {
   modal(`<h2>What needs you</h2>${done ? `<p class="good">${esc(done)}</p>` : ''}${a.map(x => `<div class="row nw nd2"><div class="grow"><b>${x.t}</b><small>${x.s}</small></div>${x.k ? btn('doit|' + x.k, 'Do it for me', 'sm') : ''}${btn(x.a, 'Open', 'sm')}</div>`).join('')}<div class="row end">${btn('view|more|auto', 'Auto settings')}${btn('close', 'Close')}</div>`);
 }
 // ---- GM office: six doors and where you stand ----
-V.office = () => {
-  const c = coach(), best = faPool()[0], mine = L.picks.filter(x => x.own === me() && x.y === L.year + 1).sort((a, b) => a.r - b.r), end = roster(me()).filter(p => p.con && p.con.yrs <= (L.phase === 'off' && !['review','retire','coach','scout'].includes(L.stage) ? 0 : 1)).length, need = needsBoard().filter(x => x.pos !== 'K').slice(0, 3).map(x => x.pos), pr = L.promises.filter(x => P(x.p)).length + (L.cneed && c ? 1 : 0);
-  const door = (a, n, s, cls = '') => `<button class="${cls}" data-a="${a}"><b>${n}</b><small>${s}</small></button>`;
-  return page({ t: 'GM office', sub: 'Trades, contracts and the draft', l: capChip(), r: dateChip(), foot: [homeB(), btn('view|more|auto', Auto.busy() ? `Auto settings (${Auto.count() + Auto.asks()} on)` : space().port ? 'Auto' : 'Auto settings'), btn('view|dynasty', 'Dynasty'), btn('lore', 'Stories'), btn('view|more|god', 'God mode'), L.phase==='off'?btn('view|calendar','Calendar'):'', typeof compLine === 'function' && btn('reals', 'Real players'), ...advOff()], body: (w, h, port) => `<div class="ofc"><div class="tiles">${
-    door('view|trade', 'Trades', god('trade') ? 'Any trade works' : tradeClosed() ? 'Closed until after the season' : L.phase === 'reg' ? 'Open until Week 12' : 'Open')}${
-    door('tblock', 'Trade block', `${myBlock().length ? `${myBlock().length} of yours listed` : 'Players teams will trade'}`, 'hot')}${
-    door('view|fa', 'Free agents', best ? `Best: ${best.pos} ${esc(nm(best))}, ${ovrT(best)}` : 'Nobody left')}${
-    door('view|money', 'Contracts', end ? `${end} deal${end > 1 ? 's' : ''} ending` : 'No deals ending')}${
-    door('view|draft', 'Draft', `${mine.length ? 'Picks: ' + mine.map(x => 'R' + x.r).join(' ') : 'No picks'}, ${L.scout} visit${L.scout === 1 ? '' : 's'}`)}${
-    door('needs', 'Team needs', `Weakest: ${need.join(', ')}`)}</div>${
-    tapPn('stand', 'Where you stand', `<div class="std"><div><span>Morale</span>${bar(morale(), 100, morale() < 45 ? 'b' : '')}<b>${Math.round(morale())}%</b></div><div><span>Reputation</span>${bar(L.rep)}<b>${Math.round(L.rep)}</b></div></div><div class="nl">${L.goal ? `Owner goal: ${GOALS[L.goal.k]}. ` : ''}${pr ? `${pr} promise${pr > 1 ? 's' : ''} to keep.` : 'No promises to keep.'}</div>`)}</div>` });
-};
 // ---- ideas: what the assistant would do, for you to say yes or no to ----
 function ideasCard(msg, go) { // go: you were about to move on
   const a = Auto.ideas(); UI.igo = go ? 1 : 0; if (!a.length) { closeModal(); return go ? ACT.stage(1) : toast(msg || 'No ideas right now.'); }

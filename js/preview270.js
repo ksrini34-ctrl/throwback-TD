@@ -43,7 +43,7 @@ function c270Rival(a,b){if(!L?.college)return '';const h=T(a),v=T(b);return C270
   for(let w=12;w>=1;w--){const week=L.sched[w],g=week.find(g=>[g.h,g.a].includes(x)),f=week.find(g=>[g.h,g.a].includes(y));if(!g||!f||g===f)continue;const u=g.h===x?g.a:g.h,v=f.h===y?f.a:f.h,used=seen();if(u===v||used.has(key(u,v)))continue;const before=(T(x).conf===T(u).conf?1:0)+(T(y).conf===T(v).conf?1:0),after=(T(x).conf===T(y).conf?1:0)+(T(u).conf===T(v).conf?1:0);if(after<before)continue;g.h=x;g.a=y;f.h=u;f.a=v;break}
  }
 }}
-function c270DraftScore(p){return raw(p)*18+((p.pot||raw(p))-raw(p))*5+clamp(impact(p,p.st||{})/Math.max(1,p.st?.gp||1),0,35)*.4}
+let c270DraftScore; // made in js/preview272.js
 function c270Draft(){
  const all=Object.values(L.pl),c=L.college,career=L.collegeCareer;
  // Juniors leave early when they would go high, as in real life; most of the rest come back.
@@ -96,7 +96,6 @@ document.addEventListener('change',e=>{const id=e.target.id;if(!['c270histYear',
 {const old=polLeagueBody;polLeagueBody=function(){return old()+polBtn('c270hub|directory','Players, history & records')}}
 // College QB career: one player, automatic staff decisions, optional practice and draft declaration.
 function c270SetupScreen(){return collegeSetup()}
-ACT.c270career=()=>{UI.c260setup={tid:0,diff:1,style:'realistic',career:true,name:'Jordan Mercer',talent:2};screen(c270SetupScreen)};
 function c270CaptureName(){const el=$('#c270Name');if(UI.c260setup?.career&&el?.id==='c270Name'&&el.value)UI.c260setup.name=el.value.trim().slice(0,35)||'Jordan Mercer'}
 ACT.c270talent=k=>{c270CaptureName();UI.c260setup.talent=+k;screen(c270SetupScreen)};
 {const old=ACT.c260diff;ACT.c260diff=v=>{if(!UI.c260setup.career)return old(v);c270CaptureName();UI.c260setup.diff=+v;screen(c270SetupScreen)}}
@@ -114,7 +113,7 @@ function c270Training(){const c=L.collegeCareer,p=P(c.pid),k=L.year+':'+weekLabe
 ACT.c270train=k=>{const c=L.collegeCareer,p=c&&P(c.pid),wk=L.year+':'+weekLabel();if(!p||L.phase==='off'||c.lastTrain===wk)return;c.lastTrain=wk;if(k==='rest')p.cond=Math.min(100,p.cond+12);else {c.xp+=(k==='film'?5:6);p.cond=Math.max(0,p.cond-(k==='film'?1:4))}save();render()};
 ACT.c270upgrade=k=>{const c=L.collegeCareer,p=c&&P(c.pid);if(!p||c.xp<8||!Object.hasOwn(p.att,k)||p.att[k]>=9.95)return;c.xp-=8;trainRating(p,k,ABS_ATTR[k]?.12:.3);save();render()};
 function c270CareerHistory(){const c=L.collegeCareer,p=P(c.pid),all=addSt([...c.history.map(x=>x.s),...(!c.history.some(x=>x.y===L.year)?[p.st]:[])]);return polPanel('College career totals',esc(dayLine('QB',all))+c.history.map(h=>polRow(h.y+' · '+esc(h.school),esc(dayLine('QB',h.s))+(h.title?' · Champion':''))).join(''))+polPanel('Honors',c.history.flatMap(h=>h.aw.map(a=>polRow(h.y,esc(a)))).join('')||'<p>No awards yet.</p>')}
-function c270CareerDraft(){const c=L.collegeCareer,p=P(c.pid),x=L.college.draft270?.find(x=>x.id===p.id),und=!x;return polPanel('NFL draft',polRow('Eligibility',p.cy>=3?'Eligible to declare':'Eligible after junior year')+(L.phase==='off'&&p.cy>=3?polRow('Projection',und?'Late round / undrafted':'Round '+x.round+' · Pick '+x.pick)+polBtn('c270declare','Declare for the NFL draft','v2primary')+(p.cy===3?polBtn('c260newyear','Return for senior season'):''):'<p>Complete your junior season before declaring.</p>'))}
+let c270CareerDraft; // made in js/preview272.js
 function c270Transition(){
  const c=L.collegeCareer,p=P(c.pid);if(!c||!p||p.cy<3||L.phase!=='off')return nope('Finish an eligible college season first.');
  const draft=L.college.draft270?.find(x=>x.id===p.id),undrafted=!draft,n=draft?.pick??null,round=undrafted?null:Math.min(7,Math.ceil(n/32)),pick=undrafted?null:(n-1)%32+1,conversion=c272NFLAttributes(p),origin={school:T(me()).city,history:structuredClone(c.history),seasonTeamHistory:structuredClone(L.college.history||[]),attributes:{...p.att},draft:{round,pick,overall:n,undrafted},nflAttributes:{...conversion.att},collegeOverall:c270OVR(p),nflOverall:v2Overall(conversion.att),name:full(p),age:p.age+1,year:L.year+1,archetype:c270Archetype(p),skin:p.sk,ht:p.ht,wt:p.wt,num:p.num,appearance:p.v3Look?{...p.v3Look}:null,highSchool:c.highSchool?structuredClone(c.highSchool):null};

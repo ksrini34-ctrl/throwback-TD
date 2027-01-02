@@ -86,9 +86,6 @@ async function fcLoad322(older=false){
   finally{if(gen===FC322.gen){FC322.busy=false;fcDraw322();}}
 }
 Object.assign(ACT,{
- fc322open(){if(!FR.on())return;if(FC322.user!==Cloud.who()?.id){fcReset322();FC322.user=Cloud.who()?.id;}FC322.open=!FC322.open;FC322.who='';FC322.messages=[];FC322.err='';fcDraw322();if(FC322.open){FR.load();fcLoad322();}},
- fc322to(id){if(!FR.who(id))return;if(FC322.user!==Cloud.who()?.id){fcReset322();FC322.user=Cloud.who()?.id;}FC322.open=true;FC322.who=id;FC322.messages=[];FC322.older=false;FC322.err='';fcDraw322();fcLoad322();},
- fc322back(){FC322.who='';FC322.messages=[];FC322.err='';fcDraw322();fcLoad322();},
  fc322close(){FC322.open=false;fcDraw322();},
  fc322older(){if(FC322.older)fcLoad322(true);},
  fc322dismiss(id){FC322.seen.add(id);fcDraw322();},

@@ -46,6 +46,5 @@ function mcCollegeGame(box) {
 const mcSetup = h => h.replace('<div class="v2shell">', '<div class="v2shell mcset" id="mc">');
 { const old = v2Setup; v2Setup = function () { const h = old(); return UI.v2?.mode === 'player' ? mcSetup(h) : h; }; }
 { const old = c271Setup; c271Setup = function () { const h = old(); return UI.c260setup?.career ? mcSetup(h) : h; }; }
-{ const old = c272Build; c272Build = function () { return mcSetup(old()); }; }
 { const old = c271Picker; c271Picker = function () { const h = old(); return UI.c271Picker?.kind === 'career' ? mcSetup(h) : h; }; }
 if (L) render();

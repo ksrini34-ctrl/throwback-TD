@@ -88,7 +88,6 @@ function nfl250SeedDepth(){
  // Existing midgame saves may still refer to old players until that game ends.
  if(!L.live){delete L.nflDepth;for(const row of Object.values(L.nflOverrides))for(const k of Object.keys(row))if(!L.pl[row[k]])delete row[k]}
 }
-{const old=r23RealRoster;r23RealRoster=function(){const n=old();nfl250SeedDepth();L.realSnapshot='December 28, 2026 · compact NFL roster';return n}}
 function nfl250Lane(pos,i){
  return ({QB:['QB'],RB:['RB','RB'],TE:['TE'],WR:['LWR','RWR','SWR'],OT:['LT','RT'],IOL:['LG','C','RG'],DL:['EDGE','EDGE','IDL','IDL'],LB:['WLB','MLB','SLB'],DB:['LCB','RCB','SS','FS'],K:['PK']})[pos]?.[i]||pos;
 }
@@ -169,7 +168,7 @@ nflSnapshotScreen=function(){const team=nfl252TeamCode(),filter=['all','active',
 ACT.nflsnapshot=(mode)=>{if(!L)return;if(mode==='own'||mode==='ir'||UI.nflDirectoryLeague!==L){UI.nflTeam=TEAM_SETS.nfl[me()][2];UI.nflFilter=mode==='ir'?'ir':'all';}UI.nflDirectoryLeague=L;screen(nflSnapshotScreen);$('#sheet').scrollTop=0;const body=$('#sheet').querySelector('.v2body');if(body)body.scrollTop=0};
 ACT.nflfilter=k=>{UI.nflFilter=k;ACT.nflsnapshot()};
 {const old=polRosterScreen;polRosterScreen=function(){const html=old();if(!L?.realRoster)return html;return html.replace('<main class="v2body">','<main class="v2body">'+nfl252Shortcut())}}
-function nfl252Shortcut(){const team=TEAM_SETS.nfl[me()][2],r=nfl252RosterRows(team).filter(b=>b.section==='Reserves');return '<div class="v2row nfl252-shortcut">'+polBtn('nflsnapshot|own','NFL depth chart','v2primary')+polBtn('nflsnapshot|ir','NFL IR / reserves ('+r.length+')')+'</div>'}
+let nfl252Shortcut; // made in js/tt304.js
 {const old=V.roster;V.roster=function(){const html=old();return L?.realRoster?html.replace('<main>','<main>'+nfl252Shortcut()):html}}
 ACT.nflprofile=i=>{const b=NFL2026.bios[+i];if(!b)return;const tid=L.teams.find(t=>realAb(t)===nflTeam(b.team))?.id,p=nfl250Player(b.i,tid);screen(()=>v2Shell(esc(nfl250Name(b)),esc(b.pos+' · '+nflTeam(b.team)),polPanel('Real NFL record',nflRecord(b,polRow))+ (p?polPanel('Game-day profile',polRow('In-game rating',polOverall(p))+'<p>'+esc(seasonLine(p,careerOf(p)))+'</p>'+nfl250Actions(p)):'') ,(p&&!p.nflExtra?polBtn('p|'+p.id,'Contracted player'):'')+polBtn('nflsnapshot','NFL roster')+polBtn('close','Close')))};
 {const old=ACT.p;ACT.p=id=>{const p=P(+id);if(p?.nflExtra)return ACT.nflprofile(p.nflRef);return old(id)}}

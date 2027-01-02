@@ -93,12 +93,7 @@ function ogPage() {
 olBodies.gm = ogPage;
 
 // ---- an offer ----
-function ogOffer() {
-  const d = ogUI().deal, p = P(d.id), a = olAs(OL.tid, () => askFor(p, OL.tid)), o = offerW(olLikes(p, OL.tid, d)), no = olCan.bid(p, OL.tid, d), step = (n, t) => polBtn('ogsal|' + n, t);
-  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age} · ${polOverall(p)} overall</p></div></div>` + polRow('He wants', `${money(a.sal)} a year, ${a.yrs} yr`) + polRow('You have room for', money(Math.max(0, olRoomFor(p, OL.tid)))) + polRow('Computer teams interested', p.bids ? liveBids(p).length : 0) +
-    `<div class="v2row og-yrs">${[1, 2, 3, 4, 5].map(y => polBtn('ogyrs|' + y, `${y} yr`, y === d.yrs ? 'selected' : '')).join('')}</div><div class="og-sal">${step(-1, '−1')}${step(-.1, '−.1')}<b>${money(d.sal)}</b>${step(.1, '+.1')}${step(1, '+1')}</div>` + polRow('Your offer', `<i class="${o[1]}">${o[0]}</i>`) + (no ? `<p class="fd-why">${esc(no)}</p>` : '') +
-    `<div class="v2row">${polBtn('close', 'Back')}${ogBid(p.id) ? polBtn('ogdrop|' + p.id, 'Withdraw') : ''}${polBtn('ogsend', 'Send offer', 'v2primary' + (no ? ' ol-off' : ''))}</div>`);
-}
+let ogOffer; // made in js/agents.js
 const ogDo = (say, no, x) => OL.act(say, () => { const t = no?.(); if (t) { nope(t); return false; } return OL.rpc('league_gm', { p_id: OL.id, p_do: x, p_rev: OL.info.rev, p_move: OL.last }); }), ogReady = () => OL.open() && !OL.busy;
 Object.assign(ACT, {
   oghand(v) { if (ogReady()) ogDo('One moment…', () => olOffOn() ? '' : 'The offseason has moved on.', { t: 'hand', on: +v }).then(r => r && toast(+v ? 'It is all yours now.' : 'The computer does it for you.')); },

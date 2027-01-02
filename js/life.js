@@ -246,4 +246,3 @@ function lifeTitleGame() { if (!L.auto && myGame()) post('bigeve', {}); }
 function lifePreseason() { for (const s of (L.soon || []).filter(s => s.k === 'goodbye').slice(0, 2)) post(s.k, s.d); L.soon = []; L.bets = []; L.vow = 0; if (chance(.5)) { const d = S.standout.find(); if (d) return void post('standout', d); } if (coach()) post('camp', {}); }
 // The owner remembers a promise you repeated in the middle of the season.
 function vowDue(ok) { if (L.vow !== L.year) return; L.vow = 0; if (!ok) { repBy(-5); news(`${ownerOf().fn} ${ownerOf().ln} remembers you saying "count on it".`, { bad: 1 }); } }
-function jobsPassed() { const n = L.jobs?.length; if (!n) return; teamMor(4); news(`You stay in ${T(me()).city} and turn down ${n === 1 ? 'an offer' : n + ' offers'}. The locker room likes that.`); }

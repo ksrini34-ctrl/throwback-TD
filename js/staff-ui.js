@@ -54,25 +54,13 @@ function reserveRows(res, h) {
 }
 // ---- staff ----
 const sysT = (t, off) => { const y = sysYears(t, off), n = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'][y]; return `${n || y + 'th'} season in it${Math.abs(sysLift(y)) < .05 ? '' : ' ' + plusT(sysLift(y))}`; };
-function schemePanel(x, off, cand) {
-  const s = off ? x.os : x.ds, v = schemeWorth(me(), s), t = T(me()), keep = cand && t.sys && (off ? t.sys.o : t.sys.d) === s;
-  return pn(`${s} ${off ? 'offense' : 'defense'}`, `<p>${off ? PLAYBOOK[s].t : schemeTxt(D_SCHEME[s])}</p>${off ? `<p class="dim">Needs ${PLAYBOOK[s].need}.</p>${NEED_MID[s] ? line('Your players for it', wordT(needW(schemeNeed(s, lineup(me()))))) : ''}` : ''}${line('For your starters', plusT(v.v))}${line('Good fits', `${v.fit} of ${v.n}`)}<p class="dim">${cand ? keep ? 'You already run this, so nobody starts over.' : 'New for your players: the first season is a little worse.' : sysT(t, off) + '.'}</p>${!cand && (off ? canOffense() : canSwitch()) ? btn('schemes|' + (off ? 'o' : 'd'), 'Change scheme', 'sm') : ''}`);
-}
-const careerT = c => { const m = c.tot; return m && m[0] + m[1] ? `${m[0]}-${m[1]}${m[3] ? `, ${plural(m[3], 'title')}` : ''}` : 'New to the job'; };
 function schemesCard(side) {
   const off = side === 'o', c = coach(), cur = off ? c?.os : c?.ds; if (!c) return nope('You need a head coach first.'); if (off) return offenseCard(c); modal(`<h2>Choose your defense</h2><p class="dim">You can change your scheme between games. A new system takes time to learn. The number shows what it does for your starters.</p>${Object.keys(off ? O_SCHEME : D_SCHEME).map(s => { const v = schemeWorth(me(), s); return `<button class="tl" data-a="setsch|${s}"><span>${s}${s === cur ? ' <i class="flag">Now</i>' : ''}</span><em class="w2">${plusT(v.v)}, fits ${v.fit} of ${v.n}</em></button>`; }).join('')}<div class="row end">${btn('close', 'Close')}</div>`);
 }
 // The five offenses side by side: what each looks like, what it needs and whether your players have it.
-function offenseCard(c) {
-  const free = freeScheme(), lu = lineup(me()), best = bestScheme(me());
-  modal(`<h2>Pick your offense</h2><p class="dim">It decides the plays you get. The word on the right is how well your players suit it. You can change it between games. A new system takes time to learn.</p><div class="xl sch${space().port ? ' port1' : ''}">${Object.keys(O_SCHEME).map(s => { const b = PLAYBOOK[s]; return `<button class="${s === c.os ? 'on' : ''}" data-a="setsch|${s}"><b>${s}${s === c.os ? ' <i class="flag">Now</i>' : s === best ? ' <i class="flag">Best fit</i>' : ''}<em>${NEED_MID[s] ? wordT(needW(schemeNeed(s, lu))) : 'Fits anyone'}</em></b><small>${b.t} ${NEED_MID[s] ? `Needs ${b.need}.` : ''}</small></button>`; }).join('')}</div><div class="row end">${btn('close', 'Close')}</div>`);
-}
+let offenseCard; // made in js/coachlook.js
 // Every head coach in the league, best record first.
-function coachesScreen() {
-  const all = t => { const m = t.coach.tot || [0, 0], now = t.coach.hs?.[0]?.[0] !== L.year; return [m[0] + (now ? t.w : 0), m[1] + (now ? t.l : 0)]; }, pct = t => { const [w, l] = all(t); return w + l ? w / (w + l) : 0; };
-  const a = L.teams.filter(t => t.coach).sort((x, y) => winPct(y) - winPct(x) || pct(y) - pct(x)), hot = t => t.w + t.l > 5 && (winPct(t) < .32 || (t.coach.yrs <= 1 && winPct(t) < .45)), good = c => clamp(Math.round((c.off + c.def + c.dev + c.mot) / 4) / 2, .5, 5);
-  return page({ t: 'Head coaches', sub: 'Around the league', r: dateChip(), foot: [closeB()], body: (w, h, port) => table('hcs', `<th></th><th>Coach</th><th class="num">Now</th><th class="num">Career</th>${port ? '' : '<th>Offense</th><th>Defense</th>'}<th>${port ? 'Skill' : 'Rating'}</th>`, a.map(t => { const c = t.coach; return `<tr class="click ${t.id === me() ? 'me' : ''}" data-a="team|${t.id}"><td>${helmet(t, 24)}</td><td>${esc(c.ln)}${t.id !== me() && hot(t) ? ' <i class="badc">hot seat</i>' : ''}</td><td class="num">${recStr(t)}</td><td class="num">${all(t).join('-')}</td>${port ? '' : `<td>${c.os}</td><td>${c.ds}</td>`}<td>${ovrH(good(c))}</td></tr>`; }), w, h) });
-}
+let coachesScreen; // made in js/coachlook.js
 const pastInj = p => (p.hi || []).length ? `<p class="dim">Past injuries: ${p.hi.slice(0, 3).map(x => `${INJ[x[1]]?.[0]} ${x[0]}`).join(', ')}.</p>` : '';
 Object.assign(ACT, {
   seat(pos, i) { seatCard(pos, +i); }, seatin(pos, i, id) { const e = takeSpot(pos, +i, +id); if (e) return nope(e); closeModal(); redo(); }, dbside(id) { const p = P(id); moveBack(p); closeModal(); redo(); toast(`${nm(p)} plays ${p.spot === 'CB' ? 'corner' : 'safety'}.${p.spot === p.nat ? '' : ' It is not his natural spot.'}`); }, dlside(id) { const p = P(id); p.spot = p.spot === 'EDGE' ? 'IDL' : 'EDGE'; closeModal(); redo(); toast(`${nm(p)} lines up ${p.spot === 'EDGE' ? 'on the edge' : 'inside'}.${p.spot === p.nat ? '' : ' It is not his natural spot.'}`); },

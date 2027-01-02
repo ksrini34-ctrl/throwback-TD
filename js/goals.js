@@ -1,7 +1,6 @@
 // Franchise: three goals for every game, one for the result, one for the offense and one for the defense. They come from how the
 // two rosters compare, so they fit the opponent. My Career and Coach Career have their own weekly goals (qblife.js, coaching.js).
 const GOAL_REP = [.3, -.2]; // what a goal met or missed does to your reputation. Hitting two of three also lifts morale a little
-const teamSum = (G, tid, k) => Object.keys(G.box).reduce((n, id) => n + (P(id)?.tid === tid ? G.box[id][k] || 0 : 0), 0);
 const GOAL_CHECK = { // each returns whether it was met, and what happened
   win: (n, G, i) => [G.sc[i] > G.sc[1 - i], `${G.sc[i]}-${G.sc[1 - i]}`],
   close: (n, G, i) => [G.sc[i] >= G.sc[1 - i] - n, `${G.sc[i]}-${G.sc[1 - i]}`],
@@ -33,16 +32,6 @@ function goalPanel() { const g = teamGoals(); return g ? tapPn('view|coaching', 
 
 // ---- the coaching side of a franchise ----
 // Everything a head coach does is behind Coaching. Everything a general manager does is behind GM office.
-V.coaching = () => {
-  const c = coach(), t = T(me()), up = callUps().length, sick = roster(me()).filter(p => p.inj && !p.inj.play).length, grow_ = roster(me()).filter(canGrow).length, pairsN = roster(me()).filter(mentorOf).length, open = ['oc', 'dc'].filter(k => !t[k]).length, g = teamGoals(), last = (g || L.fg)?.last;
-  const door = (a, n, s, cls = '') => `<button class="${cls}" data-a="${a}"><b>${n}</b><small>${s}</small></button>`;
-  return page({ t: 'Coaching', sub: 'Game plan, lineup and player growth', l: dateChip(), r: chip(`${Math.round(morale())}% ${moodFace(morale())}`), foot: [homeB(), btn('view|office', 'GM office'), btn('view|roster', 'Roster'), ...advOff()], body: (w, h, port) => scroller('coaching', h, `<div class="ofc"><div class="tiles t4">${
-    door('schemes|o', 'Offense', c ? esc(c.os) : 'No coach')}${door('schemes|d', 'Defense', c ? esc(c.ds) : 'No coach')}${
-    door('ros|Lineup', 'Lineup', up ? `<i class="flag">${up} reserve${up > 1 ? 's' : ''} should play</i>` : 'Best players are in')}${door('ros|Carries', 'Carries', `${t.rb.split}/${100 - t.rb.split} split`)}${
-    door('ros|Growth', 'Growth', `${grow_} can still improve`)}${door('ros|Mentors', 'Mentors', pairsN ? plural(pairsN, 'pair') : 'Nobody paired yet')}${
-    door('ros|Health', 'Health', sick ? `<i class="badc">${sick} out hurt</i>` : 'Nobody is out')}${door('view|coach', 'Staff', open ? `<i class="badc">${open} open job${open > 1 ? 's' : ''}</i>` : `${esc(t.oc.ln)}, ${esc(t.dc.ln)}`)}</div><div class="two aug">${
-    g ? pn('Goals this week', goalRows(g.a)) : pn('Goals this week', `<p class="dim">${L.phase === 'reg' ? 'No game this week.' : 'Three new goals come with every game.'}</p>`)}${last ? pn(`${last.w}: ${last.met} of 3 met`, goalRows(last.a)) : ''}</div></div>`) });
-};
 VIEWS.push(['coaching', 'Coaching']);
 const coachB = () => ib('view|coaching', 'back', 'Coaching');
 ACT.tblock = () => { closeModal(); UI.sub.ts = 'block'; UI.sub.bp = 'All'; ACT.view('trade'); };

@@ -121,7 +121,6 @@ const JOB_MARK = { qb: 'passing', rb: 'running', wr: 'receiving', oc: 'the offen
 }
 
 // ---- the review at the end of a season ----
-const unitRaw = () => { const c = cc(); return c.role === 'hc' ? teamRate(me()) : avg(v2Group().filter(p => !p.res), raw); };
 function seasonVerdict() {
   const c = coachReady(), t = T(me()), y = L.year; if (c.verdict?.y === y) return c.verdict; const n = Math.round(seasonEval(t, c.role)), last = c.history.find(h => h.y === y - 1 && h.team === t.id && h.role === c.role), up = last?.ev ? n - last.ev : 0, want = Math.round(wantPct() * 17), gap = t.w - want, dev = c.devN || 0, po = (L.seeds || []).flat().includes(t.id), missed = sum(planPlayers(), p => p.inj ? 1 : 0), txt = [];
   let s = 60 + (n - 71) * (isPosCoach(c.role) ? 2.6 : c.role === 'oc' ? 2.4 : 1.7) + gap * (c.role === 'hc' ? 3.4 : c.role === 'oc' ? 1 : .5) + clamp(up, -10, 10) * .5 + clamp(dev, -4, 8) * (isPosCoach(c.role) ? 2 : 1.1) + (L.champ === t.id ? 14 : po && gap > 0 ? 4 : 0);

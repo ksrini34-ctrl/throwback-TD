@@ -89,7 +89,6 @@ function fdClose() { // all picks are in: undrafted players become free agents a
   }
   stockPool(3); fixNumbers(); markStart(); delete L.needM; setStages(1);
 }
-const fdRank = tid => { const r = teamRate(tid); return L.teams.filter(t => teamRate(t.id) > r).length + 1; };
 function fdLeave() {
   const first = P(L.fd.log.find(id => P(id)?.tid === me())), top = P(L.fd.log[0]);
   L.fan = L.year; delete L.fd; FDS = null; UI.fd = null;
@@ -164,11 +163,7 @@ function fdResults() {
     + polTabs(FD_TABS.slice(1), tab, 'fdtab') + (tab === 'grid' ? fdGrid() : tab === 'rank' ? fdRanks() : tab === 'picks' ? fdBoard(u, L.fd.i) : tab === 'teams' ? `<div class="fd-tools"><select id="fdteam" aria-label="Team">${L.teams.filter(x => x.id !== tid).map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(tname(x.id))}</option>`).join('')}</select></div>` + fdSquad(t) : fdSquad(tid));
   return v2Shell('The draft is over', `${L.fd.i} picks are in. Undrafted players are free agents now.`, body, polBtn('fdgo', 'Start the season', 'v2primary'), 'FRANCHISE · FANTASY DRAFT');
 }
-function fdCard(p) {
-  const S = L.fd.done || !fdTurn() ? null : fdState(), mine = S && p.tid === FD_POOL, c = mine && fdChoices(fdFor(), S), ok = c && c.ok.includes(p), why = mine && !ok ? fdBlock(p, fdFor(), S) : '', line = seasonLine(p, careerOf(p));
-  modal(`<div class="fd-card">${face(p)}<div><h2>${esc(full(p))}</h2><p>${spotName(p)} · Age ${p.age}${p.exp ? ` · ${p.exp} season${p.exp > 1 ? 's' : ''} played` : ' · Rookie'}</p></div></div>` + polRow('Overall', polOverall(p)) + polRow('Potential', upBar(p)) + (p.con ? polRow('Contract', `${money(c?.cut && ok ? Math.min(c.cut, p.con.sal) : p.con.sal)} a year, ${p.con.yrs} year${p.con.yrs > 1 ? 's' : ''} left`) : '') + polRow(p.tid >= 0 ? 'Drafted by' : 'Last team', p.tid >= 0 ? esc(tname(p.tid)) : p.lastTid >= 0 ? esc(tname(p.lastTid)) : 'None')
-    + `<div class="fd-atts">${Object.keys(WEIGHT[p.pos]).map(k => `<span>${ATTR[k]} <b>${p.att[k].toFixed(1)}</b></span>`).join('')}</div>` + (line && p.car?.length ? `<p class="dim">Career: ${esc(line)}</p>` : '') + (why ? `<p class="fd-why">${esc(why)}</p>` : '') + `<div class="row end">${btn('close', 'Back')}${ok ? btn('fdpick|' + p.id, 'Draft him', 'go') : ''}</div>`);
-}
+let fdCard; // made in js/playerlook.js
 { const old = render; render = () => { if (!fdOn()) return old(); theme(); Menus.keepFocus(() => { $("#app").innerHTML = fdPage(); }); }; }
 const fdDraw = top => { const y = $('.v2body')?.scrollTop, w = window.scrollY; render(); if (!top) { const b = $('.v2body'); if (b) b.scrollTop = y || 0; window.scrollTo?.(0, w || 0); } };
 Object.assign(ACT, {

@@ -70,13 +70,6 @@ function yearScreen() {
 }
 
 // ---- a player's story ----
-function storyTab(p, w, h, port) {
-  const rows = [], yrs = [...p.car.filter(c => c.y).map(c => ({ y: c.y, t: c.t, s: c.s })), ...(p.st?.gp ? [{ y: L.year, t: p.tid, s: p.st }] : [])], early = p.car.find(c => !c.y), won = y => (p.aw || []).filter(a => +a.slice(0, 4) === y).map(a => a.slice(5)), last = {};
-  if (p.dr) rows.push([p.dr.y, p.dr.r > 3 && !p.dr.n ? 'Nobody drafts him' : `Drafted in round ${p.dr.r}`, '']); if (early) rows.push(['Earlier', `${early.s.gp || 0} games`, seasonLine(p, early.s)]);
-  for (const c of yrs) { const hi = L.hist.find(z => z.y === c.y), pro = hi?.aw?.pro?.[p.pos]?.some(a => a.id === p.id) ? ['All-Pro'] : hi?.aw?.x?.pro2?.[p.pos]?.some(a => a.id === p.id) ? ['Second-team All-Pro'] : [], ring = hi?.g && hi.g.w === c.t ? ['Champion'] : [], move = last.t !== undefined && last.t !== c.t && c.t >= 0 ? `Joins ${theT(c.t)}` : ''; rows.push([c.y, c.t >= 0 ? T(c.t).name : 'Free agent', seasonLine(p, c.s), [...ring, ...won(c.y), ...pro], move, c.t]); last.t = c.t; }
-  const sc = hofScore(p), nx = nextMile(p), hon = [[countAw(p, 'MVP'), 'MVP'], [p.ap, 'All-Pro'], [p.ap2, 'Second team'], [p.as, 'Pro Bowler'], [p.rg, 'Rings']].filter(x => x[0]), hall = sc >= HOF_AT ? 'He is getting in' : sc >= HOF_AT * .6 ? 'Close' : sc >= HOF_AT * .25 ? 'A real chance' : p.exp < 5 ? 'Too early to say' : 'A long way off';
-  return scroller('sty', h, `<div class="two sty">${pn('Season by season', rows.length ? [...rows].reverse().map(r => `<div class="sr0"><em>${r[0]}</em>${r[5] >= 0 ? helmet(T(r[5]), 22) : '<i></i>'}<div><b>${esc(r[1])}</b>${r[2] ? `<small>${esc(r[2])}</small>` : ''}${r[3]?.length ? `<small class="flag">${esc(r[3].join(', '))}</small>` : ''}</div></div>`).join('') : '<p class="dim">His story starts with his first game.</p>')}<div class="col">${pn('Honors', hon.length ? (!port && h < 330 ? `<p class="hnr">${hon.map(([v, n]) => `<b>${v}</b> ${n}`).join(' ')}</p>` : hon.map(([v, n]) => line(n, v)).join('')) : '<p class="dim">Nothing on the shelf yet.</p>')}${pn('What is next', `${nx ? `${line(`${recNum(nx.s)} ${nx.n}`, `${recNum(nx.left)} to go`)}${bar(nx.r * 100)}` : '<p class="dim">No milestone in reach yet.</p>'}${line('Hall of Fame', hall)}${bar(Math.min(sc, HOF_AT), HOF_AT)}`)}</div></div>`);
-}
 
 // ---- job offers ----
 // What you can ask for when you take a job. L.terms is used up by takeJob().

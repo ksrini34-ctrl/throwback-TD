@@ -28,7 +28,6 @@ function ranking() { const o = {}; prospects().sort((a, b) => lgVal(b) - lgVal(a
 // The order at the start of the draft is kept, so his rank does not climb as others are taken.
 const lgRank = () => L.draft?.rank || ranking();
 function projections() { const o = {}, r = lgRank(); for (const id in r) o[id] = r[id] <= 32 ? 1 : r[id] <= 64 ? 2 : r[id] <= 96 ? 3 : 4; return o; }
-const roundW = r => r > 3 ? 'Undrafted' : 'Round ' + r;
 // How badly a team needs his position. Below zero: it is set there for years.
 function needAt(tid, pos) { const m = roster(tid).filter(x => x.pos === pos).sort((a, b) => raw(b) - raw(a)), w = m[LIMIT[pos] - 1]; return !w ? .8 : raw(w) < 2.6 ? .4 : pos === 'QB' && raw(m[0]) > 3.4 ? -1.2 : 0; }
 // ---- college: worked out from his id and his ratings, so it is always the same and takes no room in a save ----

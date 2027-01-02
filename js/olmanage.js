@@ -57,7 +57,7 @@ const omCityTaken = k => L.teams.some(t => t.id !== me() && t.club?.town === k);
 { const old = carousel; carousel = function (...a) { const r = old(...a); if (L?.online) for (const t of L.teams) if (t.coach) { if (t.osch) t.coach.os = t.osch; if (t.dsch) t.coach.ds = t.dsch; } return r; }; }
 
 // ==== the moves. no: why it is not possible, or nothing. do: what happens. a is the team, g what was asked for, p the player ====
-const omOwn = (p, a) => omFits(p, a) ? '' : 'He is not on your team any more.', omWeek = () => ['pre', 'reg', 'post'].includes(L.phase);
+const omOwn = (p, a) => omFits(p, a) ? '' : 'He is not on your team any more.';
 OM.no = {
   seat: (a, g, p) => omOwn(p, a) || (!POS.includes(g.k) || p.pos !== g.k || !(g.i >= 0 && g.i < LIMIT[g.k]) ? 'He does not play that position.' : !healthy(p) ? `${nm(p)} cannot play right now.` : ''),
   best: () => '',

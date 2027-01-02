@@ -28,15 +28,6 @@ function offersNow(pos) {
   if (UI.fo?.key !== key) UI.fo = { key, a: sets.filter(s => s.length).flatMap(s => findOffers(s, pos).slice(0, block ? 6 : 16)).sort((a, b) => b.r - a.r).slice(0, 24) }; return UI.fo.a;
 }
 const giveName = id => { const a = asset(id); return isPick(a) ? `${a.y} R${a.r}` : `${spotOf(a)} ${nm(a)}`; };
-function offerCard(o, i, block) {
-  const t = T(o.tid), A = o.theirs.map(asset);
-  return `<button class="of" data-a="fopen|${i}" title="Open this offer from ${esc(tname(o.tid))}"><span class="oh" style="background:${t.c1};color:${inkOn(t.c1)};border-color:${t.c2}">${helmet(t, 40)}<b>${esc(t.name)}<small>${block ? 'for ' + esc(giveName(o.mine[0])) : recStr(t)}</small></b>${stageTag(o.tid)}</span><span class="ob">${A.filter(a => !isPick(a)).map(p => tradeCard(p, { flags: upgrade(p) ? '<span class="chip y">+</span>' : '' })).join('')}${A.some(isPick) ? `<span class="op">${A.filter(isPick).map(x => pickTag(x)).join('')}</span>` : ''}</span></button>`;
-}
-function finderPage(s) {
-  const block = UI.fnd === 'block', pos = UI.sub.fp || 'All', bad = tradeClosed() ? 'The trade deadline has passed. Trades reopen after the season.' : (() => { const f = block ? null : s.mine.map(asset).find(a => !isPick(a) && (justSigned(a) || noTrade(a))); return f ? tradeProblem(s.tid, s.mine, []) : ''; })(), a = bad ? [] : offersNow(pos);
-  const none = bad || (block && !myBlock().length ? 'Nobody of yours is on the trade block yet.' : pos !== 'All' ? `Nobody offers ${pos === 'Picks' ? 'only picks' : (/^[ILOR]/.test(pos) ? 'an ' : 'a ') + pos} for that. Try All.` : 'No team wants that package right now. Add a pick, or give up someone else.');
-  return page({ t: 'Trade finder', sub: block ? 'Offers for your players on the block' : 'You give ' + esc(s.mine.map(giveName).join(', ')), l: capChip(), r: chip(`${a.length} offer${a.length === 1 ? '' : 's'}`), foot: [ib('sub|ts|', 'back', 'Back to the trade table'), block ? btn('blkmine', 'Change who is listed') : btn('tradd|mine|All', 'Change what you give'), btn('sub|ts|block', 'Trade block')], body: (w, h, port) => tabs('fp', ['All', ...POS.filter(x => x !== 'K'), 'Picks'], pos) + (a.length ? grid('fo', a.map((o, i) => offerCard(o, i, block)), w, h - tabH(port, 2), { cw: port ? 34 : 30, ch: port ? 17.2 : 16.4, mw: 48, mh: 17.6 }) : `<p class="none">${none}</p>`) });
-}
 // ---- the trade block ----
 const myBlock = () => roster(me()).filter(p => p.blk);
 // Each week every other team picks who it would move: sellers and rebuilders list veterans, buyers and contenders list spare depth.
@@ -53,11 +44,6 @@ const BSORT = { stars: ['Highest overall', (a, b) => raw(b) - raw(a)], low: ['Lo
 const BSTAR = { any: ['Any overall', () => true], s5: ['97 and up', n => n >= 97], s4: ['88 and up', n => n >= 88], s3: ['80 and up', n => n >= 80], is4: ['88 to 96', n => n >= 88 && n < 97], is3: ['80 to 87', n => n >= 80 && n < 88], is2: ['74 to 79', n => n >= 74 && n < 80], is1: ['Under 74', n => n < 74] };
 const pickOne = (c, n, list, cur) => `<select class="fs ${list === BSTAR && cur !== 'any' ? 'on' : ''}" data-c="${c}" aria-label="${n}">${Object.entries(list).map(([k, [t]]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
 CHG.bsort = v => { UI.sub.bs = v; UI.pg.bk = 0; redraw(); }; CHG.bstar = v => { UI.sub.bf = v; UI.pg.bk = 0; redraw(); };
-function blockPage(s) {
-  refreshBlock(); const pos = UI.sub.bp || 'All', own = pos === 'Mine', so = BSORT[UI.sub.bs] ? UI.sub.bs : own ? 'pos' : 'stars', sf = BSTAR[UI.sub.bf] ? UI.sub.bf : 'any', all = Object.values(L.pl).filter(p => p.blk && p.tid >= 0 && p.tid !== me()), pl = (own ? roster(me()).filter(p => p.pos !== 'K') : all.filter(p => pos === 'All' || p.pos === pos)).filter(p => BSTAR[sf][1](polOverall(p))).sort(BSORT[so][1]), n = myBlock().length;
-  UI.list = pl.map(p => p.id); const cards = pl.map(p => tradeCard(p, own ? { a: 'blkt|' + p.id, sel: p.blk, flags: p.blk ? '<span class="chip y">Listed</span>' : '' } : { a: 'want|' + p.id, flags: `<span class="chip y">${upgrade(p) ? '+ ' : ''}${T(p.tid).ab}</span>` }));
-  return page({ t: 'Trade block', sub: own ? 'Tap to list. More calls, lower price' : 'Available at a small discount', l: capChip(), r: chip(own ? `${n} listed` : `${pl.length} players`), foot: [ib('sub|ts|', 'back', 'Back to the trade table'), pickOne('bsort', 'Sort by', BSORT, so), pickOne('bstar', 'Filter by overall', BSTAR, sf), own ? btn('sub|bp|All', 'League block') : btn('blkmine', `List your players${n ? ` (${n})` : ''}`), btn('blkfind', 'See offers for yours', 'go')], body: (w, h, port) => tabs('bp', ['All', ...POS.filter(x => x !== 'K'), ['Mine', 'Yours']], pos) + (cards.length ? grid('bk', cards, w, h - tabH(port, 2)) : `<p class="none">${sf !== 'any' ? 'Nobody matches that filter. Try Any overall.' : 'Nobody at this position is on the block.'}</p>`) });
-}
 Object.assign(ACT, {
   trfind() { UI.fnd = ''; if (!UI.tr.mine.length) { ACT.tradd('mine', 'All'); return toast('Pick who you would give up, then tap Find offers.'); } UI.sub.fp = 'All'; UI.pg.fo = 0; ACT.sub('ts', 'find'); },
   findfor(id) { closeModal(); UI.tr = { tid: UI.tr?.tid ?? (me() + 1) % 32, mine: [+id], theirs: [] }; UI.view = 'trade'; ACT.trfind(); },

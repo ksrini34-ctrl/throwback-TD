@@ -150,10 +150,7 @@ function lvLeague(h, a, set, diff, two = [h, a]) { // two: every team that keeps
   Object.assign(x, { mode: L.college ? 'college' : 'franchise', r23kit: 'home', diff, set: { ...L.set, ...set } }); return { build: R23.version, h, a, L: x, next: NEXT_ID };
 }
 const lvLeagueSetup = i => { const g = olWeek().find(g => olSlot(g) === i.slot); if (!g) throw Object.assign(Error('league_gone'), { gone: true }); return { ...lvLeague(g.h, g.a, { style: 'realistic' }, L.diff), po: L.phase === 'post', live: i.live }; };
-function lvExSetup(i) {
-  const m = i.meta, x = { src: m.src === 'fiction' ? 'fiction' : 'nfl', mine: m.mine, opp: m.guest, home: i.maker === 0 ? 1 : 0, q: m.q, diff: m.diff, kit: 'home', style: 'realistic', depth: {} }, prior = { L, id: NEXT_ID, slot };
-  try { R23.ex = prior; const g = r23ExBuild(x); return { ...lvLeague(g.h, g.a, { q: m.q, style: 'realistic' }, m.diff), po: false, live: true }; } finally { L = prior.L; NEXT_ID = prior.id; slot = prior.slot; R23.ex = null; }
-}
+let lvExSetup; // made in js/exonline.js
 function lvNewGame() { // two people get the same rules on both sides; against the computer the usual difficulty counts
   const { h, a, po } = LV.setup, G = newGame(h, a, { Q: L.set.q, spp: 11, play: true, po }); if (LV.live) { G.ex = [0, 0]; G.st5 = [0, 0]; G.tm = [side(h, 0), side(a, 0)]; G.tm[0].adv = G.tm[1].adv = 0; } G.running = false; return G;
 }
@@ -305,7 +302,7 @@ olBookPlayed = () => { if (L.olres && L.phase !== 'off') for (const g of olWeek(
 { const old = OL.tell; OL.tell = function (d) { const t = old.call(this, d); if (t || !d.was) return t; const g = olMine(), now = olLive(g), was = d.was.games?.find(x => x.slot === now?.slot); if (!g || !now || now.status !== 'open') return ''; const o = g.h === this.tid ? 1 : 0; return now.here[o] && !was?.here[o] ? `${this.who(o ? g.a : g.h)?.name || 'Your opponent'} is ready to play you.` : ''; }; }
 const olBrief = x => x.brief?.sc ? `${+x.brief.sc[0] || 0}-${+x.brief.sc[1] || 0} ${x.brief.q > 4 ? 'in overtime' : `in the ${['', '1st', '2nd', '3rd', '4th'][x.brief.q] || ''} quarter`} (home team first).` : '';
 // ==== exhibitions between two people ====
-const lvUI = () => olUI(), LV_SRC = [['nfl', 'NFL rosters'], ['fiction', 'Fictional players']];
+const LV_SRC = [['nfl', 'NFL rosters'], ['fiction', 'Fictional players']];
 async function lvMine() { const u = olUI(); if (!Cloud.signedIn()) return; try { const a = await OL.rpc('live_mine'); if (UI.ol !== u) return; u.games = a; u.err = ''; } catch (e) { if (UI.ol !== u) return; u.err = olWhy(e); } if (!L && !LV.id && UI.step === 'online' && u.page === 'ex') titleScreen(); }
 function lvPages(u) {
   const back = polBtn('olback', 'Back'), S = (t, s, b, f) => v2Shell(t, s, b, f, 'ONLINE EXHIBITION') + olBusy();
