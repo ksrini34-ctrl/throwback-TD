@@ -1,3 +1,7 @@
+## 4.4 (build 4.10.2): faster passes, pressure as a dim screen
+
+Passes fly faster and defenders break on them sooner. Pressure shows only as a darkened screen: the blitz look, weak-side marks, rings, arrows and callouts are gone.
+
 ## 4.4 (build 4.10.1): the big update
 
 - Draft night: pick-by-pick reveals, trade offers, trading up and grades. Malachi Toney and Caleb Hawkins in the 2028 class, Jesse Legree in 2029.
