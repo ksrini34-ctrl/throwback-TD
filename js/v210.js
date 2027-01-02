@@ -15,7 +15,7 @@ const v21DraftLean=id=>[.02,.12,.02,.06,.03,leanOf(id)<0?.13:.025][v21GmId(id)];
 const v21DraftNeed=id=>[1.32,.85,1.05,1.18,1.12,leanOf(id)<0?.82:1.2][v21GmId(id)];
 // Development remains a ceiling-based system. The immutable player hash adds modest
 // individual variation, not an extra visible rating or a guaranteed superstar label.
-function v21DevRate(p){const h=compHash('development21:'+p.id);return h<.025?1.28:h<.15?1.13:h>.87?.85:.98;}
+function v21DevRate(p){if(curveOn(p))return 1;const h=compHash('development21:'+p.id);return h<.025?1.28:h<.15?1.13:h>.87?.85:.98;}
 function v21DraftGrade(p,k){
  const rank=L.draft.rank[p.id]||150,n=L.draft.i+1,range=gradeRange(p),need=needAt(k.own,p.pos);
  const score=Math.round(clamp(76+clamp((n-rank)*.67,-24,17)+clamp(need*10,-12,8)+((range[0]+range[1])/2-3)*3+(stars(p)-2.5)*2+(compHash('grade'+p.id+L.year)-.5)*7,42,98));

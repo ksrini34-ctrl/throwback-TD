@@ -15,7 +15,7 @@ function c270Develop(p,off){
  const before=raw(p),gap=p.pot-before;if(gap<=.015||p.inj&&!off)return;
  const perf=Math.max(-.18,Math.min(.32,impact(p,p.st||{})/Math.max(1,p.st?.gp||1)/35-.12)),coach=T(p.tid)?.coach?.dev||5;
  const base=off?(.11+gap*.15):(.009+gap*.016);
- const amt=Math.min(gap*.8,base*(.75+coach*.05+perf)*rnd(.55,1.5));grow(p,amt);
+ const amt=Math.min(gap*.8,base*(.75+coach*.05+perf)*(curveOn(p)?curveRate(p):1)*rnd(.55,1.5));grow(p,amt);
  if(p.tid===me()&&(off||L.week%3===0)){const h=c270DevLog(p);h.push([L.year,L.week,c270OVR(p)]);if(h.length>32)h.shift()}
 }
 function c270Snapshot(){

@@ -161,8 +161,8 @@ const power = (upto, rate) => { const v = powerVals(upto, rate); return [...L.te
 // ---- development ----
 function grow(p, amt) { for (const k of Object.keys(WEIGHT[p.pos])) trainRating(p,k,amt * (ABS_ATTR[k] ? (amt<0?1.7:.24) : 1.3/.73) * rnd(.6,1.4)); }
 function weeklyDev(p) {
-  const s = raw(p); if (p.age > 27 || s >= p.pot - .03) return; const c = T(p.tid)?.coach;
-  let r = Math.min(.62, .12 + (p.pot - s) * .36) * (c ? .75 + c.dev * .05 : .7) * (knows(staffOf(p.pos), T(p.tid)?.[staffOf(p.pos)], p.pos) ? 1.15 : 1); if (p.res && p.exp < 4) r *= 1.25; else if (p.res) r *= .8; r *= growRate(p) * drillGrow(p); if (p.inj) r *= .3; if (p.age > 25) r *= .6;
+  const s = raw(p); if (p.age > (curveOn(p) ? 29 : 27) || s >= p.pot - .03 || curveOn(p) && p.age > growAge(p)) return; const c = T(p.tid)?.coach;
+  let r = Math.min(.62, .12 + (p.pot - s) * .36) * (c ? .75 + c.dev * .05 : .7) * (knows(staffOf(p.pos), T(p.tid)?.[staffOf(p.pos)], p.pos) ? 1.15 : 1); if (p.res && p.exp < 4) r *= 1.25; else if (p.res) r *= .8; r *= growRate(p) * drillGrow(p); if (p.inj) r *= .3; if (curveOn(p)) r *= curveRate(p); else if (p.age > 25) r *= .6;
   devGrow(p, Math.min(r / 18 * v21DevRate(p), Math.max(.002,(p.pot-s)*.25)));
 }
 function offseasonAge(p) {
