@@ -1,3 +1,7 @@
+## 4.4 (build 4.10.6): Real NFL My Career, 2028 draft class, Pro Bowls and My awards
+
+My Career can be started in the real NFL, drafted in 2027. The 2028 class is real. Pro Bowls show on the awards pages and My Career has a My awards page. After "Go for it" you can still punt or kick before the snap. Tapping a button no longer jumps the page to the top. No database step.
+
 ## 4.4 (build 4.10.5): edges dim under pressure
 
 Under pressure only the edges of the screen darken; the middle of the field stays clear.
