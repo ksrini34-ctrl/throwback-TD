@@ -1,3 +1,7 @@
+## 4.4 (build 4.10.10): My stats opens again
+
+My stats in My Career failed since build 4.10.6, because the playoff numbers were asked for but never read. No database step.
+
 ## 4.4 (build 4.10.7): more varied simulated games, award winners before awards night
 
 - Games the computer plays by itself (NFL) are closer to real scoring and vary more: shootouts, slugfests and upsets. See SIM_REAL in js/sim.js. Online leagues use it from their next sim.
