@@ -156,7 +156,7 @@ function v2Effect(k,n){const c=v2Career(),p=v2QB();if(k==='fatigue'||k==='recove
 function v2EventCard(){const c=v2Career(),e=c.event;if(!e)return;modal('<div class="moment v2event" data-required="v2event"><small class="moment-kicker">'+(e.personal?'PERSONAL LIFE':'COACHING STAFF')+'</small><h2>'+esc(e.t)+'</h2><p>'+esc(e.b)+'</p><div class="v2eventchoices">'+e.o.map((o,i)=>'<button data-a="v2answer|'+i+'"><b>'+esc(o[0])+'</b><small>'+esc(o[1])+'</small></button>').join('')+'</div>'+(e.personal?v2Button('v2offlife','Turn personal life off','v2subtle'):'')+'</div>');}
 function v2Nominated(){const c=v2Career();if(!c||!L.night)return false;return L.night.list.some(a=>a.nom.some(x=>L.mode==='player'?x.id===c.pid:L.coachCareer.role==='hc'&&x.c?.player&&x.tid===me()));}
 function v2StarSelected(){const p=v2QB();return !!p&&L.stars?.c?.[T(me()).conf]?.QB?.includes(p.id);}
-function v2Moment(){const c=v2Career();if(!c)return '';if(L.mode==='player'&&!c.rookieSigned)return 'v2rookie';if(starsOn()&&L.mode==='player'&&v2StarSelected())return 'stars';if(nightOn()&&v2Nominated())return 'night';if(c.event)return 'v2event';return '';}
+function v2Moment(){const c=v2Career();if(!c)return '';if(L.mode==='player'&&!c.rookieSigned)return 'v2rookie';if(winnersDue())return 'winners';if(starsOn()&&L.mode==='player'&&v2StarSelected())return 'stars';if(nightOn()&&v2Nominated())return 'night';if(c.event)return 'v2event';return '';}
 const v2oldShow=showMoment;
 showMoment=function(kind=pendingMoment()){if(kind==='v2event')return v2EventCard();if(kind==='v2rookie')return v2RookieCard();return v2oldShow(kind);};
 momentActions.v2event=['v2answer','v2offlife'];momentActions.v2rookie=['v2rookiesign'];

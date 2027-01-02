@@ -66,7 +66,7 @@ const iqOf = p => p.rand ? 4 : p.iq ?? (p.iq = iqStart(p));
 const iqWord = v => v >= 8.5 ? 'Elite' : v >= 7 ? 'Sharp' : v >= 5.3 ? 'Solid' : v >= 3.8 ? 'Learning' : 'Raw';
 // Everyone peaks at his own time: about one in five is done growing early, one in six blooms late.
 const bloomOf = p => { const h = compHash('bloom' + p.id); return h < .2 ? -2 : h < .45 ? -1 : h < .84 ? 0 : h < .95 ? 2 : 3; };
-const growAge = p => opt('dev') ? 26 + bloomOf(p) + (p.pos === 'QB' ? 2 : 0) : 27;
+const growAge = p => curveOn(p) ? devCurve(p).stop + (p.pos === 'QB' ? 1 : 0) : opt('dev') ? 26 + bloomOf(p) + (p.pos === 'QB' ? 2 : 0) : 27;
 const bodyPeak = p => declineAt(p) - 2, craftPeak = p => declineAt(p) + 1;
 // Some years nothing moves, whatever he does. It is the same all season, so a plateau can be seen and waited out.
 const stuck = p => compHash('flat' + p.id + ':' + L.year) < [.06, .12, .17][opt('real')];
@@ -94,7 +94,7 @@ const lessAndLess = v => clamp(1.3 - Math.max(0, v - 4) * .115, .42, 1.3);
     if (p.fm !== undefined && p.fm < 3.7 && !p.res && p.morale < 50) { const k = pick(Object.keys(WEIGHT[p.pos]).filter(isTech)); trainRating(p, k, -.02 * R.down); return; } // a man in a slump picks up bad habits
     const s = raw(p); if (p.age > growAge(p) || s >= p.pot - .03) return; const c = t?.coach;
     let r = Math.min(.66, .13 + (p.pot - s) * .37) * (c ? .75 + c.dev * .05 : .7) * teachLift(t, p.pos) * growRate(p) * drillGrow(p) * formLift(p) * steady(p) * R.up * (p.rk0 ? LEAP[p.exp] || 1 : p.pk !== undefined ? .45 : 1);
-    if (p.res) r *= p.exp < 4 ? 1.1 : .75; if (p.inj) r *= .25; if (p.age > 25) r *= .7; if (stuck(p)) r *= .12; if (p.proj === L.year) r *= 1.2;
+    if (p.res) r *= p.exp < 4 ? 1.1 : .75; if (p.inj) r *= .25; if (curveOn(p)) r *= curveRate(p); else if (p.age > 25) r *= .7; if (stuck(p)) r *= .12; if (p.proj === L.year) r *= 1.2;
     devGrow(p, Math.min(r / 18 * v21DevRate(p), Math.max(.002, (p.pot - s) * .25)));
   };
   const plainAge = ageYear; ageYear = function (p) {

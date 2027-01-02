@@ -20,7 +20,7 @@ function pushes(p, g, of) {
 function ceilingYear(p) {
   delete p.dv; if (p.age > Math.max(26, growAge(p) - 1) || p.tid < 0) return; const w = pushes(p, gamesIn(p, L.year), 17), was = p.pot; // L.gv 2 (new leagues and careers only): the yearly ceiling drift is about neutral for young players, so potential does not shrink on average.
   const gv2 = L.gv >= 2; let d = sum(w, x => x[1]) + (gv2 ? gauss(p.exp < 2 ? -.02 : -.06, p.exp < 2 ? .24 : .17) : gauss(-.13, p.exp < 2 ? .24 : .17)), late = 0;
-  if (p.age >= 24 && raw(p) < 3.6 && chance(gv2 ? .05 : .03)) { d += rnd(.5, 1.1); late = 1; } // it can click late
+  if (p.age >= 24 && raw(p) < 3.6 && chance(curveOn(p) && devCurve(p) === DEV_CURVES.late ? .14 : gv2 ? .05 : .03)) { d += rnd(.5, 1.1); late = 1; } // it can click late
   p.pot = clamp(p.pot + d, raw(p), 5); d = p.pot - was; if (!inMe(p) || L.auto) return; p.dv = Math.round(d * 100) / 100;
   const why = w.filter(x => x[1] * d > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
   if (late && d > .3) news(`Something clicked for ${full(p)} at ${p.age}. Coaches see a much better player coming.`, { p: p.id, big: 1 }); else if (d > .22) news(`${full(p)} can become more than anyone thought${why ? `: ${why}` : ''}.`, { p: p.id }); else if (d < -.25) news(`${full(p)} is not coming along as hoped${why ? `: ${why}` : ''}.`, { p: p.id, bad: 1 });

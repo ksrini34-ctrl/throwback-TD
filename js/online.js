@@ -28,7 +28,7 @@ function olDice(seed, f) {
 function olMake(real) { // a new league at the start of 2026, run by nobody yet
   const nw = UI.nw, mode = UI.modePick, step = UI.step; OL.making = 1; UI.modePick = null; UI.nw = { tid: 0, diff: 1, gd: 1, start: 1, real }; R23.seedReal = real;
   try { createLeague(0, 1, 1); } finally { OL.making = 0; R23.seedReal = false; UI.nw = nw; UI.modePick = mode; UI.step = step; }
-  Object.assign(L, { online: 1, over: 1, auto: 1, mode: 'franchise', v: 200, build: R23.version, nobody: 0, olog: [], god: {}, goal: null }); L.opt = { ...L.opt, stories: 0, life: 0, real: 1 };
+  Object.assign(L, { online: 1, simv: 1, over: 1, auto: 1, mode: 'franchise', v: 200, build: R23.version, nobody: 0, olog: [], god: {}, goal: null }); L.opt = { ...L.opt, stories: 0, life: 0, real: 1 };
   L.news = []; news(`The ${L.year} season is here.`); olTidy(); return L;
 }
 // What only makes sense for one person's own franchise does not belong in a shared save.
