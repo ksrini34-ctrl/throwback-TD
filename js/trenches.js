@@ -118,7 +118,7 @@ function callLean(G) {
 }; }
 
 // ==== pressure ====
-// No rings, arrows or words: the screen just dims as a rusher closes on the quarterback, more the closer he is.
+// No rings, arrows or words: the edges of the screen dim as a rusher closes on the quarterback, more the closer he is.
 { const old = F.draw; F.draw = function () {
   old.call(this); const G = this.G; if (!G || G.tut || !this.def || !this.qb || typeof LV !== 'undefined' && LV.on && LV.watching) return; // only for the person playing
   let want = 0;
@@ -127,7 +127,10 @@ function callLean(G) {
     if (free && d < 2.6) { want = .45; break; } if (free ? d < 5 : e.eng && e.et < .45 && d < 4.5) want = .25;
   }
   this.pw = this.st === 'live' ? (this.pw || 0) + (want - (this.pw || 0)) * .18 : 0;
-  if (this.pw > .01) { this.g.fillStyle = `rgba(0,0,0,${this.pw.toFixed(2)})`; this.g.fillRect(0, 0, this.VW, VH); }
+  if (this.pw > .01) { // only the edges: the middle of the field stays clear
+    const g = this.g, edge = Math.min(.85, this.pw * 1.8); g.save(); g.translate(this.VW / 2, VH / 2); g.scale(this.VW / 2, VH / 2);
+    const fade = g.createRadialGradient(0, 0, .65, 0, 0, 1.3); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, `rgba(0,0,0,${edge.toFixed(2)})`); g.fillStyle = fade; g.fillRect(-1, -1, 2, 2); g.restore();
+  }
 }; }
 
 // ==== faster passes ====
