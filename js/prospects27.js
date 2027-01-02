@@ -24,7 +24,7 @@ function p27Rate(p, d) {
 function p27Player(d, old) {
   const pos = P27_POS[d.s] || d.s, nat = d.s === 'G' ? pick(['LG', 'RG']) : NAT[pos]?.includes(d.s) ? d.s : undefined, id = NEXT_ID, p = makePlayer(pos, clamp((p27Line(d.i) - 60) / 10 + 1, .8, 4), P27_AGE[d.yr], 5, nat); NEXT_ID = id;
   p.id = old.id; p.fn = d.fn; p.ln = d.ln; if (d.ht) { p.ht = d.ht; p.wt = d.wt; }
-  const spd = PROS27_SPD[d.i] || (pos === 'WR' && d.wt > 210 && p.att.spd > 8.2 ? 8.2 : 0); if (spd) { const was = p.att.spd; p.att.spd = spd; p.att.agi = clamp(p.att.agi + (spd - was) * .6, 1, physLimit(p, 'agi')); p.build = pos === 'QB' ? spd >= 6 ? 'Dual-threat passer' : undefined : spd >= 8.8 ? 'Deep threat' : undefined; if (!p.build) delete p.build; setAthleticCeilings(p); }
+  const spd = (d.spd ?? PROS27_SPD[d.i]) || (pos === 'WR' && d.wt > 210 && p.att.spd > 8.2 ? 8.2 : 0); if (spd) { const was = p.att.spd; p.att.spd = spd; p.att.agi = clamp(p.att.agi + (spd - was) * .6, 1, physLimit(p, 'agi')); p.build = pos === 'QB' ? spd >= 6 ? 'Dual-threat passer' : undefined : spd >= 8.8 ? 'Deep threat' : undefined; if (!p.build) delete p.build; setAthleticCeilings(p); }
   p27Rate(p, d);
   for (const f of ['tid', 'exp', 'fog', 'sc', 'vis', 'cb', 'rk0']) if (old[f] !== undefined) p[f] = old[f]; if (old.rk0) p.iq = old.iq;
   p.p27 = d.i; return p;
