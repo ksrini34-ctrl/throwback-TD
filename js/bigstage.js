@@ -40,7 +40,7 @@ function bsStage(l, id, over = {}, home) {
   if (o.bowls) { const b = o.bowls.find(b => b.n === over.bowl) || pick(o.bowls); Object.assign(S, { c: b.c, art: b.art, sky: b.sky, big: b.n.toUpperCase(), eyebrow: o.big, tag: b.at }); }
   for (const k of ['big', 'tag', 'sky', 'wx', 'title', 'cold']) if (over[k] !== undefined) S[k] = over[k]; if (over.cat === 'moment') { S.eyebrow = 'Famous finish'; S.tag = over.tag ? over.tag + ' · today’s players' : over.big ? 'Played by today’s teams' : S.tag; }
   if (!S.lvl) Object.assign(S, { c: ['#214941', '#e8ba57'], art: 'star', big: S.big || 'EXHIBITION', tag: S.tag || '', eyebrow: 'Exhibition' });
-  if (!S.wx) { const cold = l === 'college' ? BS_COLD : COLD; S.wx = S.cold && cold.includes(home) ? chance(.4) ? 'snow' : 'clear' : chance(.1) ? 'rain' : 'clear'; }
+  if (!S.wx) { const cold = l === 'college' ? BS_COLD : COLD; S.wx = S.cold && cold.includes(home) ? chance(.4) ? 'snow' : 'clear' : chance(.05) ? 'rain' : 'clear'; }
   S.wind ??= wxRoll(Math.random, 0).w; if (over.wx && Math.abs(S.wind) > 12) S.wind = Math.sign(S.wind) * 12; S.sky ||= pick(['day', 'dusk', 'night']); return S;
 }
 function bsLaunch({ x, occ, ch, run, back }) {
