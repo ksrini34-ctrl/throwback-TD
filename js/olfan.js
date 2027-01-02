@@ -74,7 +74,7 @@ async function olfSend(d, say, ok) { // ok: why not any more, looked at again wh
 // The commissioner's device shares a save with the picks in it when there are many, and when the draft is over.
 async function olfSave() {
   await OL.turn(async () => {
-    if (!OL.open() || OL.busy) return; await OL.pull(); if (!olfDue()) return; const { rev } = OL.info, move = OL.last; if (L.fd) L.fd.mv = 0; else L.olfd.sv = 1; L.build = R23.version;
+    if (!OL.open() || OL.busy) return; await OL.pull(); if (!olfDue()) return; const { rev } = OL.info, move = OL.last; OL.clean(); if (L.fd) L.fd.mv = 0; else L.olfd.sv = 1; L.build = R23.version;
     await OL.rpc('league_save', { p_id: OL.id, p_rev: rev, p_move: move, p_meta: olMeta(), p_data: await Cloud.pack(olPack()), p_bids: 0 }); await OL.pull(OL.id, true); if (OL.open()) olDraw();
   });
 }

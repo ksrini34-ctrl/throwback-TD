@@ -84,6 +84,10 @@ function olApply(m) {
     news(`Trade: ${tname(a)} ${does(a, 'send')} ${x[0]} to ${tname(b)} for ${x[1]}.`, { big: 1 }); return true;
   }));
 }
+// Every device has to get the same answer, so nothing worked out before this move may be used, and a move that breaks is skipped by everybody
+// (before, one like that kept the whole league from opening).
+const olReady = () => { if (L.teams.some(t => !t.stg)) olAs(L.nobody, () => setStages(1)); };
+function olReplay(m) { NEED.key = ''; FDS = null; try { return olApply(m); } catch (e) { console.warn('League move', m.id, m.kind, m.get?.t, e.message); return false; } finally { NEED.key = ''; FDS = null; } }
 // The computer never trades away or for anything on a person's team by itself.
 { const hold = f => function (...a) { if (!L?.online) return f(...a); for (const t of OL.people()) ONLINE_HOLD.add(t); try { return f(...a); } finally { ONLINE_HOLD.clear(); } }; sellerTrade = hold(sellerTrade); needTrade = hold(needTrade); }
 
@@ -132,17 +136,23 @@ Object.assign(OL, {
   turn(f) { const run = (this.queue || Promise.resolve()).then(f, f); this.queue = run.catch(() => { }); return run; },
   // Get what is new and bring L up to date. Answers with what changed.
   async pull(id = this.id, fresh = false) {
-    const had = !fresh && this.open() && this.id === id, d = await this.rpc('league_get', { p_id: id, p_rev: had ? this.info.rev : null, p_move: had ? this.last : 0 }); if (this.left === id) return {};
+    const had = !fresh && this.open() && this.id === id, was = had ? this.info : null, away = () => this.left === id || !!R23.ex?.live; // closed, or a game was opened meanwhile: L is not the league any more
+    let d = await this.rpc('league_get', { p_id: id, p_rev: had ? was.rev : null, p_move: had ? this.last : 0 }); if (away()) return {};
+    if (had && d?.data && d.meta?.at === was.meta?.at) { d = await this.rpc('league_get', { p_id: id, p_rev: null, p_move: 0 }); if (away()) return {}; } // a game was taken back: the moves from before it still count. After a sim there are none, so what came is all there is
     if (!d || d.gone) throw Object.assign(Error('league_gone'), { gone: true });
     if (Cloud.tooNew({ meta: { build: d.meta?.build } })) throw Error('This league runs on a newer version of the game. Reload the page.');
-    if (had && d.data) { const was = this.info, out = await this.pull(id, true); if (out.any) Object.assign(out, { was, rev: d.rev !== was.rev }); return out; } // saved or a game taken back: load it all again, with every move, and still say what changed
-    const was = had ? this.info : null, out = { rev: !had || d.rev !== was.rev, moves: 0 }; let raw = d.data; delete d.data;
-    if (raw) { raw = await Cloud.unpack(raw); const x = JSON.parse(raw); if (!x?.L?.teams || x.L.teams.length !== 32) throw Error('This league could not be read.'); if (this.left === id) return {}; this.info = d; L = x.L; NEXT_ID = x.NEXT_ID; slot = ''; if (L.build !== R23.version) olDice(d.rev, () => olAs(L.nobody, updateLeague)); this.last = 0; }
+    const out = { rev: !had || d.rev !== was.rev, moves: 0 }; let raw = d.data; delete d.data;
+    if (raw) { raw = await Cloud.unpack(raw); const x = JSON.parse(raw); if (!x?.L?.teams || x.L.teams.length !== 32) throw Error('This league could not be read.'); if (away()) return {}; this.info = d; this.base = null; this.no = new Set(); L = x.L; NEXT_ID = x.NEXT_ID; slot = ''; if (L.build !== R23.version) olDice(d.rev, () => olAs(L.nobody, updateLeague)); this.last = 0; olReady(); }
     else if (!this.open()) return {};
-    this.id = id; this.info = d; this.tid = d.people.find(p => p.you).tid; L.me = this.tid; this.at = Date.now(); this.err = '';
-    for (const m of d.moves) if (m.id > this.last) { if (olApply(m)) out.moves++; this.last = m.id; }
+    this.id = id; this.info = d; this.tid = d.people.find(p => p.you).tid; this.at = Date.now(); this.err = ''; const moves = d.moves.filter(m => m.id > this.last);
+    if (raw || moves.length) { // on the league as nobody has looked at it: pages fill in small things, and those must not change how a move comes out
+      const set = this.base && L.set; this.clean(); for (const m of moves) { if (olReplay(m)) out.moves++; else this.no.add(m.id); this.last = m.id; }
+      this.base = { L: structuredClone(L), id: NEXT_ID }; if (set) L.set = { ...set, q: L.set.q };
+    }
+    L.me = this.tid;
     out.any = out.rev || out.moves || !was || JSON.stringify([was.name, was.people, was.trades, was.code, was.boss, was.games]) !== JSON.stringify([d.name, d.people, d.trades, d.code, d.boss, d.games]); out.was = was; return out;
   },
+  clean() { if (this.base) { L = this.base.L; NEXT_ID = this.base.id; this.base = null; } },
   // What just happened, in one line.
   tell(d) {
     if (!d.was || !d.any) return ''; const old = new Map(d.was.trades.map(t => [t.id, t])), now = this.info.trades, fresh = now.find(t => !t.mine && t.status === 'open' && !old.has(t.id)), done = now.find(t => t.mine && t.status !== 'open' && old.get(t.id)?.status === 'open');
@@ -154,7 +164,7 @@ Object.assign(OL, {
     catch (e) { this.trouble(e); }
   },
   trouble(e) { if (e.gone) { this.close(); return nope(olWhy(e)); } const t = olWhy(e); if (t === this.err) return; this.err = this.err0 = t; if (this.open()) olDraw(); },
-  close() { this.left = this.id; this.id = ''; this.info = null; this.busy = ''; this.err = ''; this.last = 0; if (L?.online) { L = null; NEXT_ID = 1; } slot = SAVE_KEY; try { sessionStorage.removeItem(this.HERE); } catch (e) { } UI.step = 'online'; UI.ol = { page: 'list' }; closeModal(); titleScreen(); this.list(); },
+  close() { this.left = this.id; this.id = ''; this.info = null; this.base = null; this.busy = ''; this.err = ''; this.last = 0; if (L?.online) { L = null; NEXT_ID = 1; } slot = SAVE_KEY; try { sessionStorage.removeItem(this.HERE); } catch (e) { } UI.step = 'online'; UI.ol = { page: 'list' }; closeModal(); titleScreen(); this.list(); },
   async list() { const u = UI.ol; try { const a = await this.rpc('my_leagues'); if (UI.ol !== u) return; u.list = a; u.err = ''; } catch (e) { if (UI.ol !== u) return; u.err = olWhy(e); } if (!L && UI.step === 'online' && u.page === 'list') titleScreen(); },
   async enter(id) {
     if (this.busy) return; this.busy = 'Opening the league…'; this.left = ''; titleScreen();
@@ -165,7 +175,7 @@ Object.assign(OL, {
   async act(say, f) {
     if (this.busy || !this.open()) return false; this.busy = say; olDraw();
     try {
-      return await this.turn(async () => { for (let n = 0; n < 4; n++) { const r = await f(n); if (r === false) return false; if (r?.stale) { await this.pull(); continue; } await this.pull(); return r || true; } nope('The league keeps changing. Try again in a moment.'); return false; });
+      return await this.turn(async () => { for (let n = 0; n < 4; n++) { const r = await f(n); if (r === false) return false; if (r?.stale) { await this.pull(); continue; } await this.pull(); if (r?.move && this.no?.has(r.move)) { nope('That did not go through. Something in the league changed just before it.'); return false; } return r || true; } nope('The league keeps changing. Try again in a moment.'); return false; });
     } catch (e) { if (e.gone) { this.trouble(e); return false; } nope(olWhy(e)); try { await this.turn(() => this.pull()); } catch (x) { } return false; }
     finally { this.busy = ''; if (this.open()) olDraw(); }
   },
@@ -176,7 +186,7 @@ Object.assign(OL, {
       await this.turn(async () => {
         await this.pull(); if ([this.info.rev, OL_RUNS[k].n()].join() !== from) return nope('The league has already moved on.');
         for (let n = 0; n < 4 && !ok; n++) {
-          const { rev } = this.info, move = this.last; await olSim(k, t => { this.busy = 'Simulating · ' + t; const e = $('#ol-busy'); if (e) e.textContent = this.busy; }); this.busy = 'Sharing the results…'; const e = $('#ol-busy'); if (e) e.textContent = this.busy;
+          const { rev } = this.info, move = this.last; this.clean(); await olSim(k, t => { this.busy = 'Simulating · ' + t; const e = $('#ol-busy'); if (e) e.textContent = this.busy; }); this.busy = 'Sharing the results…'; const e = $('#ol-busy'); if (e) e.textContent = this.busy;
           const body = { p_id: this.id, p_rev: rev, p_move: move, p_meta: olMeta(), p_data: await Cloud.pack(olPack()), p_bids: this.market || 0 }, send = () => this.rpc('league_save', body), r = await send().catch(async e => { if (!e.offline) throw e; await new Promise(z => setTimeout(z, 1500)); return send(); });
           ok = r.ok; await this.pull(this.id, true); if (!ok && this.info.meta.at === body.p_meta.at) ok = true; // the first answer got lost, the save did not
           if (!ok && this.info.rev !== rev) return nope('The league has already moved on.');
@@ -330,7 +340,8 @@ document.addEventListener('input', e => { if (e.target.id === 'olq' && OL.open()
 document.addEventListener('change', e => { if (!OL.open()) return; const v = +e.target.value; if (e.target.id === 'ol-team') { olUI().team = v; olDraw(1); } if (e.target.id === 'ol-with') { Object.assign(olDeal(), { tid: v, get: [], side: 'get' }); olDraw(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !L && UI.step === 'online' && ['ol-code', 'ol-name', 'ol-who'].includes(e.target.id)) { e.preventDefault(); ACT[{ join: 'olfind', new: 'olmake', pick: 'oljoin' }[olUI().page]]?.(); } });
 if (OL.on()) {
-  (function olTick() { OL.check(); const live = OL.info?.games?.some(g => g.status === 'live'); setTimeout(olTick, live ? 4000 : OL.POLL); })(); // every 4 s while a league game is live, else every OL.POLL document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - OL.at > 3000) OL.check(); });
+  (function olTick() { OL.check(); const live = OL.info?.games?.some(g => g.status === 'live'); setTimeout(olTick, live ? 4000 : OL.POLL); })(); // every 4 s while a league game is live, else every OL.POLL
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - OL.at > 3000) OL.check(); });
   // A reload comes back to the league that was open.
   let was = ''; try { was = sessionStorage.getItem(OL.HERE); } catch (e) { } if (was && !L && Cloud.signedIn()) { UI.step = 'online'; UI.ol = { page: 'list' }; OL.enter(was); } else if (!L) titleScreen();
 }

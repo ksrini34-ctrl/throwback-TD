@@ -76,7 +76,7 @@ const LV = {
     try {
       while (this.next && this.id === id) {
         const x = this.next; this.next = null; const body = { p_id: id, p_seq: this.seq + 1, p_turn: x.turn, p_state: await Cloud.pack(x.raw), p_brief: x.brief, p_setup: this.seq ? null : this.packed, p_result: x.result || null }; let r;
-        for (let n = 0; this.id === id; n++) try { r = await OL.rpc('live_put', body); break; } catch (e) { if (this.id !== id) return; if (e.message === 'game_gone') return this.gone(); if (!e.offline && !e.out) throw e; this.err = olWhy(e); this.cut = !!e.offline; this.tips(); await this.rest(Math.min(8000, 700 * 2 ** n)); }
+        for (let n = 0; this.id === id; n++) try { r = await OL.rpc('live_put', body); break; } catch (e) { if (this.id !== id) return; if (e.message === 'game_gone') return this.gone(); if (!e.offline && !e.out && e.status !== 429) throw e; this.err = olWhy(e); this.cut = !!e.offline; this.tips(); await this.rest(Math.min(8000, 700 * 2 ** n)); }
         if (this.id !== id) return; this.err = ''; if (!r.ok) { this.pumping = false; return this.lost(); }
         this.seq = body.p_seq; this.emit({ c: x.at, k: 'st', n: this.seq }); this.flush(); if (x.result) return this.final();
       }
@@ -300,7 +300,8 @@ function olFinishLive(slot, raw) { // a game that was started and not finished: 
   const list = Object.entries(hurt || {}).filter(([, x]) => x[0]?.n).map(([id, x]) => [+id, INJ.findIndex(j => j[0] === x[0].n), x[0].w]); olDice(1, () => olTakeResult({ a: g.h, b: g.a, give: [slot], get: JSON.parse(JSON.stringify({ sc: G.sc, line: G.line, q: G.q, tot: G.tot, box: G.box, hurt: list }, trim)) }));
 }
 olBookPlayed = () => { if (L.olres && L.phase !== 'off') for (const g of olWeek()) { const r = g.hs === undefined && L.olres[olSlot(g)]; if (r) bookResult(g, olBook(r)); } delete L.olres; };
-{ const old = OL.sim; OL.sim = async function (k) { this.unfinished = null; if (!this.busy && this.info?.boss && this.info.games?.some(g => g.status === 'live')) try { const a = await this.rpc('league_live', { p_id: this.id }); this.unfinished = []; for (const x of a) this.unfinished.push([x.slot, await Cloud.unpack(x.state)]); } catch (e) { return nope(olWhy(e)); } try { return await old.call(this, k); } finally { this.unfinished = null; } }; }
+{ const old = OL.sim; OL.sim = async function (k) { this.unfinished = null; if (!this.busy && this.info?.boss && L.phase !== 'off') try { // always asked: a game may have started since the last look
+    const a = await this.rpc('league_live', { p_id: this.id }); this.unfinished = []; for (const x of a) this.unfinished.push([x.slot, await Cloud.unpack(x.state)]); } catch (e) { return nope(olWhy(e)); } try { return await old.call(this, k); } finally { this.unfinished = null; } }; }
 { const old = olSim; olSim = async function (...a) { for (const [slot, raw] of OL.unfinished || []) try { olAs(L.nobody, () => olFinishLive(slot, raw)); } catch (e) { console.warn('Live game', slot, e.message); } return old(...a); }; }
 { const old = OL.tell; OL.tell = function (d) { const t = old.call(this, d); if (t || !d.was) return t; const g = olMine(), now = olLive(g), was = d.was.games?.find(x => x.slot === now?.slot); if (!g || !now || now.status !== 'open') return ''; const o = g.h === this.tid ? 1 : 0; return now.here[o] && !was?.here[o] ? `${this.who(o ? g.a : g.h)?.name || 'Your opponent'} is ready to play you.` : ''; }; }
 const olBrief = x => x.brief?.sc ? `${+x.brief.sc[0] || 0}-${+x.brief.sc[1] || 0} ${x.brief.q > 4 ? 'in overtime' : `in the ${['', '1st', '2nd', '3rd', '4th'][x.brief.q] || ''} quarter`} (home team first).` : '';
