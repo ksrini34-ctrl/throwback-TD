@@ -39,8 +39,13 @@ function mcHome(main) {
   const last = mcPanels(main).find(x => mcTitle(x) === 'Last game'), goals = last ? [...last.querySelectorAll('.cxres')] : [], met = goals.filter(x => x.querySelector('.good')).length; goals.forEach(x => x.remove()); const parts = last ? [...last.querySelectorAll('.cxgrade small')].slice(1) : []; parts.forEach(x => x.remove()); // the grade stays, how it came about is a fold
   const bars = mcPanels(main).filter(x => !mcTitle(x) && x.querySelector('.cxbar')); bars.forEach(x => x.remove());
   const rest = [...main.children].flatMap(x => x.matches('.cxtwo,.v2dashboardgrid') ? [...x.children] : [x]), more = rest.filter(x => x.matches('.v2row,.v2btn')), left = rest.filter(x => !more.includes(x)), right = [...bars, team, next].filter(Boolean); if (left.length < 2 && right.length > 1) left.push(right.shift());
-  main.replaceChildren(...[mcBox('mcstage', hero, game), ...gold, season, mcCols(left, right), more.length ? mcBox('mcmore', ...more.flatMap(e => e.matches('.v2row') ? [...e.children] : [e])) : null,
+  main.replaceChildren(...[mcBox('mcstage', hero, game), ...gold, mcAwards(), season, mcCols(left, right), more.length ? mcBox('mcmore', ...more.flatMap(e => e.matches('.v2row') ? [...e.children] : [e])) : null,
     mcFolds(mcFold('last', 'Your last game, part by part', goals.length ? `${met} of ${plural(goals.length, 'goal')} met` : '', parts.length ? mcBox('mcparts', ...parts) : null, goals.length ? mcBox('v2rows', ...goals) : null), mcFold('deal', 'Your contract', mcText(deal, 'p').replace(/\.$/, ''), deal), mcFold('story', 'Storylines', mcText(story, 'p') || mcText(story, 'span'), story), mcFold('note', 'Career update', mcText(note, 'p'), note))].filter(Boolean));
+}
+
+// What you have won, one tap from the home page.
+function mcAwards() {
+  const p = ciMe(), a = p ? ciWon(p) : []; if (!a.length) return null; const d = mcBox('mcawards'); d.innerHTML = `<button data-a="${ciTab('awards')}">${trophy(a[0].art, T(me()))}<span><b>My awards</b><small>${esc(ciWonLine(a))}</small></span><i>›</i></button>`; return d;
 }
 
 // ---- my stats: headline numbers first, the whole book in folds ----

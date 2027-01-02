@@ -30,3 +30,11 @@
 @media(max-width:700px){#mc .mcroster .pol-player,#mc .mcres .pol-player{display:grid;grid-template-columns:minmax(0,1fr) 34px 30px 40px;gap:6px;align-items:center}#mc :is(.mcroster,.mcres) .pol-player-actions{grid-column:auto;margin:0}#mc :is(.mcroster,.mcres) .pol-player-actions>:not(:first-child){display:none}}
 #mc .mcseason .citiles>:nth-child(4n+1){border:0;padding-left:0}
 #mc .mcstage>.v2match>.v2calendaricon{grid-column:auto;align-self:center;display:grid;place-items:center;width:78px;height:64px;padding:0;font-size:28px}#mc .mcstage>.v2match>.v2btn.v2primary{order:1}
+/* everything you have won */
+.mcawards button{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 14px;border:1px solid var(--flag);background:none;color:var(--ink);text-align:left;cursor:pointer}
+.mcawards .tro{height:44px;width:auto;flex:none;image-rendering:pixelated}.mcawards span{flex:1;min-width:0}.mcawards b{display:block;font:400 22px/1.1 var(--head);color:var(--title)}.mcawards small{display:block;font-size:16px;color:var(--dim)}.mcawards i{font:400 30px/1 var(--head);font-style:normal;color:var(--flag)}
+.ciwon{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px}.ciwon>div{display:grid;justify-items:center;gap:6px;text-align:center;align-content:start}
+.ciwon .tro{height:84px;width:auto;image-rendering:pixelated}.ciwon b{font:400 20px/1.15 var(--head);color:var(--title)}.ciwon b i{font-style:normal;color:var(--flag)}.ciwon small{font-size:16px;color:var(--dim)}
+/* seven things in the menu now: they stay in reach on a short screen */
+@media(orientation:landscape) and (max-height:480px){#mc .mcnav .v2btn{min-height:36px}}
+.td-phone #mc:is(.mcgrid,.gprail)>.mcnav .v2btn{min-height:36px}

@@ -9,9 +9,10 @@ const MC_ART = { // 11 by 11 pixels, drawn in the color of the button's text
   team: '.....#..... ###.###.### ########### ########### ########### ########### .#########. .#########. ..#######.. ...#####... .....#.....',
   league: '.#########. ##.#####.## #..#####..# #..#####..# ##.#####.## .#########. ...#####... ....###.... .....#..... ...#####... ..#######..',
   settings: '....###.... .##.###.##. .#########. ..###.###.. ####...#### ###.....### ####...#### ..###.###.. .#########. .##.###.##. ....###....',
+  cup: '########### #.#######.# #.#######.# ##.#####.## .#########. ...#####... ....###.... .....#..... .....#..... ...#####... ..#######..',
   star: '.....#..... .....#..... ....###.... ########### .#########. ..#######.. ..#######.. ..#######.. .####.####. .##.....##. ...........',
 };
-const MC_NAV = { home: 'home', stats: 'stats', mystats: 'stats', training: 'me', 'career-menu': 'me', team: 'team', 'team-menu': 'team', careerhistory: 'me', league: 'league', 'league-menu': 'league', settings: 'settings', history: 'star' }, MC_ORDER = ['home', 'stats', 'me', 'star', 'team', 'league', 'settings'];
+const MC_NAV = { home: 'home', stats: 'stats', mystats: 'stats', training: 'me', 'career-menu': 'me', team: 'team', 'team-menu': 'team', careerhistory: 'me', league: 'league', 'league-menu': 'league', settings: 'settings', history: 'star', awards: 'cup' }, MC_ORDER = ['home', 'stats', 'cup', 'me', 'star', 'team', 'league', 'settings'];
 const mcIcon = k => `<svg class="mcicon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${MC_ART[k].split(' ').map((r, y) => [...r.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`).join('')).join('')}"/></svg>`;
 const mcMine = () => !!L && (L.college ? ciCollegeQB() : L.mode === 'player');
 const mcParse = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; }, mcBox = (cl, ...kids) => { const d = document.createElement('div'); d.className = cl; d.append(...kids.filter(Boolean)); return d; };
@@ -20,6 +21,7 @@ function mcDress(html) {
   const all = mcParse(html), sh = all?.querySelector?.('.v2shell'), main = sh?.querySelector(':scope>.v2body'), head = sh?.querySelector(':scope>.v2head'), foot = sh?.querySelector(':scope>.v2foot'); if (!main || !head) return html;
   const old = main.querySelector(':scope>.c302-main-nav') || foot?.closest('.cxnav'); if (!old) return html;
   const tab = (L.college ? UI.c260tab : UI.v2tab) || 'home', key = b => MC_NAV[b.dataset.a.split('|')[1]] || 'star', nav = document.createElement('nav'), t = T(me()), p = ciMe(); nav.className = 'cxnav mcnav'; nav.setAttribute('aria-label', 'My Career');
+  if (L.college && !old.querySelector('[data-a="c260tab|awards"]')) old.insertAdjacentHTML('beforeend', v2Button('c260tab|awards', 'Awards', tab === 'awards' ? 'selected' : ''));
   nav.append(...[...old.querySelectorAll('button')].sort((a, b) => MC_ORDER.indexOf(key(a)) - MC_ORDER.indexOf(key(b)))); for (const b of nav.children) { b.insertAdjacentHTML('afterbegin', mcIcon(key(b))); if (MC_NAV[tab]) b.classList.toggle('selected', key(b) === MC_NAV[tab]); if (b.dataset.a === 'c260tab|career-menu') b.dataset.a = 'c260tab|training'; if (b.classList.contains('selected')) b.setAttribute('aria-current', 'page'); }
   old.remove(); if (foot && foot !== old) { foot.querySelector('[data-a="c260exit"]')?.remove(); if (!foot.children.length) foot.remove(); } // the rail has Exit already
   const keep = mcBox('mcsave', ...head.querySelectorAll('.r232-save')); head.querySelector('.v2headteam')?.remove();

@@ -71,15 +71,45 @@ function ciYears(p) {
   const po = Object.entries(ciPlayoffs(p)).sort((a, b) => b[0] - a[0]).map(([y, s]) => [y, '', s]); if (po.length > 1) po.push(['Career', '', addSt(po.map(x => x[2])), 'citot']);
   return v2Panel('Season by season', ciTable([...rows, ...old])) + (po.length ? v2Panel(L.college ? 'Postseason by year' : 'Playoffs by year', ciTable(po)) : '');
 }
+// ---- everything you have won, on one page ----
+// Each entry: { k: name, art: its trophy, n: how many, ys: the years that are known }. Nothing shows before awards night opens it.
+function ciWon(p) {
+  const got = {}, col = !!L.college, sealed = lpSealed(), add = (k, art, y) => { const x = got[k] || (got[k] = { k, art, n: 0, ys: [] }); x.n++; if (y) x.ys.push(y); };
+  const school = list => { for (const h of list || []) { if (sealed && h.y === L.year) continue; if (h.title) add('College championship', 'ring', h.y); for (const a of h.aw || []) { const n = String(a).replace(/^\d{4} /, ''); add(n, /heisman/i.test(n) ? 'mvp' : /all-america/i.test(n) ? 'shield' : 'man', h.y); } } };
+  if (col) school(L.collegeCareer.history);
+  else {
+    const me1 = L.career?.pid ?? p.id, seasons = [...(L.hist || []).map(h => [h.y, h.aw]), ...(L.aw && !(L.hist || []).some(h => h.y === L.year) && ['post', 'off'].includes(L.phase) ? [[L.year, L.aw]] : [])].filter(([y]) => !(sealed && y === L.year));
+    const rings = (L.career?.history || []).filter(h => h.rings).map(h => h.y); for (let i = 0; i < (p.rg || 0); i++) add('Championship', 'ring', rings[i]);
+    for (const a of p.aw || []) { const y = +String(a).slice(0, 4), w = awardOf(String(a).slice(5)); if (!(sealed && y === L.year)) add(w.n, w.art, y); }
+    for (const [k, n, of, total] of [['All-Pro', 'All-Pro', a => a?.pro, p.ap], ['All-Pro second team', 'All-Pro second team', a => a?.x?.pro2, p.ap2]]) {
+      const ys = seasons.filter(([, a]) => (of(a)?.QB || []).some(x => x.id === me1)).map(([y]) => y); for (let i = 0; i < (total || 0) - (sealed && (of(L.aw)?.QB || []).some(x => x.id === me1) ? 1 : 0); i++) add(k, 'shield', ys[i]);
+    }
+    const bowls = [...(p.pb || [])]; if (L.stars && !bowls.includes(L.stars.y) && (L.stars.c || []).some(c => c.QB?.includes(me1))) bowls.push(L.stars.y); // picked before the years were kept
+    for (let i = 0; i < Math.max(p.as || 0, bowls.length); i++) add('Pro Bowl', 'star', bowls[i]); for (let i = 0; i < (p.asm || 0); i++) add('Pro Bowl MVP', 'star');
+    school(L.career?.collegeOrigin?.history);
+  }
+  const order = ['Championship', 'Most valuable player', 'College championship', 'Heisman Trophy', 'All-Pro', 'Pro Bowl'], at = k => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
+  return Object.values(got).sort((a, b) => at(a.k) - at(b.k));
+}
+const ciWonLine = a => a.map(x => `${x.n} ${x.k === 'Most valuable player' ? 'MVP' : x.k === 'Championship' ? (x.n > 1 ? 'rings' : 'ring') : x.k === 'Pro Bowl' && x.n > 1 ? 'Pro Bowls' : x.k}`).join(' · ');
+function ciAwardsPage() {
+  const p = ciMe(); if (!p) return v2Panel('My awards', '<p>Nothing yet.</p>'); const a = ciWon(p), t = T(me()), col = !!L.college;
+  const when = x => { const ys = [...new Set(x.ys)].sort(), more = x.n - x.ys.length; return [ys.join(', '), more > 0 && ys.length ? `and ${more} earlier` : ''].filter(Boolean).join(' '); };
+  const shelf = a.length ? `<div class="ciwon">${a.map(x => `<div>${trophy(x.art, t)}<b>${esc(x.k)}${x.n > 1 ? ` <i>×${x.n}</i>` : ''}</b><small>${esc(when(x))}</small></div>`).join('')}</div>`
+    : `<p class="v2muted">Nothing on the shelf yet. ${col ? 'Awards come after the season.' : 'Pro Bowls, All-Pros and awards are handed out after the last week of the regular season.'}</p>`;
+  const years = {}; for (const x of a) for (const y of x.ys) (years[y] ||= []).push(x.k);
+  const list = Object.keys(years).sort((x, y) => y - x).map(y => `<div class="cxres"><span><b>${y}</b></span><small>${esc(years[y].join(', '))}</small></div>`).join('');
+  return v2Panel('', shelf) + (list ? v2Panel('Year by year', list) : '');
+}
 const CI_MENU = [['season', 'This season'], ['games', 'Game log'], ['career', 'Career'], ['best', 'Bests and honors'], ['all', 'Everything']];
 const ciMe = () => L.college ? P(L.collegeCareer?.pid) : v2QB() || L.career?.fin;
 function ciStatsPage() {
-  const p = ciMe(); if (!p) return v2Panel('My stats', '<p>No stats yet.</p>'); const k = CI_MENU.some(x => x[0] === UI.ciSub) ? UI.ciSub : 'season', on = x => k === 'all' || k === x, S = ciSeason(p), c = ciCareer(p), aw = L.college ? (L.collegeCareer.history || []).flatMap(h => (h.aw || []).map(a => h.y + ' ' + a)) : p.aw || [], po = ciPlayoffs(p)[S.y];
+  const p = ciMe(); if (!p) return v2Panel('My stats', '<p>No stats yet.</p>'); const k = CI_MENU.some(x => x[0] === UI.ciSub) ? UI.ciSub : 'season', on = x => k === 'all' || k === x, S = ciSeason(p), c = ciCareer(p);
   return `<div class="cxsub cistat" role="group">${CI_MENU.map(([x, n]) => v2Button('cisub|' + x, n, x === k ? 'selected' : '')).join('')}</div>`
     + (on('season') ? v2Panel(`${S.y} season`, ciSeasonTiles(p, S) + (S.s.gp ? `<p class="v2muted cinote">${plural(S.s.gp, 'game')}.${S.now ? ' Ranked among quarterbacks.' : ''}</p>` + ciBook(S.s, S.now && !L.career?.done ? p : null) : '<p class="v2muted cinote">Your first numbers show up after your first game.</p>')) + (po ? v2Panel(`${S.y} ${L.college ? 'postseason' : 'playoffs'}`, ciBook(po)) : '') : '')
     + (on('games') ? ciLog(p) : '')
     + (on('career') ? (c.gp ? v2Panel('Career totals', ciTiles([ciTile('Games', c.gp), ...['py', 'ptd', 'pin', 'rate', 'pct', 'ry', 'rtd'].map(k => ciTile(CI_QB[k][0], ciNum(k, c)))]) + ciBook(c)) : v2Panel('Career totals', '<p class="v2muted">Your career starts with your first game.</p>')) + ciYears(p) : '')
-    + (on('best') ? ciBestHtml(p) + v2Panel('Honors', aw.map(a => `<p class="v2yellow">${esc(a)}</p>`).join('') || '<p class="v2muted">No awards yet.</p>') : '');
+    + (on('best') ? ciBestHtml(p) + v2Panel('Honors', `<p class="v2yellow">${esc(ciWonLine(ciWon(p)) || 'No awards yet.')}</p>` + v2Button(ciTab('awards'), 'Open my awards')) : '');
 }
 Object.assign(ACT, { cisub(k) { UI.ciSub = k; render(); }, ciyear(y) { UI.ciYear = +y; render(); } });
 
@@ -136,7 +166,7 @@ function ciInjured() { const a = roster(me()).filter(p => p.inj).sort((x, y) => 
 function ciStaff(t) { const row = (n, c, x) => c?.fn ? `<div class="cxres"><span><b>${esc(cname(c))}</b><small>${n}</small></span><small>${esc(x || '')}</small></div>` : ''; return v2Panel('Coaches', row('Head coach', t.coach, recStr(t) + ' this season') + row('Offensive coordinator', t.oc, t.coach.os) + row('Defensive coordinator', t.dc, t.coach.ds)); }
 
 // ---- where they show ----
-Object.assign(careerTabs, { stats: () => ciStatsPage(), team: () => tmPage() }); Object.assign(careerTitles, { stats: 'My stats', team: 'My team' });
+Object.assign(careerTabs, { stats: () => ciStatsPage(), team: () => tmPage(), awards: () => ciAwardsPage() }); Object.assign(careerTitles, { stats: 'My stats', team: 'My team', awards: 'My awards' });
 // College: My stats has its own button, and Team opens on the team with the old menu cards as buttons above it.
 const ciCollegeQB = () => !!L?.collegeCareer && !!P(L.collegeCareer.pid);
 { const old = c302CollegeGroupPage; c302CollegeGroupPage = function (tab) {
@@ -146,7 +176,7 @@ const ciCollegeQB = () => !!L?.collegeCareer && !!P(L.collegeCareer.pid);
 }; }
 { const old = c302CollegeGroups; c302CollegeGroups = function () { const a = old(); if (L.collegeCareer) { a[1][2] = a[1][2].filter(k => k !== 'training').concat('schedule'); a[2][2] = a[2][2].filter(k => k !== 'schedule'); a[3][2] = [...a[3][2].filter(k => k !== 'careerhistory'), 'training']; a.splice(1, 0, ['mystats', 'My stats', ['mystats', 'careerhistory']]); } return a; }; }
 // The roster page was only reachable for a dynasty; a quarterback gets the same page to read.
-{ const old = collegeHub; collegeHub = function () { const h = old(), page = { roster: ['Roster', collegeRosterPage], mystats: ['My stats', ciStatsPage] }[UI.c260tab]; if (!ciCollegeQB() || !page) return h; const nav = h.match(/<nav class="s231-tabbar c302-main-nav">[\s\S]*?<\/nav>/)?.[0] || ''; return v2Shell(page[0], esc(tname(me())) + ' · ' + L.year, nav + page[1](), polBtn('c260exit', 'Save & exit'), 'COLLEGE FOOTBALL'); }; }
+{ const old = collegeHub; collegeHub = function () { const h = old(), page = { roster: ['Roster', collegeRosterPage], mystats: ['My stats', ciStatsPage], awards: ['My awards', ciAwardsPage] }[UI.c260tab]; if (!ciCollegeQB() || !page) return h; const nav = h.match(/<nav class="s231-tabbar c302-main-nav">[\s\S]*?<\/nav>/)?.[0] || ''; return v2Shell(page[0], esc(tname(me())) + ' · ' + L.year, nav + page[1](), polBtn('c260exit', 'Save & exit'), 'COLLEGE FOOTBALL'); }; }
 function ciCollegeHome(html) { // the panels that were a line each become the strips; the last game is in the schedule
   const p = P(L.collegeCareer.pid), at = html.indexOf('<section', 10), tail = html.match(/<\/section>((?:<div class="v2row">|<button)[\s\S]*)$/), t = T(me()), hero = `<div class="v2hero"><div class="v2heronum">${c270OVR(p)}<small>OVERALL</small><small class="cxpot">${reachBar(p)}</small></div><div class="v2heroname"><small>QB · #${p.num} · ${collegeClass(p)}</small><h2>${esc(full(p))}</h2><p>${esc(t.city)} · ${recStr(t)} · Depth chart: ${esc(c271Status())}</p></div>${helmet(t, 80)}</div>`;
   return html.slice(0, at) + hero + ciSeasonPanel(p) + ciTeamPanel() + `<div class="cxtwo">${ciStandings()}${ciLeaders()}</div>` + ciNext(4) + (tail ? tail[1] : '');
