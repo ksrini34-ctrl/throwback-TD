@@ -179,6 +179,11 @@ function lpBestTeam(r) {
   if (r.live) { const t = proTeams(r.F, r.must).teams.map(x => Object.fromEntries(Object.entries(x).map(([k, a]) => [k, a.map(man)]))); return lpTeamSheet(t[0], t[1]); }
   const a = L.phase === 'off' || L.phase === 'post' ? L.aw : L.hist[0]?.aw; return a?.pro ? lpTeamSheet(lpKept(a.pro), lpKept(a.x?.pro2)) : none('The first team is picked once games have been played.');
 }
+// The Pro Bowl teams, one conference at a time. Before this season's are picked, the last ones stay up.
+function lpProBowl() {
+  const b = L.pbLast || L.stars && { y: L.stars.y, c: pbSheets(L.stars.c) }; if (!b) return '<p class="slnote">The Pro Bowl teams are picked after the last week of the regular season.</p>';
+  return `<p class="slnote">${b.y === L.year ? `The ${b.y} Pro Bowlers.` : `The ${b.y} Pro Bowlers. This season’s are picked after the last week of the regular season.`}</p>${b.c.map((d, i) => `<h2 class="lpsecond">${CONFS[i]}</h2>${lpTeamSheet(d)}`).join('')}`;
+}
 // Finished seasons: pick a year, see who won everything.
 function lpPastList() {
   if (L.college) return L.college.history.filter(h => !(lpSealed() && h.year === L.year)).map(h => ({ y: h.year, champ: h.champion, cn: T(h.champion).city, mvp: h.awards?.[0]?.player || h.award?.name || '', mt: h.awards?.[0]?.team ?? h.award?.team, aw: (h.awards || []).map(a => ({ art: LP_COL[a.name]?.[1] || 'mvp', n: a.name, w: a.player, id: a.id, tid: a.team, s: a.stat })), pro: h.allAmerican && lpAmer(h.allAmerican), ld: [] }));
@@ -193,9 +198,9 @@ function lpPast() {
 const lpCollegePast = () => L.college.history.length ? `<section class="slk lpa">${slTop('Past winners', '')}${lpPast()}</section>` : '';
 function lpAwards() {
   const col = !!L.college, r = lpRace(), sealed = lpSealed(), tab = UI.lpAw || 'race', full = UI.lpAward && !sealed && r.list.find(a => a.k === UI.lpAward); if (full && tab === 'race') return lpAwardFull(full, r.live);
-  const title = { race: 'Awards', team: col ? 'All-America team' : 'All-Pro team', past: 'Past winners', lead: 'Stat leaders' }[tab], note = tab === 'race' ? sealed ? `The ${L.year} season` : r.live ? `${L.year}, ${esc(weekLabel()).toLowerCase()}. ${col ? 'Who leads every race' : `If the ${VOTERS} voters had to choose today`}.` : r.list.length ? `The ${r.y} winners${r.y !== L.year ? '. The new races open after the first week.' : ''}` : 'The races open after the first week.' : tab === 'team' ? sealed ? '' : r.live ? 'If it was picked today.' : '' : '';
-  const body = tab === 'past' ? lpPast() : tab === 'lead' ? (h => h.replace(/<div class="sltop">.*?<\/div><\/div>/, '') || '<p class="slnote">Nobody has a number yet.</p>')(slLeaders()) : sealed ? lpSeal() : tab === 'team' ? lpBestTeam(r) : lpRaces(r);
-  return `<section class="slk lpa">${slTop(title, note, slSwitch('Awards', [['race', r.live ? 'Races' : 'Winners'], ['team', col ? 'All-America' : 'All-Pro'], ['past', 'Past winners'], ['lead', 'Stat leaders']], tab, 'lpaw'))}${body}</section>`;
+  const title = { race: 'Awards', bowl: 'Pro Bowl', team: col ? 'All-America team' : 'All-Pro team', past: 'Past winners', lead: 'Stat leaders' }[tab], note = tab === 'race' ? sealed ? `The ${L.year} season` : r.live ? `${L.year}, ${esc(weekLabel()).toLowerCase()}. ${col ? 'Who leads every race' : `If the ${VOTERS} voters had to choose today`}.` : r.list.length ? `The ${r.y} winners${r.y !== L.year ? '. The new races open after the first week.' : ''}` : 'The races open after the first week.' : tab === 'team' ? sealed ? '' : r.live ? 'If it was picked today.' : '' : '';
+  const body = tab === 'bowl' && !col ? lpProBowl() : tab === 'past' ? lpPast() : tab === 'lead' ? (h => h.replace(/<div class="sltop">.*?<\/div><\/div>/, '') || '<p class="slnote">Nobody has a number yet.</p>')(slLeaders()) : sealed ? lpSeal() : tab === 'team' ? lpBestTeam(r) : lpRaces(r);
+  return `<section class="slk lpa">${slTop(title, note, slSwitch('Awards', [['race', r.live ? 'Races' : 'Winners'], ['team', col ? 'All-America' : 'All-Pro'], ...(col ? [] : [['bowl', 'Pro Bowl']]), ['past', 'Past winners'], ['lead', 'Stat leaders']], tab, 'lpaw'))}${body}</section>`;
 }
 
 // ---- wiring ----

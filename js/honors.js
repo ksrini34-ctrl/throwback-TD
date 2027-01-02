@@ -14,11 +14,13 @@ function pickStars(sc) {
   const c = [0,1].map(cf => Object.fromEntries(POS.map(pos => {
     const list = Object.values(L.pl).filter(p => p.tid >= 0 && T(p.tid).conf === cf && p.pos === pos && p.st.gp > 6).sort((a,b) => sc(b)-sc(a));
     let chosen = ['DL','DB'].includes(pos) ? NAT[pos].flatMap(sp => list.filter(p => p.spot === sp).slice(0,3)) : list.slice(0, PB_LIMIT[pos]);
-    return [pos, chosen.map(p => { p.as = (p.as || 0) + 1; return p.id; })];
+    return [pos, chosen.map(p => { p.as = (p.as || 0) + 1; (p.pb || (p.pb = [])).push(L.year); return p.id; })];
   })));
-  L.stars = { y: L.year, c }; const n = myStars(); if (n.length) { news(`${n.length > 1 ? n.length : 'One'} ${qbOnly() ? 'from your team' : 'of your players'} ${n.length > 1 ? 'are Pro Bowlers' : 'is a Pro Bowler'}: ${n.map(nm).join(', ')}.`, { big: 1 }); for (const p of n) p.morale = clamp(p.morale + 4, 0, 100); }
+  L.stars = { y: L.year, c }; L.pbLast = { y: L.year, c: pbSheets(c) }; const n = myStars(); if (n.length) { news(`${n.length > 1 ? n.length : 'One'} ${qbOnly() ? 'from your team' : 'of your players'} ${n.length > 1 ? 'are Pro Bowlers' : 'is a Pro Bowler'}: ${n.map(nm).join(', ')}.`, { big: 1 }); for (const p of n) p.morale = clamp(p.morale + 4, 0, 100); }
   if (typeof skillsNight === 'function') skillsNight();
 }
+// The two Pro Bowl teams as plain names, kept after the next season clears the game: { pos: [{ n, id, ab }] } for each conference.
+const pbSheets = c => c.map(x => Object.fromEntries(POS.map(pos => [pos, (x[pos] || []).map(P).filter(Boolean).map(p => ({ n: full(p), id: p.id, ab: T(p.tid)?.ab || 'FA' }))])));
 function buildStars() {
   const out = new Set(L.bracket && L.round === 3 ? L.bracket.flatMap(g => [g.h,g.a]) : []);
   [0, 1].forEach(c => {
