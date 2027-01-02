@@ -20,7 +20,7 @@ function saves() { // every franchise on this device, last played first
 }
 const freeSlot = () => { try { return SLOTS.find(k => !localStorage.getItem(k)); } catch (e) { return SAVE_KEY; } };
 function openGame() { Object.assign(UI, { view: 'home', sub: {}, pg: {}, tr: null, edit: null, deal: null, ci: 0, step: '' }); closeModal(); render(); if (L.live) Game.resume(); }
-const saveText = () => { L.build='4.10.9';L.r23BackupYear??=L.year; return JSON.stringify({ L, NEXT_ID }, trim); };
+const saveText = () => { L.build='4.10.10';L.r23BackupYear??=L.year; return JSON.stringify({ L, NEXT_ID }, trim); };
 const save = () => { if(typeof R23!=='undefined'&&R23.ex||L?.online)return true; if (typeof Web !== 'undefined' && Web.off) return true; let raw; try { raw = saveText(); if (typeof Soon !== 'undefined') Soon.drop(slot); const old=ttSavePrior(slot);ttSaveWrite(slot,raw);if(typeof r23AfterSave==='function')r23AfterSave(slot,old); setInfo(slot, describe({ L })); warn(0); return true; } catch (e) { if (raw && typeof ttKeepAside === 'function') ttKeepAside(slot, raw); warn(1); return false; } };
 const canStore = () => { try { localStorage.setItem('rb2-t', 1); localStorage.removeItem('rb2-t'); return true; } catch (e) { return false; } };
 // Stays on screen while the game cannot save, because closing it then would lose progress.
