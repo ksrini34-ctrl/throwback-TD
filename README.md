@@ -1,3 +1,8 @@
+## 4.4 (build 4.10.3): online fixes
+- Everybody is told when the commissioner moves the week on.
+- The "simmed automatically" note on the online home page opens the schedule.
+- No "something went wrong" if an online exhibition lobby repaints while the game is still loading.
+
 ## 4.4 (build 4.10.2): faster passes, pressure as a dim screen
 
 Passes fly faster and defenders break on them sooner. Pressure shows only as a darkened screen: the blitz look, weak-side marks, rings, arrows and callouts are gone.
