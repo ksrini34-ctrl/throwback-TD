@@ -16,12 +16,6 @@ function spamOf(G, p) {
 }
 { const old = heatOf; heatOf = function (G, p) { return Math.min(1, Math.max(old(G, p), spamOf(G, p))); }; }
 { const old = runnerHeat; runnerHeat = function (G, p) { return Math.min(1, Math.max(old(G, p), spamOf(G, p))); }; }
-{ const old = F.sitOn; F.sitOn = function () {
-  old.call(this); const G = this.G, u = this.noPass || 0;
-  if (u) for (const e of this.def) { e.spd *= 1 + .035 * u; e.tk += u; if (e.r !== 'OL') e.rn = (e.rn || 5) + 1.2 * u; }
-  if (u > .5 && !G.saidPass) { G.saidPass = 1; say(G, 'No passing game: the defense is crowding the line'); }
-  if (this.hot && spamOf(G, this.hot.p) > .4) for (const e of this.def) { if (e.man === this.hot || e.dbl === this.hot) { e.ck = (e.ck || 0) + .6; e.tk += 1.5; } }
-}; }
 
 // ==== the flats ====
 // A back out wide, or anybody hanging short near the sideline, gets a man on top of him on every difficulty.
@@ -36,11 +30,6 @@ function flatMen(f) {
   }
   return m;
 }
-{ const old = F.cover; F.cover = function (e, dt) {
-  const m = this.passing && !this.G.tut && !e.rush && !e.spy ? flatMen(this).get(e) : null; if (!m) return old.call(this, e, dt);
-  e.last = m; const [x, y] = m.route && !(m === this.rb && m.x < this.los - 3) ? this.where(m, .5) : [m.x + m.vx * .4, m.y + m.vy * .4];
-  return this.match(e, Math.max(x + .4, this.los - .5), clamp(y, 1, W - 1), m.vx, m.vy, dt, Math.max(e.spd * 1.17, m.spd * .98), 30); // and he can run with him out there
-}; }
 { const old = F.defend; F.defend = function (e, dt, running) { // and they break on the throw at once
   const t = this.st === 'air' && this.ball?.tgt; if (t && e.br === undefined && (e.man === t || e.last === t) && t.x < this.los + 6 && !this.G.tut) e.br = .06; return old.call(this, e, dt, running);
 }; }
@@ -86,7 +75,6 @@ function callLean(G) {
   const runs = Object.keys(bookOf(G.tm[G.poss].c.os).runs).filter(r => workEdge(G, 'run:' + r) > .15).sort((a, b) => workEdge(G, 'run:' + b) - workEdge(G, 'run:' + a));
   if (runs.length && !sitOf(G).ahead) p.run = runs[0]; return p;
 }; }
-{ const old = F.take; F.take = function (b) { this.G.runCall = this.play?.run || 'inside'; return old.call(this, b); }; }
 
 // ==== up front ====
 // Their best rusher lines up on the weaker of your tackles.
@@ -136,7 +124,6 @@ function callLean(G) {
 // ==== faster passes ====
 // The ball gets there in PASS_TIME of the old time. Arm strength counts as it did. Defenders break on it sooner too, so catches are not much easier.
 const PASS_TIME = .76;
-{ const old = F.airTime; F.airTime = function (d, bullet) { return old.call(this, d, bullet) * PASS_TIME; }; }
 { const old = F.defend; F.defend = function (e, dt, running) { // they break on it sooner and close faster while it is in the air
   const fresh = e.br === undefined, spd = e.spd; if (this.st === 'air' && !this.hail) e.spd = spd * 1.18; old.call(this, e, dt, running); e.spd = spd; if (fresh && e.br > 0) e.br *= PASS_TIME * .6;
 }; }

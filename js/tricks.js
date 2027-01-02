@@ -164,36 +164,17 @@ Object.assign(F, {
 });
 
 // ---- hooks into the field ----
-{ const old = F.thr; F.thr = function (p, a) { return this.trk?.qb0 && p.att[a] === undefined ? TRICK_THROW[a] - (L.college ? 1 : 0) : old.call(this, p, a); }; }
 { const old = F.target; F.target = function () { const T = this.trk; return !T ? old.call(this) : T.d.main ? this.man(T.d.main) : T.k === 'reverse' ? this.ws : null; }; } // whose name is gold
 { const old = F.setup; F.setup = function (...a) { this.clearTrick(); this.plain = null; const r = old.apply(this, a); this.screenOn(); return r; }; }
-{ const old = F.reset; F.reset = function (...a) { this.clearTrick(); return old.apply(this, a); }; }
 { const old = F.changePlay; F.changePlay = function () { const T = this.trk || this.play?.scr || this.plain; if (this.st !== 'pre' || !this.calls(this.qb.p)) return old.call(this); if (T) { this.clearTrick(); this.plain = null; } const r = old.call(this); this.screenOn(); return r; }; }
 { const old = F.audible; F.audible = function (e) { if (this.st === 'pre' && e && (this.trk || this.play?.scr && (e.stalk || e === this.man(this.play.main)))) { this.say(e, this.trk ? 'Set for the trick' : 'Set for the screen', '#ff9a8a'); SND.play('no'); return false; } return old.call(this, e); }; }
-{ const old = F.canGive; F.canGive = function () { return !this.trk && old.call(this); }; }
-{ const old = F.canMove; F.canMove = function () { return !(this.trk && !this.trk.ready) && old.call(this); }; }
 { const old = F.snap; F.snap = function (give) {
   if (!this.ready()) return false; const T = this.trk; if (Game.shown && this.ui === Game) Game.panel(''); const ok = old.call(this, T ? false : give); if (!ok) return ok;
   if (T) this.trickGo(); if (this.play?.scr) { const G = this.G, a = G.scr || (G.scr = [0, 0]); a[G.poss] = Math.min(1.2, a[G.poss] * .8 + .35); } else if (this.G.scr) this.G.scr[this.G.poss] *= .85; return ok;
 }; }
-{ const old = F.step; F.step = function (dt) { const T = this.trk; if (T && this.st === 'live' && !T.done && !this.scram && !this.ir) { this.trickStep(dt); if (this.st !== 'live') return; } return old.call(this, dt); }; }
-{ const old = F.support; F.support = function (e, dt, running) {
-  const T = this.trk; if (e.tg && T && !T.done) return; if (T && this.passing && !e.route && e !== this.qb && e.r !== 'OL') { e.vx *= .85; e.vy *= .85; return; }
-  if (this.passing && !(this.st === 'live' && running)) {
-    if (e.rel && this.t0 > e.rel.t) { if (e.eng) { const d = e.eng; d.eng = e.eng = null; d.imm = .15; d.blk = null; } if (Math.hypot(e.x - e.rel.x, e.y - e.rel.y) > .5) this.go(e, e.rel.x, e.rel.y, dt, e.spd + 1.4, 26); else { e.vx *= .8; e.vy *= .8; } return; }
-    if (e.stalk && !(this.st === 'air' && this.ball.tgt === e)) return this.stalkMan(e, dt);
-  } return old.call(this, e, dt, running);
-}; }
 { const old = F.defend; F.defend = function (e, dt, running) { const T = this.trk; if (T?.d.run && T.ph && running && !this.passing && !e.eng && e.flt > (this.t0 || 0) && this.st === 'live' && !this.ir) return this.fooled(e, dt); return old.call(this, e, dt, running); }; }
-// A man who is fooled comes up to stop the run instead of covering.
-{ const old = F.cover; F.cover = function (e, dt) {
-  const T = this.trk, m = this.play?.scr && this.st === 'live' && e.man; if (m && m === this.man(this.play.main) && m.x < this.los + .3 && !e.jump) return this.go(e, this.los + (e.r === 'LB' ? 2.8 : 4), m.y, dt, e.spd * .9, 16); // nobody follows a screen man behind the line
-  if (T && e.flt > (this.t0 || 0) && this.passing) { const h = T.show || (T.toss ? T.toss.b : this.qb), up = this.los + (e.r === 'LB' ? 1.4 : 4.5); return this.go(e, Math.min(e.x, up), e.y + clamp(h.y - e.y, -6, 6) * .8, dt, e.spd * .85, 18); } return old.call(this, e, dt);
-}; }
 { const old = F.throwIt; F.throwIt = function (...a) { const T = this.trk; if (T && !T.done) { if (!T.ready || T.d.run) { this.aim = null; return; } T.done = true; for (const e of this.ents) e.tg = null; } return old.apply(this, a); }; }
-{ const old = F.scramble; F.scramble = function () { const T = this.trk; if (T && !T.done) { if (!T.ready || T.d.run) return; if (this.passing && this.carrier === this.qb) { T.done = true; for (const e of this.ents) e.tg = null; if (T.qb0) this.qb.spd *= .92; } } return old.call(this); }; }
 // A back or receiver caught before he throws was running with it: that is a tackle, not a sack.
-{ const old = F.dead; F.dead = function (how, ...a) { const T = this.trk; if (how === 'sack' && T?.qb0 && this.qb !== T.qb0 && this.st !== 'dead') { how = 'tackle'; this.res.k = 'run'; this.passing = false; } return old.call(this, how, ...a); }; }
 { const old = F.drawRoutes; F.drawRoutes = function (who) { return this.trk && !who && this.st === 'pre' ? this.drawTrick() : old.call(this, who); }; }
 { const old = F.drawMan; F.drawMan = function (e, pre) {
   const T = this.trk, c = this.carrier, on = T && !T.done && !this.rp && this.st === 'live' && (T.show || T.toss); if (!on) return old.call(this, e, pre); this.carrier = T.toss ? null : T.show; try { old.call(this, e, pre); } finally { this.carrier = c; }

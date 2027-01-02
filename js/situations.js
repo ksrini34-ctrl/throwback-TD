@@ -70,11 +70,9 @@ Object.assign(F, {
   },
 });
 { const old = F.setup; F.setup = function (...a) { this.hail = null; return old.apply(this, a); }; }
-{ const old = F.reset; F.reset = function (...a) { this.hail = null; return old.apply(this, a); }; }
 { const old = F.swapPlay; F.swapPlay = function (p) { this.hailOff(); return old.call(this, p); }; }
 { const old = F.backToPlain; F.backToPlain = function () { if (this.canPick() && this.plain) this.hailOff(); return old.call(this); }; }
 { const old = F.changePlay; F.changePlay = function () { const r = old.call(this); if (r) { this.plain = null; this.hailOff(); } return r; }; }
-{ const old = F.maxArm; F.maxArm = function () { const m = old.call(this); return this.hail ? Math.max(m, Math.min(HAIL.range, m * .6 + 36)) : m; }; } // he steps into it with everything he has
 { const old = F.throwIt; F.throwIt = function (tx, ty, ...a) {
   const q = this.qb, m = this.maxArm(); old.call(this, tx, ty, ...a); const b = this.ball; if (!this.hail || this.st !== 'air' || !b || b.d < 30) return; const d = Math.hypot(tx - q.x, ty - q.y), k = Math.min(1, m / d), sd = 1.5 * aimMiss(this.thr(q.p, 'acc')) * (this.res.press ? 1.5 : 1);
   b.tx = clamp(q.x + (tx - q.x) * k + gauss(0, sd), 11, 121); b.ty = clamp(q.y + (ty - q.y) * k + gauss(0, sd * .8), 0, W); b.slide = null; const due = this.elig.filter(e => e.route && e !== this.rb && !(e.stun > 0)).map(e => Math.hypot(e.x - b.tx, e.y - b.ty) / (e.spd * 1.08)).sort((p, n) => p - n)[1] || 0; b.T = clamp(due, b.T * 1.1, 4.8); b.peak *= 1.15; // high enough for two of them to get under it
@@ -82,9 +80,6 @@ Object.assign(F, {
 }; }
 { const old = F.flight; F.flight = function (dt) {
   const b = this.ball; if (!b?.hail) return old.call(this, dt); b.t += dt; const k = Math.min(1, b.t / b.T); b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k; b.h = this.lift(k); if (k >= 1) this.hailDown();
-}; }
-{ const old = F.support; F.support = function (e, dt, running) { // every receiver goes where it comes down
-  const b = this.ball; if (this.st === 'air' && b?.hail && e.route && e !== this.rb && !(e.stun > 0)) { const i = this.elig.indexOf(e); return this.go(e, clamp(b.tx + [-.4, 1, -1.2, 0, .6][i], 1, 119), clamp(b.ty + [-.9, .7, .9, 0, -.3][i], .5, W - .5), dt, e.spd * 1.08, 24); } return old.call(this, e, dt, running);
 }; }
 { const old = F.defend; F.defend = function (e, dt, running) { // so do the three nearest defensive backs
   const b = this.ball; if (this.st !== 'air' || !b?.hail || e.r !== 'DB' || e.stun > 0 || e.eng) return old.call(this, e, dt, running); b.dbs ||= this.def.filter(q => q.r === 'DB').sort((p, q) => Math.hypot(p.x - b.tx, p.y - b.ty) - Math.hypot(q.x - b.tx, q.y - b.ty)).slice(0, 3);
@@ -121,9 +116,6 @@ function sitWeight(f, p, two) {
   const p = old.call(this, two, ok), G = this.G; if (G.tut || typeof Prac !== 'undefined' && Prac.on) return p; const c = sitOf(G, two);
   if (!c.goal && c.dn >= 3 && c.tg > 2 && !p.scr) { const k = p.main || TARGET[p.n], far = q => p.r[q] && q !== 'R' ? sitDeep(p.r[q]) : 0; if (far(k) < c.tg) { const m = ['N', 'F', 'S', 'E'].filter(q => far(q) >= c.tg).sort((a, b) => far(a) - far(b))[0]; if (m) p.main = m; } }
   if (c.ahead) p.run = pick(['inside', 'inside', 'tackle', 'dive']); else if (c.hurry && !c.goal && c.tos < 2) p.run = pick(['sweep', 'stretch']); return p;
-}; }
-{ const old = F.finish; F.finish = function () { // what each play has done today
-  const G = this.G, n = this.play?.n, r = this.res; if (n && !this.ret && !G.tut && !this.two && r?.k && !this.gave) { const a = (G.sitDay ||= [{}, {}])[G.poss], d = a[n] ||= { n: 0, y: 0 }; d.n++; d.y += r.k === 'int' ? -15 : r.y || 0; } G.milk = 0; return old.call(this);
 }; }
 // With time for one play and only a touchdown to win, he calls the Hail Mary himself. "Regular play" in the list takes it back.
 { const old = Game.line; Game.line = function (two) {

@@ -68,7 +68,6 @@ function tt304DefAlign(F,c,lb,a,b,s,f,side,str=side){ // side: the back's side. 
 }
 // An over-the-top bracket follows its assigned receiver instead of abandoning him
 // for an unrelated deep route; a doubled receiver leaves less help elsewhere.
-{const old=F.cover;F.cover=function(e,dt){if(e.bracket&&this.passing){const m=e.bracket,[rx,ry]=this.read(e,m);return this.go(e,Math.min(117.5,Math.max(this.los+6,rx+3.1)),clamp(ry+Math.sign(MID-ry)*1.2,1,W-1),dt,e.spd,16+(e.cv||5)*.6)}return old.call(this,e,dt)}}
 // No punts from the opponent's 25 or closer, including CPU decisions. Manual field goals remain available.
 {const old=fourthAdvice;fourthAdvice=function(G){const r=old(G);return G.yl>=75&&r==='punt'?'fg':r}}
 {const old=fourthCall;fourthCall=function(G,...a){const r=old(G,...a);return G.yl>=75&&r==='punt'?'fg':r}}
@@ -81,6 +80,5 @@ ACT.tt304nickSave=id=>{const p=P(+id)||P(id);if(!tt304NickAllowed(p))return;cons
 {const old=infoTab;infoTab=function(p,...a){return old(p,...a)+tt304ProfileDetails(p)}}
 {const old=ACT.v2profile;ACT.v2profile=function(id){old(id);const p=P(+id)||P(id);if(p)$('#sheet .dlg')?.insertAdjacentHTML?.('beforeend',tt304ProfileDetails(p))}}
 {const old=collegePlayerPage;collegePlayerPage=function(p){return old(p).replace('</main>',tt304ProfileDetails(p)+'</main>')}}
-{const old=F.dead;F.dead=function(...a){const before=this.st,out=old.apply(this,a);if(before!=='dead'&&this.st==='dead'&&!Tut.on&&v3ValidClip(V3.lastClip))$('#pre')?.insertAdjacentHTML?.('beforeend','<button class="tt304-highlight" data-a="v3saveClip|last">Save highlight</button>');return out}}
 {const old=Game.act.menu;Game.act.menu=function(){old.call(this);if(!Tut.on)$('#sheet .gmn')?.insertAdjacentHTML?.('beforeend',polBtn('v3clips','Saved highlights'))}}
 {const old=boxCard;boxCard=function(B,...a){const result=old(B,...a);if(!B.live){const header=$('#sheet .bxh')?.parentElement,saveButton=header?.querySelector?.('[data-a^=v3saveClip]');if(saveButton&&saveButton.remove){const saved=saveButton.outerHTML;saveButton.remove();header.insertAdjacentHTML('afterend','<div class="tt304-box-actions">'+saved+polBtn('v3clips','Saved highlights')+'</div>')}else header?.insertAdjacentHTML?.('afterend','<div class="tt304-box-actions">'+polBtn('v3clips','Saved highlights')+'</div>')}return result}}

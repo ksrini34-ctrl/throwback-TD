@@ -203,6 +203,9 @@ const F = {
     const u = this.noRun || 0; if (u) for (const e of this.def) { e.spd *= 1 + .035 * u; e.tk += u; if (e.r !== 'DL') e.ck = (e.ck || 0) + .45 * u; }
     if (u > .5 && !G.saidRun) { G.saidRun = 1; say(G, 'No running game: the defense is teeing off'); }
     const k = l.pass > .4 ? 'pass' : l.run > .4 ? 'run' : null, j = G.sat || (G.sat = [{}, {}]); if (k && !j[G.poss][k]) { j[G.poss][k] = 1; say(G, 'The defense is sitting on the ' + k); }
+    const np = this.noPass || 0; if (np) for (const e of this.def) { e.spd *= 1 + .035 * np; e.tk += np; if (e.r !== 'OL') e.rn = (e.rn || 5) + 1.2 * np; } // one-sided play: js/trenches.js
+    if (np > .5 && !G.saidPass) { G.saidPass = 1; say(G, 'No passing game: the defense is crowding the line'); }
+    if (this.hot && spamOf(G, this.hot.p) > .4) for (const e of this.def) { if (e.man === this.hot || e.dbl === this.hot) { e.ck = (e.ck || 0) + .6; e.tk += 1.5; } }
   },
   // Feed one man and they send a second defender to shadow him, and fight him harder for the ball. That leaves someone else freer.
   doubleUp() {
@@ -251,9 +254,9 @@ const F = {
   snap(give) { if (!this.ready()) return false; const G = this.G; for (const e of this.ents) { e.vx = e.vy = 0; } SND.play('snap'); this.st = 'live'; this.t = 0; this.t0 = 0; G.ro = 0; for (const e of this.def) e.delay = (e.rush ? .05 : this.box && e.r === 'LB' ? .4 : .22) * this.D.react; if (give) this.give(); this.ui.snapped(); return true; },
   // The blue circle: the back can take a handoff until he leaves on his route. Then he runs the blue line; if he had already started his route he gets
   // back to the same gap from where he is.
-  canGive() { return this.ready() || (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram && this.t0 < .9 && this.rb.x < this.los - 1 && Math.abs(this.rb.y - this.rb.hy) < 3.5); },
+  canGive() { return !this.trk && (this.ready() || (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram && this.t0 < .9 && this.rb.x < this.los - 1 && Math.abs(this.rb.y - this.rb.hy) < 3.5)); },
   give() { this.passing = false; this.handed = 0; this.gave = 1; this.aim = null; this.giveAt = this.t0 || 0; this.path = 1; const b = this.rb, end = b.run.at(-1); this.hole = end[1]; b.from = [b.x, b.y]; b.route = Math.abs(b.y - end[1]) > .05 ? [[b.x, end[1]], end] : [end]; b.ri = 0; if (b.rs) b.rs *= b.cut; this.qb.thr = .2; for (const e of this.def) if (!e.rush) { e.man = e.zone = null; e.delay = (e.r === 'LB' ? rnd(.48 - .18 * (1 - this.jam), .70 + .18 * (1 - this.jam)) : rnd(.85 - .25 * (1 - this.jam), 1.2 + .4 * (1 - this.jam))) * (1 - .3 * this.wideHab() * (e.r === 'DB' ? 1 : .4)) * this.D.react * this.D.run * (RUN.read + (1 - RUN.read) * this.jam) * (this.box ? .8 : this.light ? 1.02 : .96) * (1 + GOAL.run * this.gl) * (1 - .85 * this.giveAt) * (1 - JAM.read * this.jam) + (e.fs ? .4 * (1 - this.stack) : 0); } this.scheme(); },
-  take(b) { this.handed = 1; this.carrier = b; this.res.k = 'run'; this.gotAt = this.pt; SND.play('handoff'); this.ui.carrying(); this.playEarly(); },
+  take(b) { this.G.runCall = this.play?.run || 'inside'; this.handed = 1; this.carrier = b; this.res.k = 'run'; this.gotAt = this.pt; SND.play('handoff'); this.ui.carrying(); this.playEarly(); },
   // ---- movement helpers ----
   go(e, tx, ty, dt, sp = e.spd, acc = 17) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1, s = Math.min(sp, d * 5), ax = dx / d * s - e.vx, ay = dy / d * s - e.vy, a = Math.hypot(ax, ay) || 1, k = Math.min(1, acc * dt / a); e.vx += ax * k; e.vy += ay * k; },
   // Runs with a moving target instead of at the spot it just left: he matches its speed and closes the gap on top of that. How well is lead in DIFF.
@@ -289,6 +292,7 @@ const F = {
     for(let i=0;i<n;i++){this.camV=(this.camV||0)+((to-this.cam)*w*w-2*w*(this.camV||0))*dt/n;this.camV=clamp(this.camV,aiming?-100:-55,aiming?100:55);this.cam=bound(this.cam+this.camV*dt/n);}
   },
   step(dt) {
+    const T = this.trk; if (T && this.st === 'live' && !T.done && !this.scram && !this.ir) { this.trickStep(dt); if (this.st !== 'live') return; } // a trick play in the making: js/tricks.js
     if (this.ir) return this.pickRun(dt); const G = this.G, sec = Math.ceil(G.t); if (!this.two) tick(G, G.t > 0 ? Math.min(dt * 1.15, G.t) : 0); if (Math.ceil(G.t) !== sec) this.ui.hud(); this.pt = (this.pt || 0) + dt; const live = this.st === 'live', q = this.qb, c = this.carrier, running = live && (c !== q || this.scram);
     const T0 = this.t0 = (this.t0 && this.pt > dt * 1.5 ? this.t0 : 0) + dt; // time since snap
     // --- offense ---
@@ -314,6 +318,13 @@ const F = {
     }
   },
   support(e, dt, running) {
+    const b = this.ball, T = this.trk; // on a Hail Mary every receiver goes where it comes down
+    if (this.st === 'air' && b?.hail && e.route && e !== this.rb && !(e.stun > 0)) { const i = this.elig.indexOf(e); return this.go(e, clamp(b.tx + [-.4, 1, -1.2, 0, .6][i], 1, 119), clamp(b.ty + [-.9, .7, .9, 0, -.3][i], .5, W - .5), dt, e.spd * 1.08, 24); }
+    if (e.tg && T && !T.done) return; if (T && this.passing && !e.route && e !== this.qb && e.r !== 'OL') { e.vx *= .85; e.vy *= .85; return; }
+    if (this.passing && !(this.st === 'live' && running)) { // screens: js/tricks.js
+      if (e.rel && this.t0 > e.rel.t) { if (e.eng) { const d = e.eng; d.eng = e.eng = null; d.imm = .15; d.blk = null; } if (Math.hypot(e.x - e.rel.x, e.y - e.rel.y) > .5) this.go(e, e.rel.x, e.rel.y, dt, e.spd + 1.4, 26); else { e.vx *= .8; e.vy *= .8; } return; }
+      if (e.stalk && !(this.st === 'air' && this.ball.tgt === e)) return this.stalkMan(e, dt);
+    }
     if (e.r === 'OL') return this.block(e, dt, running);
     if (this.passing && !(this.st === 'live' && running)) {
       const r = e.route; if (!r) return;
@@ -375,6 +386,11 @@ const F = {
   // e.ck is his coverage against an average defensive back (covEdge in sim.js). A great one mirrors the route, breaks on the ball first and plays
   // through the catch. A poor one is late out of every cut, trails by a step or two and lets the receiver have it.
   cover(e, dt) {
+    const fl = this.passing && !this.G.tut && !e.rush && !e.spy ? flatMen(this).get(e) : null; // a man out in the flat: js/trenches.js
+    if (fl) { e.last = fl; const [x, y] = fl.route && !(fl === this.rb && fl.x < this.los - 3) ? this.where(fl, .5) : [fl.x + fl.vx * .4, fl.y + fl.vy * .4]; return this.match(e, Math.max(x + .4, this.los - .5), clamp(y, 1, W - 1), fl.vx, fl.vy, dt, Math.max(e.spd * 1.17, fl.spd * .98), 30); } // and he can run with him out there
+    const T = this.trk, sm = this.play?.scr && this.st === 'live' && e.man; if (sm && sm === this.man(this.play.main) && sm.x < this.los + .3 && !e.jump) return this.go(e, this.los + (e.r === 'LB' ? 2.8 : 4), sm.y, dt, e.spd * .9, 16); // nobody follows a screen man behind the line
+    if (T && e.flt > (this.t0 || 0) && this.passing) { const h = T.show || (T.toss ? T.toss.b : this.qb), up = this.los + (e.r === 'LB' ? 1.4 : 4.5); return this.go(e, Math.min(e.x, up), e.y + clamp(h.y - e.y, -6, 6) * .8, dt, e.spd * .85, 18); } // fooled by a trick play, he comes up to stop the run
+    if (e.bracket && this.passing) { const [rx, ry] = this.read(e, e.bracket); return this.go(e, Math.min(117.5, Math.max(this.los + 6, rx + 3.1)), clamp(ry + Math.sign(MID - ry) * 1.2, 1, W - 1), dt, e.spd, 16 + (e.cv || 5) * .6); }
     const ck = e.ck || 0, spd = e.spd * (1 + .045 * ck), trail = Math.max(0, -ck) * 1.4 * clamp((this.t0 - .3) / 1, 0, 1) * (1 - .75 * clamp(((e.man || e).x - this.los - 9) / 6, 0, 1)); // down the field he plays it safer
     if (e.jump && this.t0 > .45 && e.jump.x < this.los + 11) { const m = e.jump; return this.go(e, m.x + m.vx * .3 - 1.1, m.y + m.vy * .3 + Math.sign(MID - m.y) * .5, dt, e.spd * 1.03, 20); }
     const acc = 10.5 + (e.cv || 4) * .5 + 1.5 + ((e.ag || 5) - 6) * .5 + (e.r === 'LB' ? 5 : e.cb ? 4 : 0) + 4 * ck;
@@ -472,7 +488,7 @@ const F = {
   // Every swipe lands here. One made while the ball is in the air or being handed over is played as soon as he has it.
   swipe(d) { if (this.canMove() && this.G.tut) Tut.did[d === 'h' || d === 'f' ? d : 'j'] = 1; if (this.canMove()) { const w = typeof d === 'number' && !this.hes ? this.jukeWait(d) : 0; this.soon = w > 1e-9 && w <= CUT.early ? d : 0; d === 'h' ? this.hesi() : d === 'f' ? this.dive() : this.juke(d); } else if (d === 'f') return; else if (this.st === 'air' || (this.st === 'live' && !this.passing && !this.handed)) { this.early = d; this.earlyAt = this.pt; } },
   playEarly() { const d = this.early; this.early = 0; if (d && this.pt - this.earlyAt < .8) d === 'h' ? this.hesi() : this.juke(d); },
-  canMove() { return !this.dv && this.st === 'live' && this.carrier && !this.carrier.sd && (this.carrier !== this.qb || this.scram); },
+  canMove() { return !(this.trk && !this.trk.ready) && !this.dv && this.st === 'live' && this.carrier && !this.carrier.sd && (this.carrier !== this.qb || this.scram); },
   // The widest opening near the quarterback when he takes off. He drifts to it until he crosses the line or you juke.
   // He looks at every lane he can still get to before a free man closes it, keeps looking while he is behind the line, and changes his mind only for a clearly better one.
   escape() {
@@ -489,7 +505,8 @@ const F = {
     return best;
   },
   // A man in man coverage has his back to the quarterback, so he sees a scramble late.
-  scramble() { if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.slot = this.escape(); this.lookT = SCR.look; this.spun = 0; this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : (rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) + (e.man ? .4 : .12)) * SCR.late * this.D.react * (1 - .6 * (this.lean?.qb || 0)); this.ui.carrying(); } },
+  scramble() { const T = this.trk; if (T && !T.done) { if (!T.ready || T.d.run) return; if (this.passing && this.carrier === this.qb) { T.done = true; for (const e of this.ents) e.tg = null; if (T.qb0) this.qb.spd *= .92; } }
+    if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) { this.scram = 1; this.ran = 1; this.slot = this.escape(); this.lookT = SCR.look; this.spun = 0; this.qb.vx=Math.max(0,this.qb.vx);this.qb.vy*=.65; this.aim = null; this.res.k = 'run'; this.gotAt = this.pt; for (const e of this.def) if (!e.rush) e.delay = e.spy ? .04 : (rnd(.1, e.r==='LB'?.23:e.cb?.28:.35) + (e.man ? .4 : .12)) * SCR.late * this.D.react * (1 - .6 * (this.lean?.qb || 0)); this.ui.carrying(); } },
   contact(dt, running) {
     const c = this.carrier; for (const d of this.def) {
       if (d.eng || d.stun > 0) continue; const r = this.dist(d, c); if (r > (d.r === 'DB' ? DB_WRAP.reach : 1.02)) continue;
@@ -518,9 +535,9 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     if (this.qb.x - A.x < BACKWARD) return false; const m = (this.play?.scr || this.trk) && this.man(this.play.main); if (!m || m === this.qb) return true;
     const [x, y] = this.where(m, this.airTime(A.d)); return Math.hypot(x - A.x, y - A.y) > 5;
   },
-  thr(p, a) { return this.O.e(p, a); }, // arm, acc or poi of whoever throws. Trick plays give a back or receiver a bit more: see js/tricks.js
-  maxArm() { return armDistance(this.thr(this.qb.p, 'arm')); }, // physical air yards from release, not distance from LOS
-  airTime(d, bullet) { const a = this.thr(this.qb.p, 'arm'); return .13 + d / (26.7 + armEdge(a) * 4.8) + Math.max(0,d-25)*.008*(1 - .5 * armEdge(a)); },
+  thr(p, a) { return this.trk?.qb0 && p.att[a] === undefined ? TRICK_THROW[a] - (L.college ? 1 : 0) : this.O.e(p, a); }, // arm, acc or poi of whoever throws. Trick plays give a back or receiver a bit more: see js/tricks.js
+  maxArm() { const m = armDistance(this.thr(this.qb.p, 'arm')); return this.hail ? Math.max(m, Math.min(HAIL.range, m * .6 + 36)) : m; }, // physical air yards from release, not distance from LOS. On a Hail Mary he steps into it with everything he has
+  airTime(d, bullet) { const a = this.thr(this.qb.p, 'arm'); return (.13 + d / (26.7 + armEdge(a) * 4.8) + Math.max(0,d-25)*.008*(1 - .5 * armEdge(a))) * PASS_TIME; },
   arc(d, bullet) { return 1.05 + d * .085 + Math.max(0,d-20)*.075; }, // how high the ball climbs above the throw, in yards
   hintFor(tx, ty, T1) { if (ty < 0 || ty > W || tx > 120) return null; let b = null, bd = this.aid().ring + (tx < this.los + SHORT ? 1 : 0); for (const e of this.elig) { const [wx, wy] = this.where(e, T1), d = Math.hypot(wx - tx, wy - ty); if (d < bd) { bd = d; b = e; } } return b; },
   aid() { return this.G.tut ? DIFF[0] : this.D; }, // how forgiving throws are: ring = yards from his path that still count, pull = share of the miss fixed, adj = yards a second he can leave his path for the ball, tight = how much a defender on him hurts a longer throw
@@ -641,7 +658,14 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     for (const e of this.ents) if (!e.sd && !(e.stun > 0) && this.dist(e, c) < 1.02) { if (chance(e.r === 'QB' ? .6 : .82)) return done(e); e.stun = 1; }
   },
   // ---- the whistle ----
+  // The play is over: what it was, then everything that waits for it (the pace setting, clips, the timeout button).
   dead(how, d, m) {
+    const was = this.st === 'dead', T = this.trk; if (how === 'sack' && T?.qb0 && this.qb !== T.qb0 && !was) { how = 'tackle'; this.res.k = 'run'; this.passing = false; } // the man with the ball on a trick play is a runner
+    this.whistle(how, d, m); this.deadT /= R23.opts.speed || 1; if (!POL.prefs.motion) { this.shake = 0; this.parts = []; } if (!was) v3RememberClip(this);
+    if (this.st === 'dead' && !Tut.on && !this.two && !this.ret && !this.res.oob && ['run', 'pass', 'sack'].includes(this.res.k) && !this.res.td && this.G.to[this.ui.mine] > 0) $('#pre').innerHTML = this.ui.toBtn(true);
+    if (!was && this.st === 'dead' && !Tut.on && v3ValidClip(V3.lastClip)) $('#pre')?.insertAdjacentHTML?.('beforeend', '<button class="tt304-highlight" data-a="v3saveClip|last">Save highlight</button>');
+  },
+  whistle(how, d, m) {
     if (this.st === 'dead') return; const r = this.res, c = this.carrier; this.st = 'dead'; LVUP = 0; this.deadAt = this.t; this.deadT = how === 'inc' ? .7 : WHISTLE; this.how = how; r.oob = how === 'oob' || (how === 'tackle' && !!c && !!d && Math.min(c.y, W - c.y) < 1.3 && (c.y < MID ? d.y > c.y - .2 : d.y < c.y + .2)); // hit on the sideline by a man inside him: he is knocked out of bounds
      let x = how === 'int' ? this.ball.tx : c ? c.x : this.los; if (how === 'td') x = 110; r.y = how === 'inc' ? 0 : Math.round(clamp(x, 0, 110) - this.los); if (how !== 'td' && how !== 'int' && this.los + r.y >= 110) r.y = Math.round(110 - this.los) - 1; if (how === 'td') r.y = 110 - this.los;
     if (how === 'sack' && r.y >= 0) r.y = -1; r.td = how === 'td'; r.tack = d && d.p; r.car = r.k === 'run' ? c.p : undefined; r.yac = this.catchX ? Math.max(0, x - this.catchX) : 0; r.yco = this.hitAt && r.k === 'run' ? Math.max(0, x - this.hitAt) : 0;
@@ -652,13 +676,15 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     if(r.catchStyle&&r.catchStyle!=='clean'&&r.k==='pass'&&how!=='td'&&how!=='int')t+=' · '+r.catchStyle;this.msg = { t, big }; if (how !== 'td') SND.play('whistle');
   },
   finish() {
+    try { hlFinish(this); } catch (e) { console.warn('Highlight', e); }
+    { const G = this.G, n = this.play?.n, r = this.res; if (n && !this.ret && !G.tut && !this.two && r?.k && !this.gave) { const a = (G.sitDay ||= [{}, {}])[G.poss], d = a[n] ||= { n: 0, y: 0 }; d.n++; d.y += r.k === 'int' ? -15 : r.y || 0; } G.milk = 0; } // what each play has done today: js/situations.js
     if (this.ret) return this.endReturn(); const G = this.G, r = this.res; if (r.td && this.changed) G.audTd = 1; if (this.two) { say(G, r.td ? 'Two-point try is good' : 'Two-point try fails', 1); doPat(G, !!r.td, true); return this.reset(); }
     if (this.presser && this.passing && r.k !== 'run') { r.presBy = this.presser.p; r.beat = this.beat?.p; } if (r.k !== 'run') r.cov = this.nearD?.p||r.pbu; if (r.k === 'fum' && !r.car) r.car = this.carrier.p; if (this.nearD == null && r.k === 'pass') r.cov = null; this.ui.lastP = (r.car || r.tgt || this.qb.p).id; const o = { ...r, secs: 0, ret: r.k === 'int' ? r.ret ?? Math.round(expo(6)) : 0 }; this.note(this.gave || r.k === 'run' || r.k === 'fum' && !r.strip ? 'r' : (r.air ?? 0) >= 15 ? 'd' : 's',r.car===this.qb.p&&!r.strip); statPlay(G, o);
     const q = nm(this.qb.p), w = r.tgt && nm(r.tgt); say(G, r.k === 'sack' ? `${nm(r.tack)} sacks ${q} for ${-r.y}` : r.k === 'inc' ? `${q} incomplete${w ? ' to ' + w : ''}${r.miss?' · '+r.miss:''}` : r.k === 'int' ? `${nm(r.by)} intercepts ${q}${r.dtd ? ' and takes it all the way back' : r.ret > 0 ? ` and returns it ${r.ret}` : ''}` : r.k === 'pass' ? `${q} to ${w} for ${r.y}${r.td ? ', touchdown!' : ''}` : r.k === 'fum' ? r.strip ? `${nm(r.tack)} strips ${q}` : `${nm(r.car)} fumbles` : `${nm(r.car)} runs for ${r.y}${r.td ? ', touchdown!' : ''}`, r.td || r.k === 'int' || r.k === 'fum');
     G.running = !(r.k === 'inc' || r.oob || r.td || r.k === 'int' || r.k === 'fum'); const out = applyPlay(G, o); if (out === 'downs') { say(G, 'Turnover on downs'); G.running = false; } if (out === 'safety') { say(G, 'Safety. Two points for the defense', 1); G.running = false; } if (G.newQ) { G.running = false; } G.log.at(-1).sc = [...G.sc]; if(this.ttTimeout&&G.running&&!G.over&&G.to[this.ui.mine]>0){G.to[this.ui.mine]--;G.running=false;SND.play('timeout');toast('Timeout. The clock stops.')} this.ttTimeout=false;this.reset();
   },
   reset0() { this.reset(1); }, // clears a play without moving the game on
-  reset(quiet) { LVUP = 0; this.noRun = 0; if (this.D) this.D = dRow(); this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.spun = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.gather = 0; this.sure = 0; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.carry = 0; this.soon = 0; this.stepOut = false; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.slipT = 0; this.slipAt = null; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
+  reset(quiet) { this.hail = null; this.clearTrick(); LVUP = 0; this.noRun = 0; if (this.D) this.D = dRow(); this.dv = null; this.sideways = 0; this.edge = null; this.slot = null; this.space = 0; this.sch = ''; this.ir = 0; this.broke = 0; this.brokeAt = null; this.box = 0; this.light = 0; this.keys = {}; this.handed = 0; this.early = 0; this.scram = 0; this.spun = 0; this.nextJ = 0; this.chain = 0; this.lastJ = -9; this.edgeAt = null; this.gather = 0; this.sure = 0; this.lastMove = null; this.lastJDir = 0; this.lastFake = -9; this.cutSlip = false; this.jukeDur=0; this.carry = 0; this.soon = 0; this.stepOut = false; this.ghosts = []; this.hitAt = null; this.turnA = 0; this.layAt = null; this.catchX = null; this.wonAt = null; this.presser = this.beat = null; this.t0 = 0; this.pt = 0; this.jukeT = 0; this.cutT = 0; this.slipT = 0; this.slipAt = null; this.hes = null; this.hv = null; this.burst = 0; this.nearD = null; this.gotAt = 0; this.path = 0; this.hole = null; this.rac = 0; if (!quiet) this.ui.next(); },
   // ---- kicking: the first tap stops the power bar, the second stops the swinging arrow ----
   kick(kind) {
     const G = this.G, xp = kind === 'xp', d = xp ? (L.college?20:33) : fgDist(G), o = G.tm[G.poss], D = G.tm[1 - G.poss], k = o.lu.K[0], x = 120 - d, ks = this.kit[G.poss], kd = this.kit[1 - G.poss], v = this.wide();
@@ -666,8 +692,10 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const M = (p, sd, x, y, r) => ({ p, sd, x, y, hx: x, hy: y, vx: 0, vy: 0, fx: 0, stun: 0, r, face: sd ? -1 : 1, spr: manSprites(sd ? kd : ks, p.sk || 0, r === 'OL' || r === 'DL') });
     this.ents = [...[...o.ol, o.lu.TE[0], ...o.lu.RB].map((p, i) => M(p, 0, x + 6.6, MID + (i - 3.5) * 1.7, 'OL')), ...[...D.lu.DL, ...D.lu.LB].map((p, i) => M(p, 1, x + 8.4, MID + (i - 3) * 2, 'DL')), M(o.lu.WR[0], 0, x + .3, MID - .8, 'H'), M(k, 0, x - 2.6, MID + 1.4, 'K')]; this.kicker = this.ents.at(-1);
     this.carrier = null; this.play = null; this.ball = null; this.st = 'kick'; this.msg = null; if (Math.abs(this.cam - this.K.cam) > 45) this.cam = this.K.cam; this.ui.hud();
+    if (kind !== 'punt' && handsOff()) this.K.auto = { good: chance(xp ? clamp((L.college ? .93 : .9) + o.e(k, 'kac') * .009, 0, .99) : fgProb(o, d, G)) }; // you only play the offense: the kick is the kicker's own
   },
   kickTap() {
+    if (this.K.auto) return;
     if (this.K.kind === 'punt') return this.puntTap();
     const K = this.K; if (this.st !== 'kick' || K.t < .35) return; if (K.ph === 0) { K.ph = 1; K.t = .1; SND.play('power'); K.cam = Math.max(K.cam, 125 - this.wide()); } // look at the posts while aiming
     else if (K.ph === 1) { K.ph = 2; K.t = 0; this.toKicker(); const reach = K.rng * (.45 + K.p * .6); K.off = (K.a + K.wind * .2 + gauss(0, (11 - K.acc) * .1)) * Math.max(.75, K.d / 38); K.short = reach < K.d; K.good = !K.short && Math.abs(K.off) < POST; K.dur = .75 + K.d * .017; K.end = K.short ? 120 - (K.d - reach) - 1 : 122; }
@@ -675,8 +703,9 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
   // The moment the foot meets the ball.
   struck(punt) { const K = this.K; if (K.ph === 2 && K.t >= KICK_T && !K.hit) { K.hit = 1; SND.play('kick'); buzz(20); this.thump(K.x, MID - (punt ? .6 : 0)); } },
   kickUpdate(dt) {
-    if (this.K.kind === 'punt') return this.puntUpdate(dt);
-    const K = this.K, me1 = this.kicker; K.t += dt; if (K.ph === 0) { K.pt += dt * (1.05 + kickLv() * .12); const c = K.pt % 2; K.p = c < 1 ? c : 2 - c; } if (K.ph === 1) K.a = Math.sin(K.t * (3.4 - K.acc * .13 + kickLv() * .3) * clamp(.9 + (K.d - 33) * .02, .9, 1.5)) * 7;
+    const K = this.K; if (K.auto && K.ph === 0 && K.t > .9) { K.ph = 2; K.t = 0; this.toKicker(); K.good = K.auto.good; K.short = !K.good && K.d > K.rng; K.off = K.good ? rnd(-.6, .6) * POST : (chance(.5) ? 1 : -1) * (POST + rnd(.3, 2.5)); K.dur = .75 + K.d * .017; K.end = K.short ? 120 - Math.min(8, K.d - K.rng) - 1 : 122; }
+    if (K.kind === 'punt') return this.puntUpdate(dt);
+    const me1 = this.kicker; K.t += dt; if (K.ph === 0) { K.pt += dt * (1.05 + kickLv() * .12); const c = K.pt % 2; K.p = c < 1 ? c : 2 - c; } if (K.ph === 1) K.a = Math.sin(K.t * (3.4 - K.acc * .13 + kickLv() * .3) * clamp(.9 + (K.d - 33) * .02, .9, 1.5)) * 7;
     if (K.ph === 2) { const run = K.t < KICK_T ? 1 : 0; me1.vx = run * 5.1; me1.vy = run * -2.9; me1.x += me1.vx * dt; me1.y += me1.vy * dt; this.struck(); if (K.t > KICK_T) { const v = this.wide(), k = clamp((K.t - KICK_T) / K.dur, 0, 1), bx = K.x + (K.end - K.x) * k; K.cam = Math.max(K.cam, clamp(bx - v * .45, -5, 125 - v)); } for (const e of this.ents) if (e !== me1 && e.r !== 'H') e.x += (e.sd ? -.5 : .25) * dt; }
     if (K.ph === 2 && K.t > K.dur + KICK_T && !K.said) { K.said = 1; this.msg = { t: K.good ? "It's good!" : K.short ? 'Short!' : K.off>0?'Wide left!':'Wide right!', big: K.good ? 1 : -1 }; SND.play(K.good ? 'good' : !K.short && Math.abs(K.off) < POST + .45 ? 'doink' : 'miss'); }
     if (K.ph === 2 && K.t > K.dur + KICK_T + 1.1) { const G = this.G; this.st = 'idle'; if (K.kind === 'xp') { rec(G, K.k, 'xpa'); if (K.good) rec(G, K.k, 'xpm'); else say(G, `${nm(K.k)} misses the extra point`); doPat(G, K.good); } else doFg(G, K.good, K.d); G.running = false; this.msg = null; this.ents = []; this.reset(); }

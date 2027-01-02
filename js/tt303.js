@@ -93,7 +93,6 @@ ACT.tt303start=s231Position(v=>{if(L||!UI.nw?.real)return;UI.nw.today=+v===1;UI.
 {const old=ACT.r23roster;ACT.r23roster=k=>{if(k==='fiction'&&UI.nw)UI.nw.today=false;return old(k)}}
 {const old=ACT.begin;ACT.begin=()=>{try{return old()}catch(e){console.error(e);if(L&&!L.live){L=null;UI.step='setup';titleScreen()}nope('Could not create the career: '+e.message)}}}
 {const old=advance;advance=function(){const a=old();if(L.ttToday&&L.year===2026&&L.week===16&&L.phase==='reg'&&!myGame())return a.map(x=>x.includes('data-a="bye"')?btn('bye','Finish Week 16','go'):x);return a}}
-{const old=F.dead;F.dead=function(...a){const out=old.apply(this,a);if(this.st==='dead'&&!Tut.on&&!this.two&&!this.ret&&!this.res.oob&&['run','pass','sack'].includes(this.res.k)&&!this.res.td&&this.G.to[this.ui.mine]>0){$('#pre').innerHTML=this.ui.toBtn(true)}return out}}
 {const old=Game.act.timeout;Game.act.timeout=function(){if(F.st==='dead'&&F.on&&!Tut.on&&F.G===Game.G&&!F.ttTimeout&&!F.two&&!F.ret&&!F.res.oob&&['run','pass','sack'].includes(F.res.k)&&!F.res.td&&Game.G.to[Game.mine]>0){F.ttTimeout=true;$('#pre').innerHTML='<button disabled>Timeout requested</button>';return}return old.call(this)}}
 ttCompressLegacy();
 R23.version='4.10.11';render();

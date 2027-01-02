@@ -46,8 +46,6 @@ function hlFinish(F) {
   const o = V3.open; V3.open = null; if (!o || F.reel !== o.reel) return; const c = v3ClipCapture(F, 1); if (!c) return; o.clip.frames = c.frames; o.clip.x = c.x;
   const list = v3Clips(), i = list.findIndex(x => x.id === o.clip.id); if (i >= 0) { list[i] = o.clip; hlKeep(list); }
 }
-{ const old = F.dead; F.dead = function (...a) { const was = this.st === 'dead', out = old.apply(this, a); if (!was) v3RememberClip(this); return out; }; }
-{ const old = F.finish; F.finish = function (...a) { try { hlFinish(this); } catch (e) { console.warn('Highlight', e); } return old.apply(this, a); }; }
 { const old = Game.start; Game.start = function (...a) { V3.lastClip = V3.bestClip = V3.open = null; return old.apply(this, a); }; }
 
 // ---- keeping them ----

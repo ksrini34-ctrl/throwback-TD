@@ -312,9 +312,6 @@ Game.act.fg=function(){if(v2OnlyOffense()&&!Game.kickOk())return nope('A field g
 {const old=Game.hud;Game.hud=function(){old.call(this);if(!Tut.on&&this.G&&v2OnlyOffense()&&!this.kickOk())for(const b of document.querySelectorAll('#sb [data-a="fg"]'))b.remove();};}
 {const old=Game.line;Game.line=function(two){const G=this.G;if(two||Tut.on||!handsOff()||G.dn>3)return old.call(this,two);this.clock();this.paid=1;if(!this.lastKick()||this.saveTime())return old.call(this,two);if(G.q>3)return this.sendKick();const d=fgDist(G),ok=chance(this.kickOdds());doFg(G,ok,d);toast(ok?`Field goal good from ${d}`:`Field goal missed from ${d}`);SND.play(ok?'good':'miss');G.running=false;this.next();};}
 // The kick plays out by itself, with the same odds as a simulated one.
-{const old=F.kick;F.kick=function(kind){old.call(this,kind);const K=this.K,o=this.G.tm[this.G.poss];if(kind!=='punt'&&handsOff())K.auto={good:chance(kind==='xp'?clamp((L.college?.93:.9)+o.e(K.k,'kac')*.009,0,.99):fgProb(o,K.d,this.G))};};}
-{const old=F.kickTap;F.kickTap=function(){if(!this.K.auto)return old.call(this);};}
-{const old=F.kickUpdate;F.kickUpdate=function(dt){const K=this.K;if(K.auto&&K.ph===0&&K.t>.9){K.ph=2;K.t=0;this.toKicker();K.good=K.auto.good;K.short=!K.good&&K.d>K.rng;K.off=K.good?rnd(-.6,.6)*POST:(chance(.5)?1:-1)*(POST+rnd(.3,2.5));K.dur=.75+K.d*.017;K.end=K.short?120-Math.min(8,K.d-K.rng)-1:122;}return old.call(this,dt);};}
 {const old=Game.act.punt;Game.act.punt=function(){if(!handsOff())return old();const G=Game.G;if(F.st!=='idle')return;SND.play('kick');toast(doPunt(G));G.running=false;Game.next();};}
 // Kick and Sim kick would be the same button.
 {const old=Game.choices;Game.choices=function(a,...x){if(!handsOff())return old.call(this,a,...x);const xp=a.some(c=>c[0]==='simxp'&&c[3]);return old.call(this,a.filter(c=>c[0]!=='simfg'&&c[0]!=='simxp').map(c=>c[0]==='xp'&&xp?[c[0],c[1],c[2],true]:c),...x);};}
