@@ -49,7 +49,9 @@ const Cloud = {
     return this.lock('td-cloud-auth', async () => {
       s = this.read(this.SESS); if (!s?.refresh) throw Object.assign(Error('Signed out'), { out: true }); if (s.until - Date.now() > 60000) return s.access;
       try { const d = await this.api('/auth/v1/token?grant_type=refresh_token', { auth: false, body: { refresh_token: s.refresh } }); this.keep(d); return d.access_token; }
-      catch (e) { if (!e.offline && e.status !== 429) { this.write(this.SESS, { user: s.user }); e.out = true; } throw e; }
+      catch (e) {
+        // Another tab may have renewed it a moment ago, and what it wrote reaches this one a little late.
+        if (!e.offline && e.status !== 429) { await new Promise(r => setTimeout(r, 300)); const t = this.read(this.SESS); if (t?.refresh && t.refresh !== s.refresh) return t.access; this.write(this.SESS, { user: s.user }); e.out = true; } throw e; }
     });
   },
   async pack(raw) { const b = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()), a = []; for (let i = 0; i < b.length; i += 32766) a.push(btoa(String.fromCharCode.apply(null, b.subarray(i, i + 32766)))); return a.join(''); },

@@ -33,7 +33,7 @@ const PG = { next: null, last: null };
   const G = this.G; for (const id of G?.gutted || []) { const p = P(id); if (p?.inj) p.inj.play = 0; } if (G) { G.gutted = []; G.ask = []; }
   PG.next = G && !G.tut && !POL.batch ? { sc: [...G.sc], log: [...G.log], mine: this.mine } : null; PG.last = null; const r = old.apply(this, a);
   // a finish with a screen of its own (exhibition, challenges) keeps it and gets a button to the report
-  if (PG.next && !LV.on) { const x = PG.next; PG.next = null; PG.last = { ...x, B: { h: G.h, a: G.a, sc: [...G.sc], line: G.line, x: 'Final', ...boxLines(G, id => G.tm[POS.some(k => G.tm[1].lu[k].some(p => String(p.id) === String(id))) ? 1 : 0].tid) } }; const at = $('#sheet footer.v2foot') || $('#sheet .dlg .row'); at?.insertAdjacentHTML?.('beforeend', '<button class="v2btn" data-a="pgreport|back">Game report</button>'); }
+  if (PG.next && !LV.on && L) { const x = PG.next; PG.next = null; PG.last = { ...x, B: { h: G.h, a: G.a, sc: [...G.sc], line: G.line, x: 'Final', ...boxLines(G, id => G.tm[POS.some(k => G.tm[1].lu[k].some(p => String(p.id) === String(id))) ? 1 : 0].tid) } }; const at = $('#sheet footer.v2foot') || $('#sheet .dlg .row'); at?.insertAdjacentHTML?.('beforeend', '<button class="v2btn" data-a="pgreport|back">Game report</button>'); }
   return r;
 }; }
 const realBox = boxCard;
