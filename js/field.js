@@ -690,7 +690,6 @@ const l = Math.hypot(dx, dy) || 1, gain = (l <= 110 ? l * 1.9 : 209 + (l - 110) 
     const pre = this.st === 'pre', set = pre && !this.ret; if (this.st === 'kick') this.drawKickGround();
     if (set && !this.ret) this.drawRoutes(); else if (this.path && this.st === 'live') { g.globalAlpha = .45; this.drawRoutes([this.rb]); g.globalAlpha = 1; } if (this.ents.length && this.st !== 'kick' && this.rb && this.canGive() && (set || !pre)) this.drawCircle(this.rb);
     if (this.st === 'air') { const b = this.ball; g.fillStyle = 'rgba(0,0,0,.32)'; g.fillRect(this.sx(b.x) - 2, this.sy(b.y), 5, 2); this.mark(b.tx, b.ty, '#ffe14d'); }
-    if (this.st === 'live' && this.passing && !this.scram && this.carrier === this.qb && this.def.some(d => !d.eng && !(d.stun > 0) && this.dist(d, this.qb) < 3.2)) this.loop2(this.sx(this.qb.x) - 1, this.sy(this.qb.y), 15, 10, Math.floor(this.t * 9) % 2 ? '#ff5a4a' : '#ffb347'); // a free rusher is almost there: throw it or run
     if (this.aim?.on && this.st === 'live') this.drawAim(1);
     if (this.how === 'inc' && this.st === 'dead' && this.ball) this.mark(this.ball.tx, this.ball.ty, '#ff3b2f');
     const who = this.st === 'air' ? null : this.st === 'kick' ? this.kicker : this.st === 'idle' ? null : this.carrier; if (who && !who.sd && this.st === 'live') this.ring(who, '#ffffff');

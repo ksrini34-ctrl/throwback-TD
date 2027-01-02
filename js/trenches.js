@@ -1,5 +1,5 @@
 // On-field play and the trenches (4.4.0): tight flats, a coordinator who goes back to what works, punishing one-sided play, weak spots, pressure
-// warnings and more happening up front. Loads after everything that touches the field and the sim.
+// and more happening up front. Loads after everything that touches the field and the sim.
 
 // ==== one-sided play ====
 // The other half of noRun: hardly ever throwing. 0 at 40% passes or better, up to 1 at 20% or less. A lead late in the game may be run out.
@@ -89,9 +89,9 @@ function callLean(G) {
 { const old = F.take; F.take = function (b) { this.G.runCall = this.play?.run || 'inside'; return old.call(this, b); }; }
 
 // ==== up front ====
-// Their best rusher lines up on the weaker of your tackles, and you are told.
+// Their best rusher lines up on the weaker of your tackles.
 { const old = F.setup; F.setup = function (...a) {
-  const r = old.apply(this, a), G = this.G; this.pw = 0; this.fl = null; if (G.tut) return r;
+  const r = old.apply(this, a), G = this.G; this.fl = null; if (G.tut) return r;
   const b = this.rb, side = Math.sign(b.y - MID) || 1, lbs = this.def.filter(e => e.r === 'LB' && !e.rush && !e.spy), man = this.def.find(e => e.man === b && !e.rush) || lbs.sort((p, q) => (q.y - p.y) * side)[0];
   if (man && this.gl < .3) { man.x = man.hx = Math.min(man.x, this.los + 3); man.y = man.hy = clamp(b.y + side * 2.5, 3, W - 3); if (man.zone) man.zone = { ...man.zone, y: man.y, x: Math.min(man.zone.x, this.los + 4) }; }
   if (this.stunt) return r;
@@ -99,8 +99,6 @@ function callLean(G) {
   if (!lo || lo === hi || lo.y > MID - 3 || hi.y < MID + 3) return r;
   const weakLo = lt.pb <= rt.pb, want = weakLo ? lo : hi, other = weakLo ? hi : lo;
   if (other.pr > want.pr + .2) for (const k of ['x', 'y', 'hx', 'hy']) [lo[k], hi[k]] = [hi[k], lo[k]];
-  const best = lo.pr > hi.pr ? lo : hi, ol = weakLo ? lt : rt; this.weak = best.pr - ol.pb > 4.3 ? { d: best, o: ol } : null;
-  if (this.weak) { const j = G.saidWeak || (G.saidWeak = {}); if (!j[ol.p.id]) { j[ol.p.id] = 1; say(G, `Mismatch: ${nm(best.p)} against ${nm(ol.p)}`); } }
   return r;
 }; }
 // A rusher in his face spoils the throw, and a lineman in the lane can knock it down.
@@ -109,36 +107,33 @@ function callLean(G) {
   if (hit) { tx += gauss(0, 1.6); ty += gauss(0, 1.4); }
   const dx = tx - q.x, dy = ty - q.y, len = Math.hypot(dx, dy) || 1;
   old.call(this, tx, ty, ...a);
-  if (hit) { this.res.press = true; this.say(hit, 'Hit him!', '#ff7669'); buzz(35); this.shake = 1.5; }
+  if (hit) this.res.press = true;
   if (!live || this.st !== 'air') return;
   const bat = this.def.find(e => { if (e.r !== 'DL' || e.stun > 0) return false; const ax = e.x - q.x, ay = e.y - q.y, along = (ax * dx + ay * dy) / len; return along > .5 && along < 3.8 && Math.abs(ax * dy - ay * dx) / len < .8; });
   if (bat && chance(clamp(.07 + ((bat.p.ht || 75) - 75) * .012 + (bat.pr - 6) * .01, .02, .15))) { this.res.pbu = bat.p; this.nearD = bat; this.say(bat, 'Batted!', '#ff7669'); SND.play('shed'); this.dust(bat, 6); this.incomplete('Batted down at the line'); }
-}; }
-{ const old = F.engage; F.engage = function (dt, running) {
-  old.call(this, dt, running); if (this.G.tut || !this.passing || this.st !== 'live') return;
-  for (const d of this.def) if (d.r === 'DL' && d.free === this.pt && !d.called && (d.won || 0) > 0) { d.called = 1; this.say(d, 'Beat his man!', '#ff9a8a'); this.dust(d, 5); }
 }; }
 { const old = F.runBlock; F.runBlock = function (o, d, t) {
   const was = d.stun > 0, r = old.call(this, o, d, t); if (!was && d.stun >= 1.5 && o.r === 'OL') { this.say(o, 'Pancake!', '#7af09a'); this.shake = 1; }
   else if (d.drv < 0) this.say(d, 'Blew it up!', '#ff9a8a'); return r;
 }; }
 
-// ==== pressure warnings ====
+// ==== pressure ====
+// No rings, arrows or words: the screen just dims as a rusher closes on the quarterback, more the closer he is.
 { const old = F.draw; F.draw = function () {
-  old.call(this); const G = this.G, VW = this.VW; if (!G || G.tut || !this.def || !this.qb || typeof LV !== 'undefined' && LV.on && LV.watching) return; // the warnings belong to the person playing
-  if (this.st === 'pre') {
-    const blitz = this.def.some(e => e.r === 'LB' && e.x < this.los + 3.1) && this.gl < .3;
-    if (blitz) this.text('BLITZ LOOK', VW / 2, 66, '#ff9a8a', 18);
-    if (this.weak) { this.ring(this.weak.d, '#ff5a4a'); this.text('Watch your ' + (this.weak.o === this.ol[0] ? 'left' : 'right') + ' side', VW / 2, blitz ? 86 : 66, '#ffd23f', 14); }
-    return;
+  old.call(this); const G = this.G; if (!G || G.tut || !this.def || !this.qb || typeof LV !== 'undefined' && LV.on && LV.watching) return; // only for the person playing
+  let want = 0;
+  if (this.st === 'live' && this.passing && this.carrier === this.qb && !this.scram) for (const e of this.def) {
+    const d = this.dist(e, this.qb), free = !e.eng && !(e.stun > 0);
+    if (free && d < 2.6) { want = .45; break; } if (free ? d < 5 : e.eng && e.et < .45 && d < 4.5) want = .25;
   }
-  if (this.st !== 'live' || !this.passing || this.carrier !== this.qb || this.scram) { this.pw = 0; return; }
-  const q = this.qb; let near = null, nd = 99, soon = false;
-  for (const e of this.def) { const d = this.dist(e, q); if (!e.eng && !(e.stun > 0)) { if (d < nd) { nd = d; near = e; } } else if (e.eng && e.et < .45 && d < 4.5) soon = true; }
-  const level = nd < 2.6 ? 2 : nd < 5 || soon ? 1 : 0; if (!level) { this.pw = 0; return; }
-  const g = this.g, flash = level === 2 ? .45 + .35 * Math.abs(Math.sin(this.t * 14)) : .3;
-  g.fillStyle = `rgba(255,60,40,${flash})`; const w = level === 2 ? 10 : 5; g.fillRect(0, 0, VW, w); g.fillRect(0, VH - w, VW, w); g.fillRect(0, 0, w, VH); g.fillRect(VW - w, 0, w, VH);
-  if (near && nd < 5) { this.ring(near, '#ff3b2e'); const up = near.y < q.y; this.text(up ? '▲' : '▼', this.sx(q.x), this.sy(q.y) + (up ? -34 : 24), '#ff5a4a', 20); }
-  this.text(level === 2 ? 'GET IT OUT!' : nd < 5 ? 'PRESSURE!' : 'POCKET CLOSING', VW / 2, 66, level === 2 ? '#ff5a4a' : '#ffd23f', level === 2 ? 24 : 18);
-  if (level > (this.pw || 0)) buzz(level === 2 ? 30 : 12); this.pw = level;
+  this.pw = this.st === 'live' ? (this.pw || 0) + (want - (this.pw || 0)) * .18 : 0;
+  if (this.pw > .01) { this.g.fillStyle = `rgba(0,0,0,${this.pw.toFixed(2)})`; this.g.fillRect(0, 0, this.VW, VH); }
+}; }
+
+// ==== faster passes ====
+// The ball gets there in PASS_TIME of the old time. Arm strength counts as it did. Defenders break on it sooner too, so catches are not much easier.
+const PASS_TIME = .76;
+{ const old = F.airTime; F.airTime = function (d, bullet) { return old.call(this, d, bullet) * PASS_TIME; }; }
+{ const old = F.defend; F.defend = function (e, dt, running) { // they break on it sooner and close faster while it is in the air
+  const fresh = e.br === undefined, spd = e.spd; if (this.st === 'air' && !this.hail) e.spd = spd * 1.18; old.call(this, e, dt, running); e.spd = spd; if (fresh && e.br > 0) e.br *= PASS_TIME * .6;
 }; }
