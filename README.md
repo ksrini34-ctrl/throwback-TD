@@ -716,3 +716,14 @@ See docs/HISTORY.md for the original historical release notes, with duplicated l
 
 ## Situation plays, backups and exhibition moments (4.2, build 4.7.0)
 - js/situations.js: the `SIT` list (Hail Mary and the others), the coach's own calls (`sitWeight`, `SIT_OFTEN`), backups in a blowout (`G.bench`, `side()` is wrapped) and the moments (`SIT_FIRST`, `bsNeed`). Test: node tests/situations-browser.cjs
+
+## Checking a release
+
+- `node tests/run.cjs` is the short check before a release: 18 tests, about 3 minutes. `node tests/run.cjs all` runs everything, `rules`, `browser` and `online` one kind, and `failed` what failed last time. The head of `tests/run.cjs` says what it needs (Playwright, a local Postgres, a checkout of the live version in `OLD`). A test that cannot run is listed as not run, and the check then does not pass.
+- Chance is fixed: rule tests use one seed (`SEED=2` tries another), so a failure means the game or the test changed. `SOFT=1` goes on after a failed check.
+- Browser tests use `tests/page.cjs`: accounts are on, as on the real site, but nothing outside this computer is reached.
+
+## The testing site and the real database
+
+- `js/cloud-config.js` picks the database by address. Only `LIVE_SITES` uses the real one. A new address for the real site has to be added there. `api/league.js` follows the same file. `tests/address.cjs` checks it.
+- `node supabase/testing.cjs https://<testing site> > /tmp/testing.sql` writes everything a new testing database needs, in order. New SQL files have to be added to its list.
