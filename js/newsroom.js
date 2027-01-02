@@ -126,7 +126,7 @@ function nwToday(d, N, add) {
   const y = nwYou(); if (reg && !L.online && y?.st?.gp > 1 && y.tid >= 0) { const qb = Object.values(L.pl).filter(p => p.pos === 'QB' && p.tid >= 0 && p.st?.gp), at = f => [...qb].sort((a, b) => f(b) - f(a)).indexOf(y) + 1, i = at(p => p.st.py || 0), j = at(p => p.st.ptd || 0), g = N.days.flatMap(q => q.g).filter(g => g.e === d.e && (g.h === y.tid || g.a === y.tid))[0], l = g && nwBox(g, N).find(x => x.p === y); add('you', 'race', 21, i <= 5 ? `${full(y)} is among the best passers in ${L.college ? 'the country' : 'the league'}` : i <= qb.length / 3 ? `${full(y)} is making a name in ${T(y.tid).city}` : `Where ${full(y)} stands after ${d.w}`, [`${full(y)} is ${i}${sfx(i)} in passing yards and ${j}${sfx(j)} in touchdown passes among ${qb.length} quarterbacks.`, `This season: ${seasonLine(y)}.${l ? ` The last game: ${l.l}.` : ''}`], { t: [y.tid], who: y.id, art: nwMan(y), mine: 1 }); }
 }
 // The months without games: the champion, the awards once they are out, the favorites before Week 1.
-const nwSealed = () => { const n = L.night; return L.college ? !!L.college.awardNightPending : !!n && n.y === L.year && !n.done && n.i < n.list.length && !L.online && (L.phase === 'post' || nightOn() && v2Franchise()); };
+const nwSealed = () => false; // winners are public as soon as the season ends, ahead of awards night
 function nwQuiet(e, N) {
   const out = [], w = e ? 'Offseason' : 'Preseason', add = (id, c, s, h, p, x) => out.push({ id: `q${e}-${id}`, e, w, c, s, h, p: p.filter(Boolean), t: [], ...x });
   if (e) {

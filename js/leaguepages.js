@@ -136,7 +136,7 @@ function lpPower() {
 // ---- awards ----
 const LP_COL = { 'Heisman Trophy': ['Heisman', 'mvp'], 'Quarterback of the Year': ['Best quarterback', 'off'], 'Running Back of the Year': ['Best running back', 'shirt'], 'Receiver of the Year': ['Best receiver', 'star'], 'Defensive Player of the Year': ['Best defender', 'def'], 'Lineman of the Year': ['Best lineman', 'block'] };
 const LP_WHAT = { MVP: 'The best season in the league', 'Offensive player': 'The best season on offense', 'Defensive player': 'The best season on defense', Coach: 'Got the most out of his roster', 'General manager': 'Built the best team for the money', 'Offensive rookie': 'The best first season on offense', 'Defensive rookie': 'The best first season on defense', 'Comeback player': 'Back after a long injury', Blocker: 'The best season on the offensive line' };
-const lpSealed = () => { const N = L.night; return L.college ? L.college.stage === 'complete' && !!L.college.awardNightPending : !!N && N.y === L.year && (L.phase === 'post' || nightOn() && v2Franchise() && !lpOnline()) && !N.done && N.i < N.list.length; };
+const lpSealed = () => false; // winners are public as soon as the season ends, ahead of awards night
 let LP_RACE = {}; // counted once a week, not on every redraw
 function lpRace() { // { live, y, list: [{ k, n, art, a: [candidate] }] }. a candidate: id or c (a coach), n, pos, tid, st, why, pts, fv
   if (L.college) {

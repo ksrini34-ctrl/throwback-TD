@@ -1,3 +1,8 @@
+## 4.4 (build 4.10.7): more varied simulated games, award winners before awards night
+
+- Games the computer plays by itself (NFL) are closer to real scoring and vary more: shootouts, slugfests and upsets. See SIM_REAL in js/sim.js. Online leagues use it from their next sim.
+- When the regular season ends the award winners are shown, and the league pages list them. Awards night still comes later.
+
 ## 4.4 (build 4.10.6): Real NFL My Career, 2028 draft class, Pro Bowls and My awards
 
 My Career can be started in the real NFL, drafted in 2027. The 2028 class is real. Pro Bowls show on the awards pages and My Career has a My awards page. After "Go for it" you can still punt or kick before the snap. Tapping a button no longer jumps the page to the top. No database step.
