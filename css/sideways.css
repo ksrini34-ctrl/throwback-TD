@@ -88,4 +88,18 @@
  /* An online league has more tabs than fit beside a page: they are one tap away, on Home. */
  .td-phone .otpage>.foswaps{display:none}.td-phone .fopage:has(>.fofoot>:nth-child(2)) .focap{display:none}
  .td-phone .occhat{min-height:170px}.td-phone .hta .hto{grid-template-columns:repeat(4,minmax(0,1fr))}
+ /* ---- rows of choices keep their own height, and the tabs take the whole row when the page has no buttons ---- */
+ .td-phone .pg .tabs{height:auto;overflow:auto hidden;scrollbar-width:none}.td-phone #mc.gp main .tabs button{flex:1 1 auto;min-width:0;padding:0 .7rem}
+ .td-phone #mc.gp.mcgrid:has(>.gptabs):not(:has(>:is(footer,.v2foot))){grid-template:"nav head head save" auto "nav tabs tabs tabs" auto "nav main main main" minmax(0,1fr)/var(--rail) minmax(0,1fr) auto auto}
+ .td-phone #mc.gp>header,.td-phone #mc.gp>header>*{min-width:0}
+ /* ---- the trade deadline clock takes the place of the page's name ---- */
+ .td-phone .fohead:has(.ddchip) .foh1>div,.td-phone .fohead .ddchip small{display:none}.td-phone .fohead:has(.ddchip) .foh1{flex:none}.td-phone .fohead .ddchip b{font-size:22px}
+ .td-phone :is(.fo,#_) .fofoot:has(>:nth-child(3))>button{padding-inline:9px}
+ /* ---- pop-ups stay clear of the camera, and a message clear of their buttons ---- */
+ .td-phone #modal:has(#sheet:not(.full)){padding-inline:var(--nl) var(--nr);box-sizing:border-box}
+ .td-phone #modal:not([hidden]):has(.dlg)~#toast{top:calc(6px + env(safe-area-inset-top));bottom:auto;padding-block:8px}
+ .td-phone #mc.gp:not(#_)>header h1{overflow:hidden;text-overflow:ellipsis}
+ .td-phone .hshero:has(~.v2body .uinextrow)>div:before{height:19vh}
+ .td-phone #hs .hsquick .hscopy b{font-size:17px;line-height:1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .td-phone #warn{padding-inline:calc(14px + var(--nl)) calc(14px + var(--nr))}.td-phone #warn button{flex:none;width:auto;padding-inline:12px;white-space:nowrap}
 }

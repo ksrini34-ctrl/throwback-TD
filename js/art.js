@@ -30,34 +30,41 @@ const rgba = c => { const n = parseInt(c.slice(1), 16); return (0xff000000 | (n 
 // A small painter for one frame. part() takes capsules [x, y, x2, y2, r, r2, colour, flat] in units and draws them as one body part:
 // first a thin dark edge wherever it lies over what is already there, then the fill, lit on top and shaded underneath.
 function painter(w, h, R, place) {
-  const W = w * R, H = h * R, buf = new Uint32Array(W * H), tones = {}, edge = rgba('#141a30');
+  const W = w * R, H = h * R, buf = new Uint32Array(W * H), tones = {}, edge = rgba('#141a30'); let bx0 = W, bx1 = 0, by0 = H, by1 = 0; // the corner of the sheet that has anything on it
   const tone = c => tones[c] || (tones[c] = [rgba(mix(c, '#000000', .24)), rgba(c), rgba(mix(c, '#ffffff', .24))]);
-  const pass = (s, grow, put) => {
-    const [x1, y1] = place(s[0], s[1]), [x2, y2] = place(s[2], s[3]), r1 = s[4], r2 = s[5] ?? r1, m = Math.max(r1, r2) + grow, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
-    for (let y = Math.max(0, Math.floor((Math.min(y1, y2) - m) * R)); y < Math.min(H, Math.ceil((Math.max(y1, y2) + m) * R)); y++) for (let x = Math.max(0, Math.floor((Math.min(x1, x2) - m) * R)); x < Math.min(W, Math.ceil((Math.max(x1, x2) + m) * R)); x++) {
-      const px = (x + .5) / R, py = (y + .5) / R, t = L ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)) : 0, ox = px - x1 - dx * t, oy = py - y1 - dy * t, r = r1 + (r2 - r1) * t, d = Math.hypot(ox, oy);
-      if (d <= r + grow) put(y * W + x, (-ox * .35 - oy * .94) / r);
-    }
+  // s: one capsule. c: its three tones, or nothing for the dark edge. This is the busiest loop of the whole game on a phone, so it is written out flat: no square roots, no calls inside.
+  const pass = (s, grow, c) => {
+    const [x1, y1] = place(s[0], s[1]), [x2, y2] = place(s[2], s[3]), r1 = s[4], r2 = s[5] ?? r1, m = Math.max(r1, r2) + grow, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy, flat = s[7], dr = r2 - r1;
+    const xa = Math.max(0, Math.floor((Math.min(x1, x2) - m) * R)), xb = Math.min(W, Math.ceil((Math.max(x1, x2) + m) * R)), yb = Math.min(H, Math.ceil((Math.max(y1, y2) + m) * R));
+    const ya = Math.max(0, Math.floor((Math.min(y1, y2) - m) * R)); if (c) { bx0 = Math.min(bx0, xa); bx1 = Math.max(bx1, xb); by0 = Math.min(by0, ya); by1 = Math.max(by1, yb); }
+    for (let y = ya; y < yb; y++) { const qy = (y + .5) / R - y1; for (let x = xa, i = y * W + xa; x < xb; x++, i++) {
+      if (!c && !buf[i]) continue; const qx = (x + .5) / R - x1; let t = L ? (qx * dx + qy * dy) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const ox = qx - dx * t, oy = qy - dy * t, r = r1 + dr * t, g = r + grow;
+      if (ox * ox + oy * oy <= g * g) { if (!c) buf[i] = edge; else if (flat) buf[i] = c[1]; else { const lit = (-ox * .35 - oy * .94) / r; buf[i] = c[lit > .42 ? 2 : lit < -.34 ? 0 : 1]; } }
+    } }
   };
   return {
     part(list, sep = 1) {
-      if (sep) for (const s of list) pass(s, Math.max(.34, 1 / R), i => { if (buf[i]) buf[i] = edge; });
-      for (const s of list) { const c = tone(s[6]); pass(s, 0, (i, lit) => { buf[i] = c[s[7] ? 1 : lit > .42 ? 2 : lit < -.34 ? 0 : 1]; }); }
+      if (sep) for (const s of list) pass(s, Math.max(.34, 1 / R));
+      for (const s of list) pass(s, 0, tone(s[6]));
     },
-    // sink: rows the picture has to move down so that its lowest pixel sits just above unit row `floor`
-    done(floor, up = 0) {
-      let shift = 0; if (floor !== undefined) { let low = H - 1; while (low > 0 && !buf.subarray(low * W, (low + 1) * W).some(v => v)) low--; shift = floor * R - 1 - low - Math.round(up * R); }
+    // sink: rows the picture has to move down so that its lowest pixel sits just above unit row `floor`. left: the same picture mirrored.
+    done(floor, up = 0, left) {
+      let shift = 0; if (floor !== undefined) { let i = W * H - 1; while (i >= W && !buf[i]) i--; shift = floor * R - 1 - Math.floor(i / W) - Math.round(up * R); }
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.w = w; c.h = h; const g = c.getContext('2d'), D = g.createImageData(W, H), out = new Uint32Array(D.data.buffer);
-      for (let y = 0; y < H; y++) { const v = y - shift; if (v >= 0 && v < H) out.set(buf.subarray(v * W, (v + 1) * W), y * W); }
+      for (let y = 0; y < H; y++) { const v = y - shift; if (v >= 0 && v < H) { const row = buf.subarray(v * W, (v + 1) * W); out.set(left ? row.slice().reverse() : row, y * W); } }
       const line = rgba('#0d1226'), thick = Math.max(1, Math.round(R * .6));
-      for (let n = 0; n < thick; n++) { const was = out.slice(); for (let i = 0; i < was.length; i++) if (!was[i] && (i % W && was[i - 1] || i % W < W - 1 && was[i + 1] || was[i - W] || was[i + W])) out[i] = line; }
+      const xa = Math.max(0, (left ? W - bx1 : bx0) - thick), xb = Math.min(W, (left ? W - bx0 : bx1) + thick), ya = Math.max(0, by0 + shift - thick), yb = Math.min(H, by1 + shift + thick);
+      for (let n = 0; n < thick; n++) { const was = out.slice(); for (let y = ya; y < yb; y++) for (let x = xa, i = y * W + xa; x < xb; x++, i++) if (!was[i] && (x && was[i - 1] || x < W - 1 && was[i + 1] || was[i - W] || was[i + W])) out[i] = line; }
       g.putImageData(D, 0, 0); return c;
     }
   };
 }
-const flipS = c => { const o = flipX(c); o.w = c.w; o.h = c.h; o.flat = c.flat; return o; };
+// Frames are painted the first time they are drawn. lazy() is a list of n pictures that looks like an array of them.
+const lazy = (n, make) => { const a = []; for (let i = 0; i < n; i++) Object.defineProperty(a, i, { configurable: true, enumerable: true, get() { const c = make(i); Object.defineProperty(a, i, { value: c, enumerable: true }); return c; } }); return a; };
+// Only the kits seen last are kept, so an evening of games does not fill up a phone's memory. Men on the field hold on to their own.
+const SPRITES = new Map(), SPRITE_SETS = 64;
 function manSprites(k, sk, big, look, res) {
-  const R = clamp(Math.round(res || (typeof F !== 'undefined' && F.z) || 3), 2, 4), id = ['m', k.j, k.h, k.s, k.p, sk, big ? 1 : 0, look?.sleeve || 0, look?.visor || 0, R].join(); if (ART[id]) return ART[id];
+  const R = clamp(Math.round(res || (typeof F !== 'undefined' && F.z) || 3), 2, 4), id = ['m', k.j, k.h, k.s, k.p, sk, big ? 1 : 0, look?.sleeve || 0, look?.visor || 0, R].join(), had = SPRITES.get(id); if (had) { SPRITES.delete(id); SPRITES.set(id, had); return had; }
   const J = k.j, JS = mix(J, '#000000', .25), P = k.p, PS = mix(P, '#000000', .22), S = SKIN[sk], SS = mix(S, '#000000', .25), H = k.h, N = lum(J) > .6 ? mix(H, '#000000', .1) : '#ffffff', M = lum(H) > .5 ? '#39425c' : '#dfe4ee', b = big ? 1 : 0;
   const SOCK = lum(P) > .6 ? J : '#f4f4f0', TRIM = [k.s, H, '#ffffff'].find(c => Math.abs(lum(c) - lum(J)) > .18) || '#ffffff', PIPE = [k.s, J, H].find(c => Math.abs(lum(c) - lum(P)) > .22) || PS; // sleeve trim and the stripe down the pants, always visible
   const sleeve = look?.sleeve ? (look.sleeve === 1 ? '#f4f4f0' : '#191e29') : 0, visor = look?.visor ? (look.visor === 1 ? '#4f6a80' : '#131822') : 0;
@@ -88,11 +95,12 @@ function manSprites(k, sk, big, look, res) {
     arm(o.a1 || [0, 2, 1, 4], -1.3, 1);
     if (o.b) { const [x, y] = o.b, bx = x + q + 2, by = y + d + 1.5; p.part([seg(bx - 1.1, by + .25, bx + 1.1, by - .25, 1.35, 1.35, '#a5592c')]); p.part([seg(bx - .6, by + .1, bx + .6, by - .2, .3, .3, '#ffffff', 1)], 0); }
   };
-  const frame = (w, h, o, place, floor, up) => { const p = painter(w, h, R, place); body(o, p); return p.done(floor, up); };
-  const man = o => frame(20, 22, o, (x, y) => [x, y]);
+  const frame = (w, h, o, place, left, floor, up) => { const p = painter(w, h, R, place); body(o, p); return p.done(floor, up, left); };
+  // A recipe for a picture: called with 1 it paints the man facing left.
+  const man = o => left => frame(20, 22, o, (x, y) => [x, y], left);
   // One frame of a move (js/moves.js) on a 46 by 40 sheet: the body is turned about the hip, then set down so its lowest point touches the grass, row 33.
-  const turned = o => {
-    const a = o.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), c = frame(46, 40, o, (x, y) => [22.5 + (x - 9.5) * ca - (y - 13.5) * sa, 27.5 + (x - 9.5) * sa + (y - 13.5) * ca], 34, o.up); c.flat = Math.abs(o.rot) > 50; return c;
+  const turned = (o, left) => {
+    const a = o.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), c = frame(46, 40, o, (x, y) => [22.5 + (x - 9.5) * ca - (y - 13.5) * sa, 27.5 + (x - 9.5) * sa + (y - 13.5) * ca], left, 34, o.up); c.flat = Math.abs(o.rot) > 50; return c;
   };
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * Math.PI * 2, i));
   const runs = o => many(16, t => man({ q: 1.15, d: Math.cos(t * 2 - .5) * .45, l1: gait(t), l2: gait(t + Math.PI), a1: pump(-Math.sin(t + .35) * .95), a2: pump(Math.sin(t + .35) * .95), ...o }));
@@ -107,9 +115,10 @@ function manSprites(k, sk, big, look, res) {
     spike: [man({ a1: [0, -2, 0, -5], a2: [2, 1, 3, 0], b: [5, 0] }), man({ q: 1, d: 1, l1: [-1, 2, -2, 4], l2: [1, 2, 2, 4], a1: [2, 1, 4, 3], a2: [-1, 1, -2, 0] })],
     dance: [man({ l1: [-1, 2, -1, 5], l2: [2, 1, 1, 3], a1: [-2, -1, -3, -3], a2: [2, 2, 3, 3] }), man({ l1: [1, 1, 0, 3], l2: [1, 2, 1, 5], a1: [-2, 2, -3, 3], a2: [2, -1, 3, -3] })], sad: man({ q: 1, n: 1, a1: [-1, 2, 1, 3], a2: [1, 2, 0, 3] }) };
   // lying flat: the standing and the reaching pose tipped onto their faces
-  const prone = o => frame(22, 14, o, (x, y) => [22 - y, x - 5]); set.down = prone({}); set.dive = prone({ q: 1, l1: gait(1), l2: gait(4), a1: [2, -2, 4, -4], a2: [1, -2, 3, -4] });
-  const f = {}; for (const n in set) f[n] = Array.isArray(set[n]) ? set[n].map(flipS) : flipS(set[n]);
-  const made = {}, move = (n, i, left) => { const q = n + i, m = made[q] || (made[q] = (o => { const c = turned(o), l = flipS(c); return o.flip ? [l, c] : [c, l]; })(moveFrame(n, i))); return m[left ? 1 : 0]; }; return ART[id] = { r: set, l: f, move };
+  const prone = o => left => frame(22, 14, o, (x, y) => [22 - y, x - 5], left); set.down = prone({}); set.dive = prone({ q: 1, l1: gait(1), l2: gait(4), a1: [2, -2, 4, -4], a2: [1, -2, 3, -4] });
+  const side = left => { const o = {}; for (const n in set) if (Array.isArray(set[n])) o[n] = lazy(set[n].length, i => set[n][i](left)); else Object.defineProperty(o, n, { configurable: true, enumerable: true, get() { const c = set[n](left); Object.defineProperty(o, n, { value: c, enumerable: true }); return c; } }); return o; };
+  const made = {}, move = (n, i, left) => { const q = n + i + (left ? 'l' : ''); return made[q] || (made[q] = (o => turned(o, !!left !== !!o.flip))(moveFrame(n, i))); }, all = { r: side(0), l: side(1), move };
+  SPRITES.set(id, all); if (SPRITES.size > SPRITE_SETS) SPRITES.delete(SPRITES.keys().next().value); return all;
 }
 const HELMET = ['....KKKKKKK.....', '..KKLLLLHHHKK...', '.KLLLhhhhHHHHK..', '.KLHHHHhhhhHHHK.', 'KLHHHHHHHhhhHHK.', 'KHHHHHHHHHHhHHK.', 'KHHHHHHHHKKKKKK.', 'KHHHKKHHKSSSKFFF', 'KHHHKKHHKSSSK..F', 'KDHHHHHDKKKKFFFF', '.KDHHHHDK..F...F', '..KKDDDDKFFFFFFF', '....KKKK........'];
 const helmetPal = t => ({ K: '#0b120e', H: t.c1, h: t.c2, L: mix(t.c1, '#ffffff', .22), D: mix(t.c1, '#000000', .25), S: '#23130c', F: lum(t.c2) > .3 ? t.c2 : '#cfd4d8' });

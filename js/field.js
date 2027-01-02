@@ -129,7 +129,7 @@ const F = {
   // Use a whole number of screen pixels for each game pixel when that leaves a sensible view, so the art stays crisp.
   size() {
     const b = this.cv.getBoundingClientRect(); if (!b.width) return; const d = devicePixelRatio || 1, ph = b.height * d, z0 = Math.max(1, Math.round(ph / 340)), v = Math.round(ph / z0), ok = v >= 305 && v <= 405, old = VH; VH = ok ? v : 340; TOP = clamp(54 + Math.round((VH - 340) * .3), 52, 72); const py = clamp((VH - TOP - 20) / W, 5.5, 7.6); if (py !== PXY) this.field = null; PXY = py; FIELD_H = Math.round(W * PXY);
-    this.VW = Math.round(clamp(VH * b.width / b.height, 280, 1400)); const z = this.z = ok ? z0 : clamp(Math.ceil(ph / VH), 2, 3); this.cv.width = this.VW * z; this.cv.height = VH * z; this.g.setTransform(z, 0, 0, z, 0, 0); this.g.imageSmoothingEnabled = false; this.sc = b.width / this.VW; if (old !== VH) this.field = null;
+    this.VW = Math.round(clamp(VH * b.width / b.height, 280, 1400)); const z1 = ok ? z0 : clamp(Math.ceil(ph / VH), 2, 3), z = this.z = this.lite && z1 > 2 ? z1 - 1 : z1; /* lite: js/phone.js found the phone too slow for the full size */ this.cv.width = this.VW * z; this.cv.height = VH * z; this.g.setTransform(z, 0, 0, z, 0, 0); this.g.imageSmoothingEnabled = false; this.sc = b.width / this.VW; if (old !== VH) this.field = null;
     if (this.st === 'pre') { this.cam = this.camTo = this.camGoal(this.los - 1); this.camV = 0; }
   },
   // Screen position, mirrored left to right. cx is the camera in whole pixels, so the field and players never drift apart.

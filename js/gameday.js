@@ -18,7 +18,7 @@ const Game = {
   // ---- saving in the middle of a game ----
   // The game is written into the save before every play, so coming back puts you at the start of the play you left. The two
   // sides are not stored, because side() builds the same ones again from the rosters; only how tired everyone is goes along.
-  keep() { const G = this.G; L.live = { ...G, star: this.g.star, ab: [T(G.h).ab, T(G.a).ab], tm: G.tm.map(s => ({ tr: s.tr, adv: s.adv })) }; save(); },
+  keep() { const G = this.G; L.live = { ...G, star: this.g.star, ab: [T(G.h).ab, T(G.a).ab], tm: G.tm.map(s => ({ tr: s.tr, adv: s.adv })) }; (typeof Soon !== 'undefined' ? Soon.save : save)(); },
   // why: nothing when the player opens a save, 'back' after the page reloaded by itself, or the text of an error it is recovering from.
   resume(why) {
     const v = JSON.parse(JSON.stringify(L.live)), g = v.star ? { h: 32, a: 33, star: 1 } : myGame();

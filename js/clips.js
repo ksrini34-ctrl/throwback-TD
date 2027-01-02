@@ -53,7 +53,7 @@ function hlFinish(F) {
 // ---- keeping them ----
 function v3Clips() { try { const a = JSON.parse(ttSaveDecode(localStorage.getItem(V3.clipKey)) || '[]'); return Array.isArray(a) ? a.filter(v3ValidClip) : []; } catch { return []; } }
 function v3ValidClip(c) { return !!(c && typeof c.id === 'string' && typeof c.title === 'string' && typeof c.match === 'string' && Array.isArray(c.players) && c.players.length > 0 && c.players.length <= 33 && c.players.every(p => Array.isArray(p) && p.length === 3) && Array.isArray(c.frames) && c.frames.length >= 2 && c.frames.length <= 210 && c.frames.every(f => Array.isArray(f) && f.length === 4 + c.players.length * 2 && f.every(Number.isFinite)) && Array.isArray(c.colors) && c.colors.length === 2 && Array.isArray(c.abbr) && c.abbr.length === 2 && Number.isFinite(c.w) && c.w > 0); }
-function hlKeep(list) { try { localStorage.setItem(V3.clipKey, ttSaveEncode(JSON.stringify(list))); return true; } catch { return false; } }
+function hlKeep(list) { try { ttStore(V3.clipKey, ttSaveEncode(JSON.stringify(list))); return true; } catch { return false; } }
 function v3StoreClip(c) {
   if (!v3ValidClip(c)) return 'No recorded play available.'; const list = v3Clips(); if (list.some(x => x.id === c.id)) return 'Already saved.'; if (list.length >= HL_MAX) return `All ${HL_MAX} highlight slots are used. Delete a clip first.`;
   return hlKeep([c, ...list]) ? 'Highlight saved.' : 'Storage is full. Delete a highlight or export a career backup.';
