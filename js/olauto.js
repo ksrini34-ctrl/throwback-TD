@@ -49,8 +49,8 @@ Object.assign(OA, {
 });
 setInterval(() => { OA.look(); if (oaOn()) for (const e of document.querySelectorAll('[data-oaleft]')) { const t = oaLeft(); if (e.textContent !== t) e.textContent = t; } }, 5000);
 { const old = OL.enter; OL.enter = async function (...a) { const r = await old.apply(this, a); OA.ed = null; OA.look(1); return r; }; }
-{ const old = ohWaits; ohWaits = function () { return oaOn() ? [[oaLine(), 'set|league', 'Schedule'], ...old()] : old(); }; }
-{ const old = ACT.oltab; ACT.oltab = (k, p) => { if (k === 'set' && p) olUI().oset = p; old(k); }; }
+{ const old = ohWaits; ohWaits = function () { return oaOn() ? [[oaLine(), 'oasched|league', 'Schedule'], ...old()] : old(); }; }
+ACT.oasched = p => { olUI().oset = p; ACT.oltab('set'); }; // the home page banner (other wrappers of oltab drop a second argument)
 { const old = olBossText; olBossText = () => (oaOn() ? oaLine() + ' ' : '') + old(); }
 
 // ==== the setting ====
