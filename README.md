@@ -210,7 +210,7 @@ A football game with a deep general manager mode. Plain HTML, CSS and JavaScript
 - Behind More: search by name, best at each position, latest signings, real NFL players, auto settings (online: let the computer do it).
 - Extensions of your own players keep the old contract card.
 - `faFrame` draws the page, `faGrid` the cards, `faShow` one player.
-- Test: `node tests/agents-browser.cjs [folder for pictures]`, about 30 s. Online: `tests/olteam-browser.cjs`.
+- Test: `tests/olteam-browser.cjs`.
 
 ## Version 3.9.4 — Backward passes become scrambles
 

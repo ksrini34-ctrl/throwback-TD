@@ -14,7 +14,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 
     const bad = [], fail = Safe.fail, wait = ms => new Promise(r => setTimeout(r, ms)); Safe.fail = function (e) { bad.push(String(e?.message || e)); return fail.apply(this, arguments); };
     R23.seedReal = true; slot = freeSlot(); createLeague(5, 1, 1); R23.seedReal = false; L.mode = 'franchise'; kickoffSeason(); L.inbox = []; L.seen = 20; UI.onClose = null; closeModal(); while (!myGame()) finishWeek(); Game.start(myGame()); const r = { snaps: 0, early: 0, nowhere: 0, bad };
     while (r.snaps < 8) {
-      UI.onClose = null; closeModal(); clearTimeout(Game.tm); const G = Game.G; Object.assign(G, { poss: Game.mine, q: 1, t: 600, dn: 1, tg: 10, yl: 40, phase: '' }); F.reset0(); F.setup(F.autoPlay(false), false); await wait(600); if (!F.snap(false)) { bad.push('no snap'); break; } r.snaps++;
+      UI.onClose = null; closeModal(); clearTimeout(Game.tm); const G = Game.G; Object.assign(G, { poss: Game.mine, q: 1, t: 600, dn: 1, tg: 10, yl: 40, phase: '' }); F.reset0(); F.setup(F.autoPlay(false), false); for (let i = 0; i < 200 && !F.ready(); i++) await wait(25); /* slow frames move the clock slowly */ if (!F.snap(false)) { bad.push('no snap'); break; } r.snaps++;
       const at = Date.now(); while (Date.now() - at < 500) { if (F.ents.some(e => !Number.isFinite(e.x + e.y))) { r.nowhere++; break; } if (F.st === 'dead' && F.how === 'sack') { r.early++; break; } await wait(15); } await wait(300);
     } return r;
   });

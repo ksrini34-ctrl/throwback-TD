@@ -272,7 +272,7 @@ if (typeof Safe !== 'undefined') { const old = Safe.watch; Safe.watch = function
 // While watching, taps and keys on the field do nothing except calling a timeout.
 addEventListener('pointerdown', e => { if (LV.watching && $('#modal').hidden && e.target.closest?.('#game') && !e.target.closest('button')) { e.stopPropagation(); SND.init(); } }, true);
 addEventListener('keydown', e => { if (!LV.watching || !$('#modal').hidden || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.key === 'Escape' || e.key === 'Tab' || e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if (r23Key(e.key) === 't' && !e.repeat) LV.askTO(); e.stopPropagation(); if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); }, true);
-setInterval(() => { try { LV.tick(); } catch (e) { LV.on ? Safe.fail(e) : Safe.note(e); } }, 500); setInterval(() => LV.flush(), 240);
+setInterval(() => { try { LV.tick(); } catch (e) { LV.on ? Safe.fail(e) : Safe.note(e); } }, 500); setInterval(() => LV.flush?.(), 240);
 document.addEventListener('visibilitychange', () => { if (document.hidden || !LV.id) return; if (LV.flash) { document.title = LV.flash; LV.flash = ''; } LV.hid = null; LV.get(); });
 
 // ==== league games ====

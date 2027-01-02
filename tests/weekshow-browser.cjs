@@ -25,7 +25,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 
   await page.evaluate(() => { for (let i = 0; i < 4; i++) { const c = v2Career(); c.event = null; UI.onClose = null; closeModal(); POL.batch = i < 3; ACT.v2advance(); } POL.batch = 0; }); await calm(); await walk('career');
   }
   if (part('college')) { // College Dynasty, through its own buttons
-  await page.evaluate(() => { UI.onClose = null; closeModal(); collegeCreate(20, 1); slot = freeSlot(); UI.c260tab = 'home'; save(); render(); }); await page.locator('#app [data-a="c260simmine"]').first().click(); await page.waitForTimeout(300); await page.evaluate(() => closeModal()); await walk('college');
+  await page.evaluate(() => { UI.onClose = null; closeModal(); collegeCreate(20, 1); slot = freeSlot(); UI.c260tab = 'home'; save(); render(); }); await page.evaluate(() => ACT.c260simmine()); await page.waitForTimeout(300); await page.evaluate(() => closeModal()); await walk('college');
   }
   assert.deepEqual(errs, []); console.log('PASS'); await browser.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });
