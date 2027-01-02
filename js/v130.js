@@ -22,6 +22,7 @@ function pendingMoment() {
   if(L?.college)return "";
   if (!L || L.auto || L.live || !$('#game').hidden || (typeof Web !== 'undefined' && Web.off)) return '';
   if (L.mode && L.mode!=='franchise') return typeof v2Moment==='function'?v2Moment():'';
+  if (winnersDue()) return 'winners';
   if (starsOn()) return 'stars';
   if (nightOn()) return 'night';
   if (L.phase==='off' && L.stage==='retire' && L.momentStage!==stageKey()) return 'stage'; if (pendingStories().length) return 'mail';
@@ -37,12 +38,14 @@ function requiredOpen() {
   if (!L || $('#modal').hidden || !$('#game').hidden) return '';
   if ($('#sheet [data-required]')) return $('#sheet [data-required]').dataset.required;
   if (UI.scr === mailScreen && pendingStories().length) return 'mail';
+  if (UI.scr === winnersPage && winnersDue()) return 'winners';
   if (UI.scr === nightScreen && nightOn()) return 'night';
   if (UI.scr === starCard && starsOn()) return 'stars';
   return '';
 }
 function showMoment(kind = pendingMoment()) {
   if (!kind || !$('#modal').hidden) return;
+  if (kind === 'winners') return screen(winnersPage);
   if (kind === 'night') return ACT.night();
   if (kind === 'stars') { UI.sub.asc = 'mine'; return ACT.starcard(); }
   if (kind === 'mail') { UI.mid = null; return screen(mailScreen); }
@@ -81,6 +84,7 @@ Object.assign(ACT,{
 });
 // The event itself cannot be dismissed by backdrop, Escape, browser back or a different menu.
 const momentActions = {
+  winners:['winnersok'],
   mail: ['ans'], stars:['sub','starsim','starplay'], night:['nightnext','nightopen','nightskip','nightagain'],
   stage:['ackstage'], pick:['ackpick'], draftdone:['ackdraftdone'], final:['final','nofinal'], results:['ackresults']
 };

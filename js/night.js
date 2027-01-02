@@ -50,10 +50,17 @@ function nightEnd() {
   const N = L.night, pro = [['All-Pro', L.aw.pro], ['Second team', L.aw.x?.pro2 || {}], ['All-Rookie', L.aw.x?.rk || {}]].flatMap(([k, s]) => POS.flatMap(x => (s[x] || []).filter(a => a.t === T(me()).ab).map(a => ({ ...a, pos: x, k })))), hl = (N.hall || []).map(id => L.hof.find(x => x.id === id)).filter(x => x?.my >= 3), st = myStars(), won = N.list.filter(a => mineN(a.nom[a.w]));
   return stage({ t: 'Honor roll', sub: `The ${N.y} season`, foot: [btn('nightagain', 'Watch again'), btn('nightskip', 'Done', 'go')], body: (w, h, port) => `<div class="two">${pn('Winners', `<div class="wns">${[...N.list].reverse().map(a => { const x = a.nom[a.w]; return `<div class="${mineN(x) ? 'me' : ''}">${trophy(awardOf(a.k).art, nightTeam(x))}<span><small>${awardOf(a.k).s}</small>${esc(x.n)}</span><em>${T(x.tid).ab}</em></div>`; }).join('')}</div>`)}${pn('Your people', scroller('hon', port ? h - 32 : h - 4, (won.map(a => line(awardOf(a.k).s, `<i class="flag">${esc(a.nom[a.w].n)}</i>`)).join('') + hl.map(x => line('Hall of Fame', `<i class="flag">${esc(x.fn)} ${esc(x.ln)}</i>`)).join('') + pro.map(a => line(`${a.k}, ${a.pos}`, esc(a.n))).join('') + (st.length ? st.map(p => line(`Pro Bowler, ${spotOf(p)}`, esc(full(p)))).join('') + '<p class="dim">The Pro Bowl is before the title game.</p>' : '')) || '<p class="none">No honors this year. There is always next season.</p>'))}</div>` });
 }
+// The winners, shown once when the regular season ends. Awards night still comes later.
+const winnersDue = () => !!L.night && L.night.y === L.year && L.phase === 'post' && !L.night.seen && !L.night.done && L.night.i < 0 && !L.online && L.night.list.length > 0;
+function winnersPage() {
+  const N = L.night;
+  return stage({ t: 'Season award winners', sub: `The ${N.y} season. Awards night is still to come`, foot: [btn('winnersok', 'Continue', 'go')], body: () => `<div class="two">${pn('Winners', `<div class="wns">${[...N.list].reverse().map(a => { const x = a.nom[a.w]; return `<div class="${mineN(x) ? 'me' : ''}">${trophy(awardOf(a.k).art, nightTeam(x))}<span><small>${awardOf(a.k).s}</small>${esc(x.n)}</span><em>${T(x.tid).ab}</em></div>`; }).join('')}</div>`)}</div>` });
+}
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function revealNow() { clearTimeout(UI.envT); UI.env = 0; UI.fresh = 1; const N = L.night, a = N.list[N.i], w = a.nom[a.w]; N.open = 1; save(); redraw(); SND.play(mineN(w) ? 'mine' : 'award'); if (mineN(w)) buzz([30, 40, 60]); }
 const nightNews = () => { const N = L.night; if (N?.news && !N.told) { N.told = 1; news(N.news, { p: N.np }); if (N.hall?.length) hallNews(); } }; // the headline waits until you know
 Object.assign(ACT, {
+  winnersok() { if (L.night) L.night.seen = 1; save(); closeModal(); redo(); },
   night() { if (!L.night) return; UI.env = 0; UI.fresh = 0; screen(nightScreen); },
   nightopen() { if (UI.env || calm()) return revealNow(); UI.env = 1; redraw(); SND.play('drum'); UI.envT = setTimeout(() => { if (UI.env && UI.scr === nightScreen && L?.night) revealNow(); }, 1900); },
   nightnext() { const N = L.night; if (!N) return closeModal(); const a = N.list[N.i]; const at = nightStop(N, a); if (at) N[at] = 1; else if (!a && N.i >= 0) N.hd = 1; else { N.open = 0; N.i++; } if (N.i >= N.list.length) nightNews(); save(); redraw(); },

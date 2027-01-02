@@ -154,13 +154,14 @@ const stopYac = D => YAC_KEEP * clamp(1 - (D.cov - (L.college ? 6.1 : 7.2)) * .0
 // pc, int, sack: completions, picks and sacks. yac, run: yards after the catch and per run. clock: seconds a play uses. fg: field goal odds.
 // form: how much a team's level swings from one game to the next, so the better team can lose. rush, share, spread: how much one man can pile up sacks or catches.
 // even: takes back part of the gap between two rosters. ease: the team behind plays a little better and the one ahead a little worse. elite: trims the very best arms. spell: extra snaps off for the main back.
-// Online leagues made before this have no L.simv and keep the old games, so a replay comes out the same on every device.
-const SIM_REAL = { pc: .037, int: .88, sack: .93, yac: 1.3, run: .33, clock: 1.04, fg: .11, form: .45, rush: .35, share: .27, spread: .8, ease: .65, even: .42, elite: .03, spell: .14 };
+// day: how good both offenses are today (shootout or slugfest). pace and mix: how fast the game moves and how much each side throws.
+// Online leagues use it too: a sim's results are saved and sent to everyone, not played again on each device.
+const SIM_REAL = { pc: .037, int: .88, sack: .93, yac: 1.36, run: .34, clock: 1.04, fg: .11, form: .7, rush: .35, share: .27, spread: .8, ease: .55, even: .42, elite: .03, spell: .14, day: .6, pace: .05, mix: .06 };
 function newGame(h, a, o = {}) {
   const my = allStarTeam(h) ? 32 + T(me()).conf : me(), mine = h === my || a === my, ex = mine && o.play ? dRow().opp : 0, star = ex ? dRow().star : 0;
   const G = { h, a, tm: [side(h, h === my ? 0 : ex, h === my ? 0 : star), side(a, a === my ? 0 : ex, a === my ? 0 : star)], played: !!o.play, sc: [0, 0], line: [[0, 0, 0, 0], [0, 0, 0, 0]], q: 1, Q: o.Q || 900, spp: o.spp || (L.college ? 30.8 : 33.2), poss: ri(0, 1), yl: 25, dn: 1, tg: 10, tot: [0, 1].map(() => ({ n: 0, p: 0, r: 0, sk: 0, to: 0 })), box: {}, log: [], to: [3, 3], phase: 'play', over: false, po: !!o.po, otp: 0, plays: 0, drive: { n: 0, y: 25, kr: 1 } };
   G.lv = mine && !o.play && !allStarTeam(h) && !L.auto ? 1 : 0; G.ex = [h === my ? 0 : ex, a === my ? 0 : ex]; G.st5 = [h === my ? 0 : star, a === my ? 0 : star]; G.my = mine ? h === my ? 0 : 1 : -1; G.t = G.Q; { const f = wxOf(h, a); G.wx = f.k; G.wind = f.w; } G.first = G.poss; G.tm[0].adv = allStarTeam(h) || (o.po && L.round === 3) || (!o.po && L.nflSchedule2026 && L.sched?.[L.week]?.some(g=>g.h===h&&g.a===a&&g.neutral)) ? 0 : .12; G.tm[1].adv = 0;
-  G.sv = !L.college && !o.play && !allStarTeam(h) && (!L.online || L.simv) ? SIM_REAL : null; if (G.sv) { const gap = (teamRate(h) - teamRate(a)) * G.sv.even; G.tm[0].adv += gauss(0, G.sv.form) - gap; G.tm[1].adv += gauss(0, G.sv.form) + gap; }
+  G.sv = !L.college && !o.play && !allStarTeam(h) ? SIM_REAL : null; if (G.sv) { const gap = (teamRate(h) - teamRate(a)) * G.sv.even; G.tm[0].adv += gauss(0, G.sv.form) - gap; G.tm[1].adv += gauss(0, G.sv.form) + gap; G.day = gauss(0, G.sv.day); G.pace = clamp(gauss(1, G.sv.pace), .88, 1.12); G.mix = [gauss(0, G.sv.mix), gauss(0, G.sv.mix)]; }
   return G;
 }
 // How well he wins a ball with a defender on him. Backs have no rating of their own for it, so their hands stand in.
@@ -345,7 +346,7 @@ function simExtraPoint(G) { const o=G.tm[G.poss],kk=o.lu.K[0],good=chance(clamp(
 function simStep(G) {
   if(G.drive?.kr&&G.phase==='play'&&(simKickReturn(G)||G.over))return;
   if (G.pend) { tick(G, G.pend); G.pend = 0; checkClock(G); if (G.over || G.phase !== 'play') return; if (G.poss === G.my) return; }
-  const sv = G.sv, o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : 0) - (G.my >= 0 && G.poss === G.my ? NORUN.adv * Math.max(noRun(G), noPass(G)) : 0) - (sv?.ease || 0) * clamp(lead / 14, -1, 1), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
+  const sv = G.sv, o = G.tm[G.poss], D = G.tm[1 - G.poss], lead = G.sc[G.poss] - G.sc[1 - G.poss], adv = o.adv - D.adv + (G.lv ? simLv() * (G.poss === G.my ? 1 : -1) : G.my >= 0 && G.played ? G.poss === G.my ? dAt(SIM_REST) : dRow().atk : 0) - (G.my >= 0 && G.poss === G.my ? NORUN.adv * Math.max(noRun(G), noPass(G)) : 0) - (sv?.ease || 0) * clamp(lead / 14, -1, 1) + (G.day || 0), k = G.spp / 28, left = G.q >= 4 ? G.t : 9999;
   if (G.phase === 'pat') {
     const kk = o.lu.K[0];
     if (G.q >= 4 && [-10, -5, -2, 1, 5, 12].includes(lead)) { const g = chance(.47); say(G, g ? 'Two-point try is good' : 'Two-point try fails'); doPat(G, g, true); }
@@ -363,9 +364,9 @@ function simStep(G) {
   const call=defensiveCall(G,o,D), lean=leanOn(G);
   let pp = (L.college?.508:PASS_MID) + O_SCHEME[o.c.os].pass * (L.college?.9:.7) + clamp(o.lean||0,-.14,.14) - clamp(lead - 6, 0, 11) * .009;
   if (G.dn===1) pp-=G.tg>10?.0:.025; if (G.dn === 3 || G.dn===4) pp += G.tg > 5 ? .29 : G.tg <= 2 ? -.24 : .06; if (G.dn === 2 && G.tg > 8) pp += .12; if (desperate) pp += .25; if (left < 420 * k && lead > 0) pp -= .27; if (G.yl > 95) pp -= .15; if (G.wx !== 'clear') pp -= .03;
-  const work = callLean(G); pp=clamp(pp+work.pass,.08,.92);
+  const work = callLean(G); pp=clamp(pp+work.pass+(G.mix?.[G.poss]||0),.08,.92);
   const bs = bookOf(o.c.os).sim, ds = call.type, rz = clamp((G.yl - 80) / 12, 0, 1), T0 = G.tot[G.poss];
-  const q = o.lu.QB[0], base = G.spp * (sv?.clock || 1) * (desperate || (G.q === 2 && G.t < 120 * k && lead <= 7) ? .55 : left < 420 * k && lead > 0 ? 1.3 : 1);
+  const q = o.lu.QB[0], base = G.spp * (sv?.clock || 1) * (G.pace || 1) * (desperate || (G.q === 2 && G.t < 120 * k && lead <= 7) ? .55 : left < 420 * k && lead > 0 ? 1.3 : 1);
   const dn3 = G.dn === 3, d = { y: 0, secs: base * rnd(.85, 1.15) }, max = 100 - G.yl;
   let bk = pickBack(o, G.dn, G.tg, G.yl); if (sv && bk === o.rb.main && chance(sv.spell)) bk = o.rb.other; // the back who is in for this snap, run or pass
   let txt;

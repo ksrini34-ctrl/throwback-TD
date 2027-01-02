@@ -93,7 +93,7 @@ function slLadder() {
   const online = typeof OL !== 'undefined' && OL.open(), live = col ? L.college.stage !== 'complete' : L.phase === 'reg' && L.week > 1;
   if (col ? !Object.values(L.pl).some(p => p.st?.gp > 0) : !live && !N?.v) { const w = col && L.college.history[0]?.awards?.[0]; return wrap('', say(`The race opens after the first week.${w ? ` Last winner: ${esc(w.player)}, ${esc(T(w.team).city)}.` : ''}`)); }
   if (!live && !col) { // the vote is in, or a new season has not started yet
-    if (N.y === L.year && (L.phase === 'post' || nightOn() && v2Franchise() && !online) && !N.done && N.i < N.list.length) return wrap('', say('The votes are in, and the envelope is sealed until awards night.') + (nightOn() && !online ? `<div class="v2row">${polBtn('night', 'Go to awards night', 'v2primary')}</div>` : ''));
+    if (lpSealed()) return wrap('', say('The votes are in, and the envelope is sealed until awards night.') + (nightOn() && !online ? `<div class="v2row">${polBtn('night', 'Go to awards night', 'v2primary')}</div>` : ''));
     list = [...(N.list.find(a => awardOf(a.k).k === 'MVP')?.nom || [])].sort((a, b) => b.pts - a.pts); note = `The final vote, ${N.y}`;
   } else {
     const { a, R } = ladderOrder(); if (L.lad?.y === L.year && live) was = L.lad.b;
