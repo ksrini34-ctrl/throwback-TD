@@ -1,3 +1,7 @@
+## 4.4 (build 4.10.11): a fair "Sim the rest"
+
+"Sim the rest" of a game is won about as often as skipping it, at every difficulty. SIM_REST in js/sim.js. Games you play are unchanged. No database step.
+
 ## 4.4 (build 4.10.10): My stats opens again
 
 My stats in My Career failed since build 4.10.6, because the playoff numbers were asked for but never read. No database step.
