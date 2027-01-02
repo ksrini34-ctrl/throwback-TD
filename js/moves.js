@@ -49,8 +49,13 @@ const GRAB = [{ a1: [1, 1, 3, 1], a2: [2, 1, 3, 1] }, { a1: [2, 0, 4, -1], a2: [
 const REST = { q: 0, d: 0, n: 0, rot: 0, up: 0, flip: 0, l1: [-1, 2, -1, 5], l2: [1, 2, 1, 5], a1: [0, 2, 1, 4], a2: [0, 2, 1, 4] };
 function moveFrame(name, i) {
   if (name === 'grab') return { ...REST, ...stride(i % 8 / 8 * Math.PI * 2, GRAB[i >> 3]), q: 1, d: i % 4 === 2 ? 1 : 0 };
-  const m = MOVES[name], t = i / (m.n - 1), j = Math.max(1, m.k.findIndex(z => z[0] >= t)), [t0, a] = m.k[j - 1], [t1, b] = m.k[j], k = clamp((t - t0) / (t1 - t0), 0, 1), A = { ...REST, ...a }, B = { ...REST, ...b }, mid = (x, y) => Array.isArray(x) ? x.map((v, n) => v + (y[n] - v) * k) : x + (y - x) * k, o = {};
-  for (const n in REST) o[n] = mid(A[n], B[n]); o.d = Math.round(o.d); o.n = Math.round(o.n); o.flip = k < .5 ? A.flip : B.flip; if (A.b && B.b) o.b = mid(A.b, B.b).map(Math.round); else if ((k < .5 ? A : B).b) o.b = (A.b || B.b); return o;
+  const m = MOVES[name], t = i / (m.n - 1), j = Math.max(1, m.k.findIndex(z => z[0] >= t)), [t0, a] = m.k[j - 1], [t1, b] = m.k[j], h = t1 - t0, k = clamp((t - t0) / h, 0, 1), A = { ...REST, ...a }, B = { ...REST, ...b }, o = {};
+  // A curve through the key poses, not straight lines between them, so limbs swing and settle. It never overshoots a key, and never runs across a turn around.
+  const Z = j > 1 && { ...REST, ...m.k[j - 2][1] }, C = j + 1 < m.k.length && { ...REST, ...m.k[j + 1][1] };
+  const lean = (p, x, n, ta, tb, tc) => { if (p == null || n == null) return 0; const l = (x - p) / (tb - ta), r = (n - x) / (tc - tb); return l * r > 0 ? 2 * l * r / (l + r) : 0; };
+  const curve = (z, x, y, c) => { const k2 = k * k, k3 = k2 * k, turn = A.flip !== B.flip, m0 = turn || !Z || Z.flip !== A.flip ? 0 : lean(z, x, y, m.k[j - 2][0], t0, t1), m1 = turn || !C || C.flip !== B.flip ? 0 : lean(x, y, c, t0, t1, m.k[j + 1][0]); return (2 * k3 - 3 * k2 + 1) * x + (k3 - 2 * k2 + k) * h * m0 + (3 * k2 - 2 * k3) * y + (k3 - k2) * h * m1; };
+  const mid = (n) => Array.isArray(A[n]) ? A[n].map((v, q) => curve(Z ? Z[n]?.[q] : null, v, B[n][q], C ? C[n]?.[q] : null)) : curve(Z ? Z[n] : null, A[n], B[n], C ? C[n] : null);
+  for (const n in REST) o[n] = mid(n); o.flip = k < .5 ? A.flip : B.flip; if (A.b && B.b) o.b = A.b.map((v, q) => v + (B.b[q] - v) * k); else if ((k < .5 ? A : B).b) o.b = (A.b || B.b); return o;
 }
 const DOWN = { wrapped: 'rise', tripped: 'rise', blasted: 'situp', lunge: 'rise', slip: 'situp', floored: 'situp', dive: 'rise' }; // how he gets back up
 Object.assign(F, {

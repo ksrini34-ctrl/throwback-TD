@@ -52,7 +52,7 @@ Object.assign(F, {
   },
   // Players and coaches on the sideline. The ones whose team just did something good jump up and down.
   drawBench() {
-    const g = this.g, x0 = this.VW + this.cx - this.fx0, still = this.still; for (const p of this.bench) { const X = x0 + p.x; if (X < -14 || X > this.VW + 14) continue; let s = p.f, y = 0; if (p.sd === this.joy && p.up) { const b = Math.floor(this.t * 6 + p.x) % 2; s = still || b ? p.up : p.f; y = !still && b ? 2 : 0; } g.drawImage(s, X - 10, p.y - s.height + 2 - y); }
+    const g = this.g, x0 = this.VW + this.cx - this.fx0, still = this.still; for (const p of this.bench) { const X = x0 + p.x; if (X < -14 || X > this.VW + 14) continue; let s = p.f, y = 0; if (p.sd === this.joy && p.up) { const b = Math.floor(this.t * 6 + p.x) % 2; s = still || b ? p.up : p.f; y = !still && b ? 2 : 0; } g.drawImage(s, X - 10, p.y - s.h + 2 - y, s.w, s.h); }
   },
   // ---- the ground: painted once, then slid along, which keeps play smooth on phones ----
   paintField() {

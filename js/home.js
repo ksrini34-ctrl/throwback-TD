@@ -28,7 +28,7 @@ const HS = {
     let b = t((this.seed >> 5) % 32); for (let i = 1; i < 32 && far(a.c1, b.c1) < 220; i++) b = t(((this.seed >> 5) + i) % 32); return [a, b];
   },
   kit: (t, road) => { const pale = lum(t.c1) > .7; return road ? { j: '#f4f4f0', h: t.c1, s: t.c2, p: pale ? '#39435f' : t.c1 } : { j: t.c1, h: t.c1, s: t.c2, p: pale ? '#39435f' : '#f2f2ee' }; },
-  man(g, k, sk, f, x, y, z = 1, left, step = 0) { const m = manSprites(k, sk)[left ? 'l' : 'r'][f], q = Array.isArray(m) ? m[step % m.length] : m; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x + 4 * z), Math.round(y - 1), 13 * z, z + 1); g.drawImage(q, Math.round(x), Math.round(y - q.height * z), q.width * z, q.height * z); },
+  man(g, k, sk, f, x, y, z = 1, left, step = 0) { const m = manSprites(k, sk, false, undefined, z)[left ? 'l' : 'r'][f], q = Array.isArray(m) ? m[step * (m.length > 8 ? 2 : 1) % m.length] : m; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x + 4 * z), Math.round(y - 1), 13 * z, z + 1); g.drawImage(q, Math.round(x), Math.round(y - q.h * z), q.w * z, q.h * z); },
   hat(g, t, x, y, z, left) { const c = bake(HELMET, helmetPal(t)); g.drawImage(left ? flipX(c) : c, Math.round(x), Math.round(y), 16 * z, 13 * z); },
   ball(g, x, y) { x = Math.round(x); y = Math.round(y); g.fillStyle = '#3d1c0c'; g.fillRect(x, y, 7, 4); g.fillStyle = '#b2622f'; g.fillRect(x + 1, y, 5, 3); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 1, 3, 1); },
   // bands of sky, darkest at the top; stars at night, clouds by day
