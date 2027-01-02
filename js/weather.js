@@ -5,14 +5,14 @@ const WX = {
   clear: { n: 'Clear', slip: 0, hands: 0, hawk: 0, fum: 1.25, throw: 1, bite: 0, late: 1, pc: 0, simFum: 1, kick: 0 },
   // slip: chance an average runner loses his footing on a cut. hands: added drops. hawk: what it takes off a defender's hands.
   // fum: fumbles on a tackle. throw: how far throws scatter. bite, late: defenders slip on your moves and react late too. The rest is for simulated plays.
-  rain: { n: 'Rain', slip: .075, hands: .05, hawk: .8, fum: 1.85, throw: 1.16, bite: .05, late: 1.12, pc: .026, simFum: 1.7, kick: .02 },
-  snow: { n: 'Snow', slip: .11, hands: .034, hawk: .5, fum: 1.65, throw: 1.1, bite: .08, late: 1.2, pc: .02, simFum: 1.4, kick: .035 },
+  rain: { n: 'Rain', slip: .035, hands: .05, hawk: .8, fum: 1.85, throw: 1.16, bite: .05, late: 1.12, pc: .026, simFum: 1.7, kick: .02 },
+  snow: { n: 'Snow', slip: .055, hands: .034, hawk: .5, fum: 1.65, throw: 1.1, bite: .08, late: 1.2, pc: .02, simFum: 1.4, kick: .035 },
 };
 const WX_CALM = 8; // below this many miles an hour nobody notices the wind
 const wxCold = (t, wk) => (t.cold ?? ((L.college ? BS_COLD : COLD).includes(realAb(t)) ? 1 : 0)) && (L.phase === 'post' || wk > (L.college ? 9 : 12));
 // The same draw every time it is asked about the same game. r gives numbers from 0 to 1.
 function wxRoll(r, cold) {
-  const s = r(), k = cold && s < .42 ? 'snow' : (cold ? s > .94 : s < .15) ? 'rain' : 'clear', gust = r(), a = r(), side = r() < .5 ? -1 : 1;
+  const s = r(), k = cold && s < .42 ? 'snow' : (cold ? s > .97 : s < .07) ? 'rain' : 'clear', gust = r(), a = r(), side = r() < .5 ? -1 : 1;
   return { k, w: side * Math.round(k === 'clear' ? gust < (cold ? .24 : .15) ? 13 + a * 11 : 2 + a * 6 : 6 + a * 14) };
 }
 function wxOf(h, a) {
